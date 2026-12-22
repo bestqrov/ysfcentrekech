@@ -1,0 +1,12 @@
+node_modules
+frontend/node_modules
+dist
+frontend/dist
+frontend/.next
+.git
+.env
+.env.local
+frontend/.env.local
+*.log
+debug_output*.txt
+.DS_Store
