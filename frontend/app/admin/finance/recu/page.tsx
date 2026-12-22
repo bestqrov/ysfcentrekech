@@ -646,7 +646,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Soutien.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                             {organizedReceipts.Soutien.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -661,7 +661,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Formation.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                             {organizedReceipts.Formation.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -676,7 +676,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Other.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                             {organizedReceipts.Other.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>

@@ -279,7 +279,7 @@ export default function SecretaryRecuPage() {
                         />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                         {filteredReceipts.map(receipt => (
                             <div key={receipt.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 hover:shadow-md transition-all group">
                                 <div className="flex justify-between items-start mb-4">
