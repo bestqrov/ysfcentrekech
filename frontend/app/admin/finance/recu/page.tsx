@@ -878,47 +878,6 @@ export default function RecuPage() {
                         </div>
                     </div>
 
-                    {/* Receipt Type */}
-                    <div className="border-2 border-green-200 rounded-lg p-6">
-                        <h3 className="font-bold text-lg text-green-600 mb-4">Type de Reçu</h3>
-                        <div className="grid grid-cols-3 gap-4">
-                            {[
-                                { value: 'Soutien', label: 'Soutien', icon: <GraduationCap size={24} /> },
-                                { value: 'Formation', label: 'Formation Pro', icon: <FileText size={24} /> },
-                                { value: 'Other', label: 'Autre', icon: <CheckCircle size={24} /> },
-                            ].map(type => (
-                                <label
-                                    key={type.value}
-                                    className={`flex flex-col items-center justify-center gap-2 p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.receiptType === type.value
-                                        ? 'border-green-500 bg-green-50 text-green-600'
-                                        : 'border-gray-200 hover:border-green-300'
-                                        }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="receiptType"
-                                        value={type.value}
-                                        checked={formData.receiptType === type.value}
-                                        onChange={e => {
-                                            const newType = e.target.value as any;
-                                            const nextNumber = generateReceiptNumber(newType);
-                                            setFormData({
-                                                ...formData,
-                                                receiptType: newType,
-                                                receiptNumber: nextNumber, // Auto-update number
-                                                items: [{ description: '', amount: 0 }],
-                                                amountPaid: ''
-                                            });
-                                        }}
-                                        className="sr-only"
-                                    />
-                                    {type.icon}
-                                    <span className="font-semibold text-sm">{type.label}</span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-
                     {/* Items */}
                     <div className="border-2 border-teal-200 rounded-lg p-6">
                         <h3 className="font-bold text-lg text-teal-600 mb-4">Articles et Services</h3>
