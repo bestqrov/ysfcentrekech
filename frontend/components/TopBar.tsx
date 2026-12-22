@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { Sun, Moon, Cloud, Bell, Menu, Timer, Sparkles } from 'lucide-react';
+import { Sun, Moon, Cloud, Bell, Menu, Timer, Sparkles, BookOpen } from 'lucide-react';
 import axios from 'axios';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -148,6 +148,18 @@ export default function TopBar() {
                         <Sparkles size={14} className="text-amber-400 animate-pulse ml-1" />
                     </div>
                 )}
+
+                {/* User guide (PDF) */}
+                <a
+                    href="/guide/guide-youmed.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Guide d'utilisation"
+                    className="flex items-center gap-2 px-3 py-2 rounded-full text-sm font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
+                >
+                    <BookOpen size={18} />
+                    <span className="hidden sm:inline">Guide</span>
+                </a>
 
                 {/* Theme Toggle */}
                 <button
