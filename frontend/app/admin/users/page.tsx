@@ -12,7 +12,9 @@ import {
     Search,
     UserCog,
     X,
-    Check
+    Check,
+    Eye,
+    EyeOff
 } from 'lucide-react';
 import { getAllUsers, createUser, updateUser, deleteUser } from '@/lib/services/users';
 import { User, UserRole } from '@/types';
@@ -27,6 +29,7 @@ export default function UsersCRUD() {
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
 
     const initialFormData = {
         name: '',
@@ -65,6 +68,7 @@ export default function UsersCRUD() {
             setFormData(initialFormData);
         }
         setIsModalOpen(true);
+        setShowPassword(false);
         setError('');
         setSuccess('');
     };
@@ -296,14 +300,24 @@ export default function UsersCRUD() {
                                 </label>
                                 <div className="relative">
                                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                                    <Input
-                                        type="password"
+                                    <input
+                                        type={showPassword ? 'text' : 'password'}
                                         placeholder="••••••••"
-                                        className="pl-10"
+                                        className="w-full p-2 pl-10 pr-10 border rounded"
                                         value={formData.password}
                                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                         required={!editingUser}
+                                        autoComplete="new-password"
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(v => !v)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                        title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                    >
+                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
                                 </div>
                             </div>
 
