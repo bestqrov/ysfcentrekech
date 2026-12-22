@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { getDefaultLogo } from '@/lib/branding';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Button from '@/components/Button';
@@ -85,7 +86,7 @@ export default function RecuPage() {
         schoolName: 'INSTITUT YOUMED',
         address: 'Ouarzazate, Maroc',
         phone: '+212639-728327',
-        logo: null as string | null
+        logo: getDefaultLogo() as string | null
     });
     const totalAmount = useMemo(() => formData.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0), [formData.items]);
 
@@ -119,7 +120,7 @@ export default function RecuPage() {
                     schoolName: profile.schoolName || 'INSTITUT YOUMED',
                     address: profile.address || 'Ouarzazate, Maroc',
                     phone: profile.phone || '+212639-728327',
-                    logo: profile.logo || profile.logoUrl || null
+                    logo: profile.logo || profile.logoUrl || getDefaultLogo()
                 });
             } catch (error) {
                 console.error('Failed to parse school profile:', error);

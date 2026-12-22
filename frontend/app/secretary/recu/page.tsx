@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { getDefaultLogo } from '@/lib/branding';
 import {
     PlusCircle,
     Edit,
@@ -64,7 +65,7 @@ export default function SecretaryRecuPage() {
         schoolName: 'INSTITUT YOUMED',
         address: 'Maroc',
         phone: '+212',
-        logo: null as string | null
+        logo: getDefaultLogo() as string | null
     });
 
     const totalAmount = useMemo(() => formData.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0), [formData.items]);
@@ -83,7 +84,7 @@ export default function SecretaryRecuPage() {
                     schoolName: profile.schoolName || 'INSTITUT YOUMED',
                     address: profile.address || 'Maroc',
                     phone: profile.phone || '+212',
-                    logo: profile.logo || profile.logoUrl || null
+                    logo: profile.logo || profile.logoUrl || getDefaultLogo()
                 });
             } catch (error) {
                 console.error('Failed to parse school profile:', error);

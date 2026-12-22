@@ -5,7 +5,7 @@ import Button from '../../components/Button';
 import useAuthStore from '../../store/useAuthStore';
 import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
-import { GraduationCap, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -46,14 +46,10 @@ export default function LoginPage() {
                 {/* Animated Branding Elements */}
                 <div className="relative z-10 text-center max-w-lg px-8 animate-in fade-in zoom-in duration-1000 ease-out">
                     <div className="flex justify-center mb-8">
-                        <div className="p-5 bg-white/5 backdrop-blur-xl rounded-[40px] border border-white/10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] transform hover:rotate-3 transition-transform duration-500">
-                            <GraduationCap size={72} className="text-white drop-shadow-glow" />
+                        <div className="p-6 bg-white rounded-[40px] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] transform hover:rotate-1 transition-transform duration-500">
+                            <img src="/assets/youmed-logo.jpg" alt="YouMed Académie Privée" className="w-64 h-auto" />
                         </div>
                     </div>
-                    <h2 className="text-6xl font-black text-white mb-6 tracking-tight leading-[1.1]">
-                        You<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-blue-400">Med</span>
-                        <span className="block text-2xl font-bold tracking-[0.5em] text-indigo-200/80 mt-3">CENTRE</span>
-                    </h2>
                     <div className="h-1.5 w-24 bg-indigo-500 rounded-full mx-auto mb-8 shadow-[0_0_20px_rgba(99,102,241,0.6)]"></div>
                     <p className="text-indigo-100/60 text-xl font-medium leading-relaxed">
                         La plateforme tout-en-un pour piloter votre établissement avec précision et élégance.
@@ -77,7 +73,7 @@ export default function LoginPage() {
                     {/* Top Section: Banner */}
                     <div className="shrink-0 mb-4 lg:mb-6 animate-in fade-in slide-in-from-top-6 duration-700">
                         <div className="rounded-[2.5rem] overflow-hidden shadow-[0_15px_45px_rgba(0,0,0,0.08)] border-[3px] border-slate-50 transform hover:scale-[1.01] transition-all duration-500">
-                            <img src="/assets/youmed-banner.svg" alt="YouMed Centre" className="w-full h-auto max-h-[160px] object-cover" />
+                            <img src="/assets/youmed-logo.jpg" alt="YouMed Académie Privée" className="w-full h-[160px] object-contain bg-white py-2" />
                         </div>
                     </div>
 

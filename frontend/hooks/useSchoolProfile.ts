@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getDefaultLogo } from '@/lib/branding';
 
 export interface SchoolProfile {
     schoolName: string;
@@ -13,7 +14,7 @@ export interface SchoolProfile {
 export function useSchoolProfile() {
     const [profile, setProfile] = useState<SchoolProfile>({
         schoolName: 'INSTITUT YOUMED', // Default
-        logo: null
+        logo: getDefaultLogo()
     });
     const [loading, setLoading] = useState(true);
 
@@ -25,7 +26,7 @@ export function useSchoolProfile() {
                 setProfile({
                     ...parsed,
                     schoolName: parsed.schoolName || 'INSTITUT YOUMED',
-                    logo: parsed.logo || parsed.logoUrl || null // Handle both legacy keys
+                    logo: parsed.logo || parsed.logoUrl || getDefaultLogo() // Handle both legacy keys
                 });
             }
         } catch (error) {
