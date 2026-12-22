@@ -21,6 +21,7 @@ import {
 import { groupsService } from '@/lib/services/groups';
 import { teachersService } from '@/lib/services/teachers';
 import { formationsService } from '@/lib/services/formations';
+import { roomsService } from '@/lib/services/rooms';
 
 // Types
 interface Group {
@@ -70,15 +71,11 @@ const GroupsContent = () => {
     const [rooms, setRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
+    // Rooms come from the server (managed on the Salles page)
     useEffect(() => {
-        const storedRooms = localStorage.getItem('rooms');
-        if (storedRooms) {
-            try {
-                setRooms(JSON.parse(storedRooms));
-            } catch (e) {
-                console.error("Failed to parse rooms", e);
-            }
-        }
+        roomsService.getAll()
+            .then(list => setRooms(list))
+            .catch(e => console.error('Failed to load rooms', e));
     }, []);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -431,7 +428,7 @@ const GroupsContent = () => {
                                         >
                                             <option value="">Sélectionner une salle...</option>
                                             {rooms.map(r => (
-                                                <option key={r.id} value={r.name}>{r.name} ({r.capacity || '?'} places) {r.type ? `- ${r.type}` : ''}</option>
+                                                <option key={r.id} value={r.name}>{r.name} ({r.capacity || '?'} places){r.status === 'maintenance' ? ' — en maintenance' : ''}</option>
                                             ))}
                                         </select>
                                         <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />

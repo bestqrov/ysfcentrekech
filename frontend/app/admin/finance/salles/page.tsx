@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import Button from '@/components/Button';
+import { roomsService } from '@/lib/services/rooms';
 import {
     PlusCircle,
     Edit,
@@ -95,20 +96,32 @@ export default function ManageRoomsPage() {
     };
     const [formData, setFormData] = useState<Partial<Room>>(initialFormData);
 
-    useEffect(() => {
-        const storedRooms = localStorage.getItem('rooms');
-        if (storedRooms) {
-            setRooms(JSON.parse(storedRooms));
-        } else {
-            setRooms(DEFAULT_ROOMS);
-            localStorage.setItem('rooms', JSON.stringify(DEFAULT_ROOMS));
-        }
-    }, []);
+    const [loadError, setLoadError] = useState('');
 
-    const saveRooms = (newRooms: Room[]) => {
-        setRooms(newRooms);
-        localStorage.setItem('rooms', JSON.stringify(newRooms));
-    };
+    // Rooms are stored on the server so every computer and the group form see them.
+    // Rooms created earlier in this browser (old localStorage version) are imported once;
+    // the old demo rooms that were pre-filled automatically are skipped.
+    useEffect(() => {
+        const load = async () => {
+            try {
+                let serverRooms = await roomsService.getAll();
+                const stored = localStorage.getItem('rooms');
+                if (stored && serverRooms.length === 0) {
+                    const isDemo = (r: Room) => DEFAULT_ROOMS.some(d => d.name === r.name && d.capacity === r.capacity && d.type === r.type);
+                    const legacy: Room[] = (JSON.parse(stored) as Room[]).filter(r => r && r.name && !isDemo(r));
+                    for (const r of legacy) {
+                        await roomsService.create({ name: r.name, capacity: Number(r.capacity) || 0, type: r.type, status: r.status, equipments: r.equipments || [] });
+                    }
+                    if (legacy.length) serverRooms = await roomsService.getAll();
+                }
+                if (stored) localStorage.removeItem('rooms');
+                setRooms(serverRooms);
+            } catch (err: any) {
+                setLoadError(err?.response?.data?.message || 'Impossible de charger les salles');
+            }
+        };
+        load();
+    }, []);
 
     const openModalForEdit = (room: Room) => {
         setEditingRoom(room);
@@ -140,34 +153,48 @@ export default function ManageRoomsPage() {
         setFormData(prev => ({ ...prev, equipments: newEquipments }));
     };
 
-    const handleFormSubmit = (e: React.FormEvent) => {
+    const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const roomData: Room = {
-            id: editingRoom ? editingRoom.id : Date.now().toString(),
-            name: formData.name || '',
+        const roomData = {
+            name: (formData.name || '').trim(),
             capacity: Number(formData.capacity) || 0,
             type: formData.type || 'Classroom',
             status: formData.status || 'active',
             equipments: formData.equipments || [],
-        };
+        } as Omit<Room, 'id'>;
 
-        if (editingRoom) {
-            saveRooms(rooms.map(r => r.id === editingRoom.id ? roomData : r));
-        } else {
-            saveRooms([...rooms, roomData]);
+        try {
+            if (editingRoom) {
+                const updated = await roomsService.update(editingRoom.id, roomData);
+                setRooms(prev => prev.map(r => r.id === editingRoom.id ? updated : r));
+            } else {
+                const created = await roomsService.create(roomData);
+                setRooms(prev => [...prev, created]);
+            }
+            closeModal();
+        } catch (err: any) {
+            alert(err?.response?.data?.error || err?.response?.data?.message || "Échec de l'enregistrement de la salle");
         }
-        closeModal();
     };
 
-    const handleDelete = (room: Room) => {
-        if (window.confirm(`Êtes-vous sûr de vouloir supprimer ${room.name}?`)) {
-            saveRooms(rooms.filter(r => r.id !== room.id));
+    const handleDelete = async (room: Room) => {
+        if (!window.confirm(`Êtes-vous sûr de vouloir supprimer ${room.name}?`)) return;
+        try {
+            await roomsService.remove(room.id);
+            setRooms(prev => prev.filter(r => r.id !== room.id));
+        } catch (err: any) {
+            alert(err?.response?.data?.message || 'Échec de la suppression');
         }
     };
 
-    const toggleStatus = (room: Room) => {
+    const toggleStatus = async (room: Room) => {
         const newStatus = room.status === 'active' ? 'maintenance' : 'active';
-        saveRooms(rooms.map(r => r.id === room.id ? { ...r, status: newStatus } : r));
+        try {
+            const updated = await roomsService.update(room.id, { status: newStatus });
+            setRooms(prev => prev.map(r => r.id === room.id ? updated : r));
+        } catch (err: any) {
+            alert(err?.response?.data?.message || 'Échec de la mise à jour');
+        }
     };
 
     const filteredRooms = useMemo(() => {
@@ -192,6 +219,9 @@ export default function ManageRoomsPage() {
 
     return (
         <div className="min-h-screen bg-gray-50/50 p-6 space-y-8">
+            {loadError && (
+                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{loadError}</div>
+            )}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Gestion des Salles</h1>

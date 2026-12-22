@@ -19,6 +19,7 @@ import groupsRoutes from './modules/groups/groups.routes';
 import teachersRoutes from './modules/teachers/teachers.routes';
 import transactionsRoutes from './modules/transactions/transactions.routes';
 import tuitionsRoutes from './modules/tuitions/tuitions.routes';
+import roomsRoutes from './modules/rooms/rooms.routes';
 
 const app: Application = express();
 
@@ -67,6 +68,7 @@ apiRouter.use('/groups', groupsRoutes);
 apiRouter.use('/teachers', teachersRoutes);
 apiRouter.use('/transactions', transactionsRoutes);
 apiRouter.use('/tuitions', tuitionsRoutes);
+apiRouter.use('/rooms', roomsRoutes);
 
 app.use('/api', apiRouter);
 app.use('/auth', authRoutes); // alias for legacy clients that call /auth/login
@@ -85,6 +87,7 @@ app.use('/groups', groupsRoutes);
 app.use('/teachers', teachersRoutes);
 app.use('/transactions', transactionsRoutes);
 app.use('/tuitions', tuitionsRoutes);
+app.use('/rooms', roomsRoutes);
 
 // ================= FRONTEND STATIC =================
 // path ديال build ديال frontend (Vite)

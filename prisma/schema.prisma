@@ -286,3 +286,16 @@ model MonthlyTuition {
   @@unique([studentId, subjectKey, month])
   @@map("monthly_tuitions")
 }
+
+model Room {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  capacity   Int      @default(0)
+  type       String   @default("Classroom") // Classroom, Lab, Library, Auditorium
+  status     String   @default("active")    // active, maintenance
+  equipments String[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("rooms")
+}
