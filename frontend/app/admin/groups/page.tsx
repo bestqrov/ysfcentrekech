@@ -22,6 +22,8 @@ import { groupsService } from '@/lib/services/groups';
 import { teachersService } from '@/lib/services/teachers';
 import { formationsService } from '@/lib/services/formations';
 import { roomsService } from '@/lib/services/rooms';
+import api from '@/lib/api';
+import { SCHOOL_LEVELS, ALL_LEVELS, mapPricingLevel, levelLabel } from '@/lib/levels';
 
 // Types
 interface Group {
@@ -47,17 +49,8 @@ interface Formation {
     name: string;
 }
 
-const NIVEAUX_SCOLAIRE = [
-    { key: 'primaire', nameKey: 'Primaire' },
-    { key: 'college', nameKey: 'Collège' },
-    { key: 'lycee', nameKey: 'Lycée' },
-];
-
-const SUBJECTS = [
-    'Mathématiques', 'Physique', 'Chimie', 'SVT',
-    'Français', 'Anglais', 'Arabe', 'Histoire-Géo',
-    'Philosophie', 'Informatique'
-];
+// Same level codes as the soutien inscription form (PRIMAIRE / COLLEGE / LYCEE)
+const NIVEAUX_SCOLAIRE = SCHOOL_LEVELS.map(l => ({ key: l.key, nameKey: l.label }));
 
 const GroupsContent = () => {
     const searchParams = useSearchParams();
@@ -70,6 +63,15 @@ const GroupsContent = () => {
     const [formations, setFormations] = useState<Formation[]>([]);
     const [rooms, setRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+
+    // Soutien subjects come from Finance › Prix, so group subjects match the students' subjects
+    // (monthly fees link a student to a group through the subject name).
+    const [soutienPrices, setSoutienPrices] = useState<{ level: string; subject: string }[]>([]);
+    useEffect(() => {
+        api.get('/pricing')
+            .then(res => setSoutienPrices((res.data?.data || []).filter((p: any) => p.category === 'SOUTIEN')))
+            .catch(e => console.error('Failed to load subjects', e));
+    }, []);
 
     // Rooms come from the server (managed on the Salles page)
     useEffect(() => {
@@ -123,6 +125,16 @@ const GroupsContent = () => {
         }
     };
 
+    // Subjects for the chosen level (+ "DIVERS"), all subjects when no level is chosen.
+    // An existing group's subject is kept even if it is not in Prix.
+    const subjectOptions = (() => {
+        const list = soutienPrices
+            .filter(p => !formData.level || [formData.level, ALL_LEVELS].includes(mapPricingLevel(p.level)))
+            .map(p => p.subject.trim());
+        if (formData.subject) list.push(formData.subject);
+        return Array.from(new Set(list)).sort((x, y) => x.localeCompare(y, 'fr'));
+    })();
+
     const handleOpenModal = (group: Group | null) => {
         setEditingGroup(group);
         if (group) {
@@ -130,7 +142,7 @@ const GroupsContent = () => {
                 name: group.name,
                 type: group.type,
                 subject: group.subject || '',
-                level: group.level || '',
+                level: group.level ? (mapPricingLevel(group.level) !== ALL_LEVELS ? mapPricingLevel(group.level) : group.level) : '',
                 formationId: group.formation?.id || '',
                 teacherId: group.teacher?.id || '',
                 whatsappUrl: group.whatsappUrl || '',
@@ -224,7 +236,7 @@ const GroupsContent = () => {
                                         </p>
                                     </div>
                                     <span className={`px-2.5 py-1 text-xs font-medium rounded-full bg-${themeColor}-50 text-${themeColor}-700`}>
-                                        {group.type === 'FORMATION' ? 'Formation' : group.level}
+                                        {group.type === 'FORMATION' ? 'Formation' : levelLabel(group.level)}
                                     </span>
                                 </div>
 
@@ -377,7 +389,7 @@ const GroupsContent = () => {
                                                 onChange={e => setFormData({ ...formData, subject: e.target.value })}
                                             >
                                                 <option value="">Choisir la matière...</option>
-                                                {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                                                {subjectOptions.map(s => <option key={s} value={s}>{s}</option>)}
                                             </select>
                                             <BookCopy className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                                             <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">

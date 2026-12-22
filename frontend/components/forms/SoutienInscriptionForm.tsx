@@ -1,6 +1,7 @@
 'use client';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
+import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail } from '@/lib/levels';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -26,28 +27,6 @@ interface SoutienInscriptionFormProps {
     onSuccess?: () => void;
     onSuccessRedirect?: string;
 }
-
-const ALL_LEVELS = 'ALL';
-
-const normalizeLevel = (s: string) =>
-    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
-
-// "LYCÉE" -> LYCEE, "1ère BAC" -> LYCEE, "PRIMAIRE (CP-CE1)" -> PRIMAIRE, anything else -> all levels
-const mapPricingLevel = (raw: string): string => {
-    const n = normalizeLevel(raw);
-    if (n.startsWith('PRIMAIRE')) return 'PRIMAIRE';
-    if (n.startsWith('COLLEGE')) return 'COLLEGE';
-    if (n.startsWith('LYCEE') || n.includes('BAC')) return 'LYCEE';
-    return ALL_LEVELS;
-};
-
-// Extra precision to show next to the subject name, e.g. "CP-CE1-CE2" or "1ère BAC"
-const levelDetail = (raw: string, code: string): string => {
-    const n = normalizeLevel(raw);
-    if (code === ALL_LEVELS || n === code) return '';
-    const inParens = raw.match(/\(([^)]+)\)/);
-    return (inParens ? inParens[1] : raw).trim();
-};
 
 const levelKeySuffix = (raw: string) =>
     normalizeLevel(raw).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
