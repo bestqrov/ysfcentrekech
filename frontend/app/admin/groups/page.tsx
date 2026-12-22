@@ -448,6 +448,13 @@ const GroupsContent = () => {
                                             <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                                         </div>
                                     </div>
+                                    {rooms.length === 0 && (
+                                        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                            Aucune salle enregistrée. Ajoutez vos salles dans{' '}
+                                            <a href="/admin/finance/salles" className="font-bold underline">Salles</a>{' '}
+                                            puis revenez ici.
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="col-span-2">
