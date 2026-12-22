@@ -112,22 +112,21 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
         try {
             setLoading(true);
 
-            // Create an inscription for each selected formation
+            // 1. Create the student once (several trainings = one student, several inscriptions)
+            const studentData = await createStudent({
+                name: formData.name.split(' ')[0],
+                surname: formData.name.split(' ').slice(1).join(' ') || '.',
+                email: formData.email,
+                phone: formData.gsm,
+                cin: formData.cin,
+                address: formData.address,
+            } as any);
+
+            // 2. Create an inscription for each selected formation
             await Promise.all(formData.formation.map(async (formationId) => {
                 const formation = formations.find(f => f.id === formationId);
                 if (!formation) return;
 
-                // 1. Create Student
-                const studentData = await createStudent({
-                    name: formData.name.split(' ')[0],
-                    surname: formData.name.split(' ').slice(1).join(' ') || '.',
-                    email: formData.email,
-                    phone: formData.gsm,
-                    cin: formData.cin,
-                    address: formData.address,
-                } as any);
-
-                // 2. Create Inscription
                 await createInscription({
                     studentId: studentData.id,
                     type: 'FORMATION',

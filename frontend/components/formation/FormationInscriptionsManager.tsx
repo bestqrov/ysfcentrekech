@@ -1,0 +1,216 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { X, Search, Edit, Trash2, Save, Loader2 } from 'lucide-react';
+import api from '@/lib/api';
+import { formationsService, Formation } from '@/lib/services/formations';
+
+interface InscriptionRow {
+    id: string;
+    studentId: string;
+    category: string;
+    amount: number;
+    date: string;
+    note?: string;
+    createdAt: string;
+    student?: { id: string; name: string; surname: string; phone?: string };
+}
+
+interface Props {
+    open: boolean;
+    onClose: () => void;
+    onChanged: () => void;          // refresh the dashboard stats after an edit/delete
+    initialEditId?: string | null;  // open directly on one inscription
+}
+
+const fullName = (s?: InscriptionRow['student']) =>
+    `${s?.name || ''} ${s?.surname && s.surname !== '.' ? s.surname : ''}`.trim() || 'Inconnu';
+
+// Deletes a formation inscription. The trainee was created only for this training, so the
+// student is removed too when nothing else is attached (no other inscription, no soutien subject).
+export async function deleteFormationInscription(inscriptionId: string, studentId: string) {
+    await api.delete(`/inscriptions/${inscriptionId}`);
+    try {
+        const st = (await api.get(`/students/${studentId}`)).data?.data;
+        const hasSubjects = st?.subjects && Object.keys(st.subjects).length > 0;
+        if (st && !(st.inscriptions || []).length && !hasSubjects) await api.delete(`/students/${studentId}`);
+    } catch { /* student already gone or not readable: ignore */ }
+}
+
+export default function FormationInscriptionsManager({ open, onClose, onChanged, initialEditId }: Props) {
+    const [rows, setRows] = useState<InscriptionRow[]>([]);
+    const [formations, setFormations] = useState<Formation[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [search, setSearch] = useState('');
+    const [editing, setEditing] = useState<InscriptionRow | null>(null);
+    const [form, setForm] = useState({ fullName: '', phone: '', category: '', amount: '', date: '', note: '' });
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+
+    const load = async () => {
+        setLoading(true);
+        try {
+            const [insRes, fList] = await Promise.all([api.get('/inscriptions'), formationsService.getAll()]);
+            const list: InscriptionRow[] = (insRes.data?.data || []).filter((i: any) => i.type === 'FORMATION');
+            setRows(list);
+            setFormations(Array.isArray(fList) ? fList : (fList as any)?.data || []);
+            return list;
+        } catch (e: any) {
+            setError(e?.response?.data?.message || 'Impossible de charger les inscriptions');
+            return [];
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!open) return;
+        setError('');
+        load().then(list => {
+            const target = initialEditId ? list.find(r => r.id === initialEditId) : null;
+            if (target) startEdit(target);
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, initialEditId]);
+
+    const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return rows;
+        return rows.filter(r => `${fullName(r.student)} ${r.student?.phone || ''} ${r.category}`.toLowerCase().includes(q));
+    }, [rows, search]);
+
+    const startEdit = (r: InscriptionRow) => {
+        setEditing(r);
+        setForm({
+            fullName: fullName(r.student),
+            phone: r.student?.phone || '',
+            category: r.category,
+            amount: String(r.amount ?? ''),
+            date: (r.date || r.createdAt || '').slice(0, 10),
+            note: r.note || '',
+        });
+    };
+
+    const save = async () => {
+        if (!editing) return;
+        if (!form.fullName.trim()) { setError('Le nom est requis'); return; }
+        setSaving(true);
+        setError('');
+        try {
+            const [name, ...rest] = form.fullName.trim().split(/\s+/);
+            await api.put(`/students/${editing.studentId}`, { name, surname: rest.join(' ') || '.', phone: form.phone.trim() });
+            await api.put(`/inscriptions/${editing.id}`, {
+                type: 'FORMATION',
+                category: form.category,
+                amount: parseFloat(form.amount) || 0,
+                date: form.date || undefined,
+                note: form.note,
+            });
+            setEditing(null);
+            await load();
+            onChanged();
+        } catch (e: any) {
+            setError(e?.response?.data?.message || e?.response?.data?.error || "Échec de l'enregistrement");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const remove = async (r: InscriptionRow) => {
+        if (!confirm(`Supprimer l'inscription de ${fullName(r.student)} (${r.category}) ?`)) return;
+        setError('');
+        try {
+            await deleteFormationInscription(r.id, r.studentId);
+            await load();
+            onChanged();
+        } catch (e: any) {
+            setError(e?.response?.data?.message || 'Échec de la suppression');
+        }
+    };
+
+    if (!open) return null;
+
+    return (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between p-5 border-b">
+                    <h2 className="text-lg font-bold text-gray-900">Inscriptions Formation Pro ({rows.length})</h2>
+                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={22} /></button>
+                </div>
+
+                {error && <div className="mx-5 mt-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+
+                {editing ? (
+                    <div className="p-5 space-y-4 overflow-y-auto">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <label className="text-sm font-semibold text-gray-700">Nom complet
+                                <input className="mt-1 w-full p-2.5 border rounded-lg" value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} />
+                            </label>
+                            <label className="text-sm font-semibold text-gray-700">Téléphone
+                                <input className="mt-1 w-full p-2.5 border rounded-lg" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+                            </label>
+                            <label className="text-sm font-semibold text-gray-700">Formation
+                                <select
+                                    className="mt-1 w-full p-2.5 border rounded-lg bg-white"
+                                    value={form.category}
+                                    onChange={e => {
+                                        const f = formations.find(x => x.name === e.target.value);
+                                        setForm({ ...form, category: e.target.value, amount: f ? String(f.price) : form.amount });
+                                    }}
+                                >
+                                    {!formations.some(f => f.name === form.category) && <option value={form.category}>{form.category}</option>}
+                                    {formations.map(f => <option key={f.id} value={f.name}>{f.name}</option>)}
+                                </select>
+                            </label>
+                            <label className="text-sm font-semibold text-gray-700">Montant (DH)
+                                <input type="number" className="mt-1 w-full p-2.5 border rounded-lg" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
+                            </label>
+                            <label className="text-sm font-semibold text-gray-700">Date
+                                <input type="date" className="mt-1 w-full p-2.5 border rounded-lg" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                            </label>
+                            <label className="text-sm font-semibold text-gray-700">Note
+                                <input className="mt-1 w-full p-2.5 border rounded-lg" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
+                            </label>
+                        </div>
+                        <div className="flex justify-end gap-3 pt-2">
+                            <button onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border text-gray-700 hover:bg-gray-50">Annuler</button>
+                            <button onClick={save} disabled={saving} className="px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 flex items-center gap-2 disabled:opacity-60">
+                                {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Enregistrer
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        <div className="p-5 pb-3">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                                <input className="w-full pl-10 pr-3 py-2.5 border rounded-lg" placeholder="Rechercher par nom, téléphone ou formation..." value={search} onChange={e => setSearch(e.target.value)} />
+                            </div>
+                        </div>
+                        <div className="px-5 pb-5 overflow-y-auto space-y-2">
+                            {loading ? (
+                                <p className="text-center text-gray-500 py-8">Chargement...</p>
+                            ) : filtered.length === 0 ? (
+                                <p className="text-center text-gray-500 py-8">Aucune inscription trouvée</p>
+                            ) : filtered.map(r => (
+                                <div key={r.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100">
+                                    <div className="min-w-0">
+                                        <p className="font-semibold text-gray-800 truncate">{fullName(r.student)}</p>
+                                        <p className="text-sm text-gray-500 truncate">
+                                            {r.category} · {new Date(r.date || r.createdAt).toLocaleDateString('fr-FR')}{r.student?.phone ? ` · ${r.student.phone}` : ''}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span className="font-bold text-gray-800 mr-2">{r.amount} DH</span>
+                                        <button onClick={() => startEdit(r)} title="Modifier" className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg"><Edit size={16} /></button>
+                                        <button onClick={() => remove(r)} title="Supprimer" className="p-2 text-red-600 hover:bg-red-100 rounded-lg"><Trash2 size={16} /></button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
