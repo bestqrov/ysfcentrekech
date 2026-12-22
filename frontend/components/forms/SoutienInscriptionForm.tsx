@@ -28,6 +28,31 @@ interface SoutienInscriptionFormProps {
     onSuccessRedirect?: string;
 }
 
+const ALL_LEVELS = 'ALL';
+
+const normalizeLevel = (s: string) =>
+    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+
+// "LYCÉE" -> LYCEE, "1ère BAC" -> LYCEE, "PRIMAIRE (CP-CE1)" -> PRIMAIRE, anything else -> all levels
+const mapPricingLevel = (raw: string): string => {
+    const n = normalizeLevel(raw);
+    if (n.startsWith('PRIMAIRE')) return 'PRIMAIRE';
+    if (n.startsWith('COLLEGE')) return 'COLLEGE';
+    if (n.startsWith('LYCEE') || n.includes('BAC')) return 'LYCEE';
+    return ALL_LEVELS;
+};
+
+// Extra precision to show next to the subject name, e.g. "CP-CE1-CE2" or "1ère BAC"
+const levelDetail = (raw: string, code: string): string => {
+    const n = normalizeLevel(raw);
+    if (code === ALL_LEVELS || n === code) return '';
+    const inParens = raw.match(/\(([^)]+)\)/);
+    return (inParens ? inParens[1] : raw).trim();
+};
+
+const levelKeySuffix = (raw: string) =>
+    normalizeLevel(raw).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+
 export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }: SoutienInscriptionFormProps) {
     const { profile: schoolProfile } = useSchoolProfile();
     const router = useRouter();
@@ -74,24 +99,30 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                     pricingData.forEach((item: any) => {
                         if (item.category !== 'SOUTIEN') return;
 
-                        const levelRaw = item.level;
-                        let level = levelRaw;
-
-                        // Normalize DB level names to Frontend codes
-                        if (levelRaw === 'Lycée') level = 'LYCEE';
-                        else if (levelRaw === 'Collège') level = 'COLLEGE';
-                        else if (levelRaw === 'Primaire') level = 'PRIMAIRE';
+                        // Map the Prix page level (e.g. "LYCÉE", "PRIMAIRE (CP-CE1-CE2)",
+                        // "1ère BAC", "DIVERS") to the form's level codes.
+                        const levelRaw = String(item.level || '');
+                        const level = mapPricingLevel(levelRaw);
 
                         if (!newSubjects[level]) {
                             newSubjects[level] = [];
                         }
 
-                        // Normalize key
-                        const key = item.subject
+                        // Normalize key (kept as the plain subject slug: tuitions match on it)
+                        let key = item.subject
                             .toLowerCase()
                             .normalize("NFD")
                             .replace(/[\u0300-\u036f]/g, "")
                             .replace(/\s+/g, '_');
+
+                        // Show the sub-level when the Prix level is more specific than the code
+                        const detail = levelDetail(levelRaw, level);
+                        const label = detail ? `${item.subject} (${detail})` : item.subject;
+
+                        // Same subject twice in one level (e.g. two primary sub-levels): keep keys unique
+                        if (newSubjects[level].some(s => s.key === key)) {
+                            key = `${key}_${levelKeySuffix(levelRaw)}`;
+                        }
 
                         // Determine category for UI grouping
                         let category = 'other';
@@ -104,7 +135,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
 
                         newSubjects[level].push({
                             key: key,
-                            label: item.subject,
+                            label: label,
                             category: category,
                             price: item.price || 0
                         });
@@ -120,10 +151,14 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
         fetchSubjects();
     }, []);
 
+    // Subjects for the chosen level, plus "DIVERS" subjects offered to every level
     const getAvailableSubjects = () => {
         const level = formData.schoolLevel;
-        if (!level || !availableSubjectsByLevel[level]) return [];
-        return availableSubjectsByLevel[level];
+        if (!level) return [];
+        return [
+            ...(availableSubjectsByLevel[level] || []),
+            ...(availableSubjectsByLevel[ALL_LEVELS] || []),
+        ];
     };
 
     const getSelectedSubjects = () => {
@@ -132,8 +167,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
 
         return Object.entries(subjects)
             .map(([key, price]) => {
-                const subjectList = availableSubjectsByLevel[level] || [];
-                const subjectInfo = subjectList.find(s => s.key === key);
+                const subjectInfo = getAvailableSubjects().find(s => s.key === key);
                 return {
                     name: subjectInfo ? subjectInfo.label : key.replace('_', ' ').toUpperCase(),
                     price: price
@@ -160,10 +194,8 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
             if (checked) {
                 // Find default price
                 let defaultPrice = 0;
-                if (formData.schoolLevel && availableSubjectsByLevel[formData.schoolLevel]) {
-                    const subject = availableSubjectsByLevel[formData.schoolLevel].find(s => s.key === name);
-                    if (subject) defaultPrice = subject.price;
-                }
+                const subject = getAvailableSubjects().find(s => s.key === name);
+                if (subject) defaultPrice = subject.price;
                 return { ...prev, [name]: defaultPrice };
             } else {
                 const { [name]: removed, ...rest } = prev;
