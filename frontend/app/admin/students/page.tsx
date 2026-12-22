@@ -1,4 +1,9 @@
 'use client';
+import StudentCardButton from '@/components/cards/StudentCardButton';
+import { printCards } from '@/lib/printCards';
+import api from '@/lib/api';
+import { CreditCard as CreditCardIcon } from 'lucide-react';
+import { useSchoolProfile as useSchoolProfileForCards } from '@/hooks/useSchoolProfile';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useState, useEffect } from 'react';
@@ -26,6 +31,7 @@ import AddStudentForm from '@/components/forms/AddStudentForm'; // Adjust path
 import StudentGroupModal from '@/components/StudentGroupModal'; // Adjust path
 
 export default function StudentsPage() {
+    const { profile: schoolProfileForCards } = useSchoolProfileForCards();
     const [students, setStudents] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
@@ -118,6 +124,20 @@ export default function StudentsPage() {
 
                 {!isAddMode && (
                     <div className="flex gap-3">
+                        <button
+                            onClick={async () => {
+                                if (!filteredStudents.length) return;
+                                if (filteredStudents.length > 1 && !confirm(`Imprimer ${filteredStudents.length} carte(s) (élèves affichés) ?`)) return;
+                                try {
+                                    const res = await api.post('/cards', { ids: filteredStudents.map((s: any) => s.id) });
+                                    await printCards(res.data?.data || [], schoolProfileForCards);
+                                } catch { alert("Impossible de préparer les cartes"); }
+                            }}
+                            className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-xl shadow-sm"
+                            title="Imprimer les cartes des élèves affichés (selon les filtres)"
+                        >
+                            <CreditCardIcon size={18} /> Cartes ({filteredStudents.length})
+                        </button>
                         <button className="p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors border border-slate-200 bg-white shadow-sm">
                             <Download size={20} />
                         </button>
@@ -341,6 +361,7 @@ export default function StudentsPage() {
                                             </td>
                                             <td className="px-6 py-5 text-right">
                                                 <div className="flex justify-end gap-1.5 group-hover:translate-x-[-4px] transition-transform">
+                                                    <StudentCardButton studentId={student.id} name={`${student.name} ${student.surname || ''}`.trim()} />
                                                     <ShareProfileButton compact kind="student" id={student.id} name={`${student.name} ${student.surname || ''}`.trim()} phone={student.parentPhone || student.phone} />
                                                     <button
                                                         onClick={() => handleOpenGroupModal(student)}

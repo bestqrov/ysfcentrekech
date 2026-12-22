@@ -72,6 +72,7 @@ model Student {
 
   @@map("students")
   profileToken  String?  // secret part of the public profile link (parents)
+  cardCode      String?  // secret code printed as QR on the student card (YM-XXXX-XXXX)
 }
 
 model Group {

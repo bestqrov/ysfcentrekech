@@ -1,4 +1,5 @@
 'use client';
+import PhotoPicker from '@/components/cards/PhotoPicker';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { useState, useEffect } from 'react';
@@ -65,6 +66,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
         address: '',
         formation: [] as string[],
     });
+    const [photo, setPhoto] = useState<string | null>(null); // printed on the trainee card
 
     useEffect(() => {
         const fetchFormations = async () => {
@@ -120,6 +122,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 phone: formData.gsm,
                 cin: formData.cin,
                 address: formData.address,
+                ...(photo ? { photo } : {}),
             } as any);
 
             // 2. Create an inscription for each selected formation
@@ -223,6 +226,8 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                     <User className="text-blue-500" size={20} />
                                     Informations Personnelles
                                 </h3>
+
+                                <PhotoPicker value={photo} onChange={setPhoto} label="Photo du stagiaire (carte)" />
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <ModernInput

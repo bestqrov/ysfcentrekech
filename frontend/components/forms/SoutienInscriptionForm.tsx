@@ -1,4 +1,5 @@
 'use client';
+import PhotoPicker from '@/components/cards/PhotoPicker';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
@@ -60,6 +61,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
     });
 
     const [subjects, setSubjects] = useState<Record<string, number>>({});
+    const [photo, setPhoto] = useState<string | null>(null); // printed on the student card
 
     const [inscriptionFee, setInscriptionFee] = useState(100);
 
@@ -233,6 +235,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
         try {
             const response = await api.post('/students', {
                 ...formData,
+                ...(photo ? { photo } : {}),
                 subjects: subjects,
                 inscriptionFee: inscriptionFee,
                 amountPaid: total,
@@ -324,6 +327,8 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     </div>
                                     <h3 className="text-xl font-bold text-gray-800">Informations Personnelles</h3>
                                 </div>
+
+                                <div className="mb-6"><PhotoPicker value={photo} onChange={setPhoto} label="Photo de l'élève (carte)" /></div>
 
                                 <div className="grid grid-cols-2 gap-6">
                                     <Input

@@ -1,4 +1,5 @@
 'use client';
+import StudentCardButton from '@/components/cards/StudentCardButton';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useState, useEffect } from 'react';
@@ -409,6 +410,7 @@ export default function SecretaryStudentsPage() {
                                             </td>
                                             <td className="px-6 py-5 text-right">
                                                 <div className="flex justify-end gap-1.5">
+                                                    <StudentCardButton studentId={student.id} name={`${student.name} ${student.surname || ''}`.trim()} />
                                                     <ShareProfileButton compact kind="student" id={student.id} name={`${student.name} ${student.surname || ''}`.trim()} phone={student.parentPhone || student.phone} />
                                                     <button
                                                         onClick={() => handleOpenHistory(student)}

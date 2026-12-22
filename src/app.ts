@@ -22,6 +22,7 @@ import transactionsRoutes from './modules/transactions/transactions.routes';
 import tuitionsRoutes from './modules/tuitions/tuitions.routes';
 import roomsRoutes from './modules/rooms/rooms.routes';
 import { profileLinksRouter, publicProfilesRouter } from './modules/profiles/profiles.routes';
+import cardsRoutes from './modules/cards/cards.routes';
 
 const app: Application = express();
 
@@ -73,6 +74,7 @@ apiRouter.use('/tuitions', tuitionsRoutes);
 apiRouter.use('/rooms', roomsRoutes);
 apiRouter.use('/profile-links', profileLinksRouter);
 apiRouter.use('/public', publicProfilesRouter);
+apiRouter.use('/cards', cardsRoutes);
 
 app.use('/api', apiRouter);
 app.use('/auth', authRoutes); // alias for legacy clients that call /auth/login
