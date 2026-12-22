@@ -1,0 +1,64 @@
+
+import { Request, Response } from 'express';
+import {
+    createSalaryPayment,
+    generateMonthlySalaries,
+    listSalaryPayments,
+    paySalaryPayment,
+    deleteSalaryPayment,
+} from './salary-payments.service';
+import { sendSuccess, sendError } from '../../utils/response';
+
+export const createSalary = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const data = req.body;
+        const result = await createSalaryPayment(data);
+        sendSuccess(res, result, 'Salary payment recorded successfully', 201);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to record salary payment', 400);
+    }
+};
+
+export const generateSalaries = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { month, entries } = req.body;
+        if (!month || !Array.isArray(entries)) {
+            sendError(res, 'month and entries are required', 'Invalid request', 400);
+            return;
+        }
+        const result = await generateMonthlySalaries(month, entries);
+        sendSuccess(res, result, `${result.length} salaire(s) généré(s)`, 201);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to generate salaries', 400);
+    }
+};
+
+export const listSalaries = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { month } = req.query;
+        const result = await listSalaryPayments(month as string | undefined);
+        sendSuccess(res, result, 'Salary payments fetched');
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to fetch salary payments', 400);
+    }
+};
+
+export const paySalary = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const result = await paySalaryPayment(id);
+        sendSuccess(res, result, 'Salary marked as paid');
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to pay salary', 400);
+    }
+};
+
+export const deleteSalary = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const result = await deleteSalaryPayment(id);
+        sendSuccess(res, result, 'Salary payment deleted');
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to delete salary payment', 400);
+    }
+};
