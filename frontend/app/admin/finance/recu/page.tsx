@@ -6,8 +6,7 @@ import { useSchoolProfile, DEFAULT_SCHOOL_NAME } from '@/hooks/useSchoolProfile'
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Button from '@/components/Button';
-import PrintFormatModal from '@/components/PrintFormatModal';
-import { printSoutienReceipt, buildSoutienReceiptHtml } from '@/lib/printSoutienReceipt';
+import { printSoutienReceipt, buildSoutienReceiptHtml, receiptTitleFor } from '@/lib/printSoutienReceipt';
 import {
     PlusCircle,
     Edit,
@@ -317,109 +316,9 @@ export default function RecuPage() {
         }
     };
 
-    const [printChoice, setPrintChoice] = useState<Receipt | null>(null);
-
+    // Every receipt is printed in A5 with the full YouMed design (client request)
     const handlePrint = (receipt: Receipt) => {
-        if (receipt.receiptType === 'Soutien') {
-            setPrintChoice(receipt);
-            return;
-        }
-        const printWindow = window.open('', '_blank', 'width=800,height=600');
-        if (!printWindow) return;
-
-        const currentDate = new Date(receipt.date).toLocaleDateString('fr-FR');
-        const compactReceiptNumber = String(receipt.receiptNumber).replace(/.*\s/, '');
-        const items = receipt.items.map(item =>
-            `<div class="flex"><span>${item.description}</span><span>${item.amount.toFixed(2)} MAD</span></div>`
-        ).join('');
-
-        printWindow.document.write(`
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Reçu - ${receipt.receiptNumber}</title>
-                <style>
-                    @page { size: 80mm auto; margin: 0; }
-                    @media print {
-                        html, body {
-                            margin: 0 !important;
-                            padding: 0 !important;
-                            width: 80mm !important;
-                            overflow: visible !important;
-                        }
-                        body {
-                            -webkit-print-color-adjust: exact;
-                            print-color-adjust: exact;
-                        }
-                    }
-                    body {
-                        font-family: monospace;
-                        font-size: 12px;
-                        width: 80mm;
-                        margin: 0;
-                        padding: 6mm;
-                    }
-                    .center { text-align: center; }
-                    .bold { font-weight: bold; }
-                    .header { font-size: 18px; margin-bottom: 5px; }
-                    .small { font-size: 10px; }
-                    .medium { font-size: 11px; }
-                    .title { font-size: 14px; margin: 15px 0; }
-                    .dashed { border-top: 1px dashed #000; margin: 10px 0; }
-                    .flex { display: flex; justify-content: space-between; }
-                    .mt-20 { margin-top: 4px; }
-                </style>
-            </head>
-            <body>
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0px;">
-                    ${schoolProfile.logo ? `<img src="${schoolProfile.logo}" style="width: 40px; height: 40px; object-fit: contain; margin-right: 6px;" />` : ''}
-                    <div style="text-align: left; flex: 1; font-size: 10px; line-height: 1.2;">
-                        <div class="bold" style="font-size: 12px;">${schoolProfile.schoolName}</div>
-                        <div>${schoolProfile.address} • Tel: ${schoolProfile.phone}</div>
-                    </div>
-                </div>
-                
-                <div class="center title bold" style="margin: 4px 0 4px;">Reçu de ${receipt.receiptType}</div>
-                <div class="dashed"></div>
-                
-                <div class="flex medium">
-                    <span>Date: ${currentDate}</span>
-                    <span>No: ${compactReceiptNumber}</span>
-                </div>
-                <div class="dashed"></div>
-                
-                <div class="medium">
-                    <div>Client: ${receipt.issuedTo}</div>
-                    <div>Paiement: ${receipt.paymentMethod}</div>
-                    ${receipt.paymentMethod === 'Check' && receipt.checkNumber ? `<div>Chèque No: ${receipt.checkNumber}</div>` : ''}
-                </div>
-                <div class="dashed"></div>
-                
-                <div class="flex bold medium">
-                    <span>Description</span>
-                    <span>Montant</span>
-                </div>
-                <div class="dashed"></div>
-                
-                <div class="medium">
-                    ${items}
-                </div>
-                <div class="dashed"></div>
-                
-                <div class="medium" style="margin-bottom: 2px;">
-                    <div class="flex"><span>Total:</span><span class="bold">${receipt.totalAmount.toFixed(2)} MAD</span></div>
-                </div>
-                
-                <div class="center medium" style="margin-top: 0; padding-top: 0;">Merci pour votre paiement!</div>
-            </body>
-            </html>
-        `);
-
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-            printWindow.print();
-        }, 250);
+        printSoutienReceipt({ ...receipt, receiptTitle: receiptTitleFor(receipt.receiptType) }, schoolProfile, 'a5');
     };
 
     const addItem = () => {
@@ -1011,19 +910,11 @@ export default function RecuPage() {
                 {view === 'list' ? renderListView() : renderFormView()}
 
 
-                <PrintFormatModal
-                    open={!!printChoice}
-                    onClose={() => setPrintChoice(null)}
-                    onPick={format => {
-                        if (printChoice) printSoutienReceipt(printChoice, schoolProfile, format);
-                        setPrintChoice(null);
-                    }}
-                />
 
                 {/* View Receipt Modal */}
                 {viewingReceipt && (
                     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                        <div className={`bg-white rounded-lg shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh] ${viewingReceipt.receiptType === 'Soutien' ? 'max-w-4xl' : 'max-w-md'}`}>
+                        <div className={`bg-white rounded-lg shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh] max-w-4xl`}>
                             <div className="flex justify-between items-center p-4 border-b">
                                 <h2 className="text-lg font-bold text-gray-900">Aperçu du Reçu</h2>
                                 <button onClick={() => setViewingReceipt(null)} className="text-gray-400 hover:text-gray-600">
@@ -1031,77 +922,13 @@ export default function RecuPage() {
                                 </button>
                             </div>
 
-                            {viewingReceipt.receiptType === 'Soutien' ? (
-                                <div className="overflow-auto p-4 bg-gray-100">
-                                    <iframe
-                                        title="Aperçu du reçu"
-                                        srcDoc={buildSoutienReceiptHtml(viewingReceipt, schoolProfile)}
-                                        style={{ width: '794px', height: '559px', border: 0, background: '#fff' }}
-                                    />
-                                </div>
-                            ) : (
-                                <div className="overflow-y-auto p-8 bg-gray-100 flex justify-center">
-                                    <div className="bg-white p-4 shadow-sm text-black font-mono text-sm w-[300px]" style={{ fontFamily: '"Courier New", Courier, monospace' }}>
-                                        <div className="flex items-center gap-2 mb-4">
-                                            {schoolProfile.logo && (
-                                                <img src={schoolProfile.logo} alt="Logo" className="w-12 h-12 object-contain" />
-                                            )}
-                                            <div className="flex-1 text-center">
-                                                <div className="font-bold mb-1">{schoolProfile.schoolName}</div>
-                                                <div className="text-xs mb-1">{schoolProfile.address}</div>
-                                                <div className="text-xs">Tel: {schoolProfile.phone}</div>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-center font-bold text-base mb-0">Reçu de {viewingReceipt.receiptType}</div>
-
-                                        <div className="border-b border-dashed border-black my-2"></div>
-
-                                        <div className="flex justify-between text-xs">
-                                            <span>Date: {new Date(viewingReceipt.date).toLocaleDateString('fr-FR')}</span>
-                                            <span>No: {String(viewingReceipt.receiptNumber).replace(/.*\s/, '')}</span>
-                                        </div>
-
-                                        <div className="border-b border-dashed border-black my-2"></div>
-
-                                        <div className="text-xs space-y-1">
-                                            <div>Client: {viewingReceipt.issuedTo}</div>
-                                            <div>Paiement: {viewingReceipt.paymentMethod}</div>
-                                            {viewingReceipt.paymentMethod === 'Check' && viewingReceipt.checkNumber && (
-                                                <div>Chèque No: {viewingReceipt.checkNumber}</div>
-                                            )}
-                                        </div>
-
-                                        <div className="border-b border-dashed border-black my-2"></div>
-
-                                        <div className="flex justify-between font-bold text-xs mb-1">
-                                            <span>Description</span>
-                                            <span>Montant</span>
-                                        </div>
-                                        <div className="border-b border-dashed border-black mb-2"></div>
-
-                                        <div className="space-y-1 mb-2">
-                                            {viewingReceipt.items.map((item, i) => (
-                                                <div key={i} className="flex justify-between text-xs">
-                                                    <span>{item.description}</span>
-                                                    <span>{item.amount.toFixed(2)} MAD</span>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        <div className="border-b border-dashed border-black my-2"></div>
-
-                                        <div className="text-xs space-y-1">
-                                            <div className="flex justify-between">
-                                                <span>Total:</span>
-                                                <span className="font-bold">{viewingReceipt.totalAmount.toFixed(2)} MAD</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-center text-xs mt-6 mb-2">Merci pour votre paiement!</div>
-                                    </div>
-                                </div>
-                            )}
+                            <div className="overflow-auto p-4 bg-gray-100">
+                                <iframe
+                                    title="Aperçu du reçu"
+                                    srcDoc={buildSoutienReceiptHtml({ ...viewingReceipt, receiptTitle: receiptTitleFor(viewingReceipt.receiptType) }, schoolProfile)}
+                                    style={{ width: '794px', height: '559px', border: 0, background: '#fff' }}
+                                />
+                            </div>
 
                             <div className="p-4 border-t bg-gray-50 flex gap-3">
                                 <button

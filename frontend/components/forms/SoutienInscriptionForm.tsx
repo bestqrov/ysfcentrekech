@@ -7,8 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
-import { printSoutienReceipt, type SoutienReceiptData, type SoutienPrintFormat } from '@/lib/printSoutienReceipt';
-import PrintFormatModal from '@/components/PrintFormatModal';
+import { printSoutienReceipt, type SoutienReceiptData } from '@/lib/printSoutienReceipt';
 import {
     Save,
     Printer,
@@ -212,15 +211,15 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
         }));
     };
 
-    const [pendingPrint, setPendingPrint] = useState<{ receipt: SoutienReceiptData; profile: any } | null>(null);
-
     const handlePrint = () => {
         if (!lastRegisteredStudent) return;
 
         const profile: any = schoolProfile;
 
-        setPendingPrint({
-            receipt: {
+        // Printed directly in A5 with the full YouMed design (client request)
+        printSoutienReceipt(
+            {
+                receiptTitle: 'Reçu de Soutien',
                 receiptNumber: `youmedSS ${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
                 date: new Date().toISOString(),
                 issuedTo: `${lastRegisteredStudent.name} ${lastRegisteredStudent.surname}`.trim(),
@@ -233,19 +232,16 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                     })),
                 ],
                 totalAmount: Number(lastRegisteredStudent.total) || 0,
-            },
-            profile: {
+            } as SoutienReceiptData,
+            {
                 schoolName: profile.schoolName,
                 address: profile.address,
+                city: profile.city,
                 phone: profile.phone,
                 logo: profile.logo || profile.logoUrl || null,
             },
-        });
-    };
-
-    const confirmPrint = (format: SoutienPrintFormat) => {
-        if (pendingPrint) printSoutienReceipt(pendingPrint.receipt, pendingPrint.profile, format);
-        setPendingPrint(null);
+            'a5'
+        );
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -318,7 +314,6 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
     return (
         <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50 p-4 print:p-0 print:bg-white">
             <div className="max-w-6xl mx-auto space-y-6">
-                <PrintFormatModal open={!!pendingPrint} onClose={() => setPendingPrint(null)} onPick={confirmPrint} />
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div className="lg:col-span-2">
                         <form onSubmit={handleSubmit} className="bg-white p-8 shadow-xl rounded-2xl border border-green-100">

@@ -11,7 +11,18 @@ export interface SoutienReceiptData {
     checkNumber?: string;
     items: SoutienReceiptItem[];
     totalAmount: number;
+    // Receipt heading, e.g. "Reçu de Formation". Defaults to "Reçu de Soutien".
+    receiptTitle?: string;
 }
+
+// Heading for a receipt type used across the app ('Soutien' | 'Formation' | 'Other'...)
+export const receiptTitleFor = (type?: string): string => {
+    const t = (type || '').toLowerCase();
+    if (t.startsWith('soutien')) return 'Reçu de Soutien';
+    if (t.startsWith('formation')) return 'Reçu de Formation';
+    if (t.startsWith('mensualit')) return 'Reçu de Mensualité';
+    return 'Reçu';
+};
 
 export interface SoutienSchoolProfile {
     schoolName?: string;
@@ -58,6 +69,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     const address = esc([profile.address, profile.city].filter(Boolean).join(', '));
     const phone = esc(profile.phone || '');
     const number = esc(String(receipt.receiptNumber).replace(/.*\s/, ''));
+    const title = esc(receipt.receiptTitle || 'Reçu de Soutien');
     const date = new Date(receipt.date).toLocaleDateString('fr-FR');
     const method = receipt.paymentMethod === 'Check' ? 'Chèque' : receipt.paymentMethod === 'Cash' ? 'Cash' : esc(String(receipt.paymentMethod));
     const paymentLine = receipt.paymentMethod === 'Check' && receipt.checkNumber ? `${method} n° ${esc(receipt.checkNumber)}` : method;
@@ -78,7 +90,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
 <html>
 <head>
 <meta charset="utf-8" />
-<title>Reçu de Soutien - ${number}</title>
+<title>${title} - ${number}</title>
 <style>
     @page { size: A5 landscape; margin: 0; }
     * { box-sizing: border-box; }
@@ -107,7 +119,8 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     .school { font-size: 3.4mm; }
     .school b { display: block; font-size: 4.6mm; font-weight: 800; }
     .title { background: var(--dark); color: #fff; border-radius: 3mm; padding: 1.2mm 8mm; text-align: center; }
-    .title .fr { font-size: 6.4mm; font-weight: 800; }
+    .title .fr { font-size: 6.4mm; font-weight: 800; white-space: nowrap; }
+    .title .fr.long { font-size: 5mm; }
     .title .ar { font-size: 4.4mm; direction: rtl; }
     .numbox { border: .35mm solid var(--navy); border-radius: 2.5mm; padding: 1mm 5mm; font-size: 3.8mm; line-height: 1.5; }
     .numbox b { color: var(--dark); }
@@ -154,7 +167,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
 
     <div class="row">
         <div class="school"><b>${schoolName}</b>${address} - Tél : ${phone}</div>
-        <div class="title"><div class="fr">Reçu de Soutien</div><div class="ar">وصل أداء</div></div>
+        <div class="title"><div class="fr${title.length > 15 ? ' long' : ''}">${title}</div><div class="ar">وصل أداء</div></div>
         <div class="numbox"><div><b>N° :</b> ${number}</div><div><b>Date :</b> ${date}</div></div>
     </div>
 
@@ -199,6 +212,7 @@ export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: So
     const address = esc([profile.address, profile.city].filter(Boolean).join(', '));
     const phone = esc(profile.phone || '');
     const number = esc(String(receipt.receiptNumber).replace(/.*\s/, ''));
+    const title = esc(receipt.receiptTitle || 'Reçu de Soutien');
     const date = new Date(receipt.date).toLocaleDateString('fr-FR');
     const method = receipt.paymentMethod === 'Check' ? 'Chèque' : receipt.paymentMethod === 'Cash' ? 'Cash' : esc(String(receipt.paymentMethod));
     const paymentLine = receipt.paymentMethod === 'Check' && receipt.checkNumber ? `${method} n° ${esc(receipt.checkNumber)}` : method;
@@ -211,7 +225,7 @@ export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: So
 <html>
 <head>
 <meta charset="utf-8" />
-<title>Reçu de Soutien - ${number}</title>
+<title>${title} - ${number}</title>
 <style>
     @page { size: 80mm auto; margin: 0; }
     * { box-sizing: border-box; }
@@ -248,7 +262,7 @@ export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: So
         <div class="tag">Ensemble pour votre réussite</div>
         <div class="sm">${address} - Tél : ${phone}</div>
     </div>
-    <div class="box"><b>Reçu de Soutien</b><span>وصل أداء</span></div>
+    <div class="box"><b>${title}</b><span>وصل أداء</span></div>
     <div class="kv"><span>N° : ${number}</span><span>Date : ${date}</span></div>
     <div class="line"></div>
     <div class="f"><b>Client(e) :</b><span>${esc(receipt.issuedTo)}</span></div>

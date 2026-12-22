@@ -5,8 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import { tuitionsService, TuitionRow } from '@/lib/services/tuitions';
 import { formatMonth } from '@/lib/academicMonths';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
-import { printSoutienReceipt, type SoutienReceiptData, type SoutienPrintFormat } from '@/lib/printSoutienReceipt';
-import PrintFormatModal from '@/components/PrintFormatModal';
+import { printSoutienReceipt, type SoutienReceiptData } from '@/lib/printSoutienReceipt';
 
 interface Props {
     studentId: string;
@@ -48,7 +47,6 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
     const [submitting, setSubmitting] = useState(false);
     const [showOverdueDialog, setShowOverdueDialog] = useState(false);
     const [lastReceipt, setLastReceipt] = useState<SoutienReceiptData | null>(null);
-    const [pendingPrint, setPendingPrint] = useState<SoutienReceiptData | null>(null);
     const loadRequestRef = useRef(0);
 
     // isRefresh=true is used after a successful save: it re-fetches the grid
@@ -219,11 +217,13 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
         setSubmitting(false);
     };
 
-    const confirmPrint = (format: SoutienPrintFormat) => {
-        if (pendingPrint) {
-            printSoutienReceipt(pendingPrint, { schoolName: profile.schoolName, address: profile.address, phone: profile.phone, logo: profile.logo }, format);
-        }
-        setPendingPrint(null);
+    // Printed directly in A5 with the full YouMed design (client request)
+    const printReceipt = (receipt: SoutienReceiptData) => {
+        printSoutienReceipt(
+            { ...receipt, receiptTitle: 'Reçu de Mensualité' },
+            { schoolName: profile.schoolName, address: profile.address, city: profile.city, phone: profile.phone, logo: profile.logo },
+            'a5'
+        );
     };
 
     if (loading) return <p className="text-gray-500 text-sm py-4">Chargement...</p>;
@@ -236,7 +236,6 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
 
     return (
         <div className="space-y-4">
-            <PrintFormatModal open={!!pendingPrint} onClose={() => setPendingPrint(null)} onPick={confirmPrint} />
 
             {showOverdueDialog && overdueSubjects.length > 0 && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
@@ -383,7 +382,7 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
                     {submitting ? 'Enregistrement...' : 'Enregistrer'}
                 </button>
                 <button
-                    onClick={() => lastReceipt && setPendingPrint(lastReceipt)}
+                    onClick={() => lastReceipt && printReceipt(lastReceipt)}
                     disabled={!lastReceipt}
                     title={lastReceipt ? undefined : 'Enregistrez un paiement pour activer l\'impression du reçu'}
                     className="px-4 py-2 border-2 border-gray-200 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"

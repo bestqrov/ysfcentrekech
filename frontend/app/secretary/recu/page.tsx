@@ -21,8 +21,7 @@ import {
     FileText
 } from 'lucide-react';
 import Button from '@/components/Button';
-import PrintFormatModal from '@/components/PrintFormatModal';
-import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
+import { printSoutienReceipt, receiptTitleFor } from '@/lib/printSoutienReceipt';
 
 interface Receipt {
     id: number;
@@ -141,89 +140,10 @@ export default function SecretaryRecuPage() {
         }
     };
 
-    const formatThermalReceipt = (receipt: Receipt, width: number = 32) => {
-        const line = '-'.repeat(width);
-        const pad = (left: string, right: string, padChar = ' ') => {
-            const leftPart = (left || '').trim();
-            const rightPart = (right || '').trim();
-            const spaceCount = width - leftPart.length - rightPart.length;
-            if (spaceCount <= 0) {
-                return `${leftPart} ${rightPart}`;
-            }
-            return `${leftPart}${padChar.repeat(spaceCount)}${rightPart}`;
-        };
 
-        const dateOnly = new Date(receipt.date).toLocaleDateString('fr-FR', {
-            day: '2-digit', month: '2-digit', year: 'numeric'
-        });
-        const total = receipt.totalAmount.toFixed(2);
-
-        const receiptTypeLabel = receipt.receiptType === 'Soutien' ? 'Soutien' : receipt.receiptType === 'Formation' ? 'Formation' : 'Reçu';
-        const receiptNumberShort = String(receipt.receiptNumber).split(' ').pop();
-
-        const header = [
-            `     ${schoolProfile.schoolName}`,
-            `  ${[schoolProfile.address, schoolProfile.city].filter(Boolean).join(', ')}`,
-            ...(schoolProfile.phone ? [`  Tel: ${schoolProfile.phone}`] : []),
-            line,
-            `     Reçu de ${receiptTypeLabel}`,
-            `Date: ${dateOnly}`,
-            `No: ${receiptNumberShort}`,
-            `Client: ${receipt.issuedTo}`,
-            `Paiement: ${receipt.paymentMethod}`,
-            line,
-            pad('Description', 'Montant'),
-            line,
-        ];
-
-        const items = receipt.items.map(item => {
-            const description = (item.description || '').trim();
-            const amountText = `${item.amount.toFixed(2)} MAD`;
-            let truncated = description;
-            if (description.length > width - 8) {
-                truncated = `${description.slice(0, width - 11)}...`;
-            }
-            return pad(truncated, amountText);
-        });
-
-        const totals = [
-            line,
-            pad('Total:', `${total} MAD`),
-            'Merci pour votre paiement!',
-            line,
-        ];
-
-        return [...header, ...items, ...totals].join('\n');
-    };
-
-    const [printChoice, setPrintChoice] = useState<Receipt | null>(null);
-
+    // Every receipt is printed in A5 with the full YouMed design (client request)
     const handlePrint = (receipt: Receipt) => {
-        if (receipt.receiptType === 'Soutien') {
-            setPrintChoice(receipt);
-            return;
-        }
-        const thermalText = formatThermalReceipt(receipt, 42); // use 42 chars for 72mm
-
-        const printWindow = window.open('', '_blank', 'width=400,height=600');
-        if (!printWindow) return;
-
-        printWindow.document.write(`
-            <html>
-            <head>
-                <title>Reçu - ${receipt.receiptNumber}</title>
-                <style>
-                    body { font-family: monospace; white-space: pre; margin: 0; padding: 3px; }
-                    pre { font-family: monospace; font-size: 8px; line-height: 1.0; letter-spacing: 0.3px; }
-                </style>
-            </head>
-            <body>
-                <pre>${thermalText}</pre>
-            </body>
-            </html>
-        `);
-        printWindow.document.close();
-        printWindow.print();
+        printSoutienReceipt({ ...receipt, receiptTitle: receiptTitleFor(receipt.receiptType) }, schoolProfile, 'a5');
     };
 
     const addItem = () => {
@@ -348,14 +268,6 @@ export default function SecretaryRecuPage() {
                     </form>
                 </div>
             )}
-            <PrintFormatModal
-                open={!!printChoice}
-                onClose={() => setPrintChoice(null)}
-                onPick={format => {
-                    if (printChoice) printSoutienReceipt(printChoice, schoolProfile, format);
-                    setPrintChoice(null);
-                }}
-            />
         </div>
     );
 }
