@@ -7,15 +7,15 @@ WORKDIR /app
 # Backend dependencies
 COPY package*.json .npmrc ./
 COPY prisma ./prisma
-RUN npm ci || npm install
+RUN npm ci --include=dev || npm install --include=dev
 
 # Frontend dependencies
 COPY frontend/package*.json frontend/.npmrc ./frontend/
-RUN cd frontend && (npm ci || npm install)
+RUN cd frontend && (npm ci --include=dev || npm install --include=dev)
 
 # Source + build (Prisma client, backend TypeScript, static Next.js export)
 COPY . .
-RUN npx prisma generate \
+RUN NODE_ENV=production npx prisma generate \
     && npx tsc \
     && cd frontend && npm run build
 
