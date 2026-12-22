@@ -1,5 +1,6 @@
 'use client';
 
+import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -48,6 +49,7 @@ interface FormationInscriptionFormProps {
 }
 
 export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess, onCancel }: FormationInscriptionFormProps) {
+    const { profile: schoolProfile } = useSchoolProfile();
     const router = useRouter();
     const [formations, setFormations] = useState<Formation[]>([]);
     const [loading, setLoading] = useState(true);
@@ -194,9 +196,9 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 </style>
             </head>
             <body>
-                <div class="center header bold">INSTITUT YOUMED</div>
-                <div class="center small">your adresse here</div>
-                <div class="center small">Tél: +212 608 18 38 86</div>
+                <div class="center header bold">${schoolProfile.schoolName}</div>
+                <div class="center small">${[schoolProfile.address, schoolProfile.city].filter(Boolean).join(', ')}</div>
+                ${schoolProfile.phone ? `<div class="center small">Tél: ${schoolProfile.phone}</div>` : ''}
 
                 <div class="center title bold">Reçu Formation</div>
                 <div class="dashed"></div>

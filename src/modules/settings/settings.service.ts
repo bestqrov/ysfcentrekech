@@ -1,11 +1,18 @@
 import prisma from '../../config/database';
 
-interface UpdateSettingsData {
+export interface UpdateSettingsData {
     schoolName?: string;
-    logo?: string;
+    logo?: string | null;
     academicYear?: string;
-    contactInfo?: string;
+    contactInfo?: string | null;
+    director?: string | null;
+    address?: string | null;
+    city?: string | null;
+    phone?: string | null;
+    email?: string | null;
 }
+
+const DEFAULT_SCHOOL_NAME = 'YOUMED Académie Privée';
 
 export const getSettings = async () => {
     // Get the first (and only) settings record
@@ -15,10 +22,8 @@ export const getSettings = async () => {
     if (!settings) {
         settings = await prisma.settings.create({
             data: {
-                schoolName: 'School Name',
-                academicYear: '2024-2025',
-                logo: null,
-                contactInfo: null,
+                schoolName: DEFAULT_SCHOOL_NAME,
+                academicYear: '2025-2026',
             },
         });
     }
@@ -26,27 +31,25 @@ export const getSettings = async () => {
     return settings;
 };
 
+// Public school profile (shown on login page, receipts, documents...).
+export const getPublicProfile = async () => {
+    const s = await getSettings();
+    return {
+        schoolName: s.schoolName,
+        logo: s.logo,
+        director: s.director,
+        address: s.address,
+        city: s.city,
+        phone: s.phone,
+        email: s.email,
+        academicYear: s.academicYear,
+    };
+};
+
 export const updateSettings = async (data: UpdateSettingsData) => {
-    // Get existing settings
-    let settings = await prisma.settings.findFirst();
-
-    if (!settings) {
-        // Create new settings if none exist
-        settings = await prisma.settings.create({
-            data: {
-                schoolName: data.schoolName || 'School Name',
-                academicYear: data.academicYear || '2024-2025',
-                logo: data.logo || null,
-                contactInfo: data.contactInfo || null,
-            },
-        });
-    } else {
-        // Update existing settings
-        settings = await prisma.settings.update({
-            where: { id: settings.id },
-            data,
-        });
-    }
-
-    return settings;
+    const settings = await getSettings();
+    return prisma.settings.update({
+        where: { id: settings.id },
+        data,
+    });
 };

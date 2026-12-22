@@ -21,6 +21,7 @@ import {
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import api from '@/lib/api';
+import { cacheProfile, fetchSchoolProfile, DEFAULT_SCHOOL_NAME } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
 
 interface User {
@@ -44,10 +45,11 @@ export default function SettingsPage() {
 
     // School Profile State
     const [schoolProfile, setSchoolProfile] = useState({
-        schoolName: 'INSTITUT YOUMED',
-        address: 'Ouarzazate, Maroc',
-        phone: '+212 XXX-XXXXXX',
-        email: 'contact@youmed.com',
+        schoolName: DEFAULT_SCHOOL_NAME,
+        address: '',
+        city: '',
+        phone: '',
+        email: '',
         director: '',
         logo: '',
     });
@@ -64,16 +66,26 @@ export default function SettingsPage() {
     const [showAdminPassword, setShowAdminPassword] = useState(false);
     const [showSecretaryPassword, setShowSecretaryPassword] = useState(false);
 
-    // Load saved school profile on mount
+    // Load the school profile saved on the server
     useEffect(() => {
-        const savedProfile = localStorage.getItem('school-profile');
-        if (savedProfile) {
+        const loadFromServer = async () => {
             try {
-                setSchoolProfile(JSON.parse(savedProfile));
+                const res = await api.get('/settings/public');
+                const p = res.data?.data || {};
+                setSchoolProfile({
+                    schoolName: p.schoolName || DEFAULT_SCHOOL_NAME,
+                    address: p.address || '',
+                    city: p.city || '',
+                    phone: p.phone || '',
+                    email: p.email || '',
+                    director: p.director || '',
+                    logo: p.logo || '',
+                });
             } catch (e) {
                 console.error('Failed to load school profile', e);
             }
-        }
+        };
+        loadFromServer();
         fetchUsers();
     }, []);
 
@@ -148,15 +160,14 @@ export default function SettingsPage() {
         setSuccess('');
 
         try {
-            // Save to localStorage
-            localStorage.setItem('school-profile', JSON.stringify(schoolProfile));
-            await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+            // Save on the server so every user and every computer gets it
+            const res = await api.put('/settings', schoolProfile);
+            // Update the local copy and notify sidebar, receipts, etc.
+            cacheProfile(res.data?.data || schoolProfile);
+            fetchSchoolProfile(true);
             setSuccess('Profil de l\'école enregistré avec succès');
-
-            // Trigger a custom event to notify sidebar of logo change
-            window.dispatchEvent(new Event('school-profile-updated'));
         } catch (err: any) {
-            setError('Échec de l\'enregistrement du profil');
+            setError(err?.response?.data?.message || 'Échec de l\'enregistrement du profil');
         } finally {
             setSaving(false);
         }
@@ -402,7 +413,7 @@ export default function SettingsPage() {
                                     name="schoolName"
                                     value={schoolProfile.schoolName}
                                     onChange={handleSchoolProfileChange}
-                                    placeholder="INSTITUT YOUMED"
+                                    placeholder="YOUMED Académie Privée"
                                     className="bg-gray-50 border-gray-200 focus:bg-white"
                                 />
 
@@ -421,6 +432,15 @@ export default function SettingsPage() {
                                     value={schoolProfile.address}
                                     onChange={handleSchoolProfileChange}
                                     placeholder="Adresse complète"
+                                    className="bg-gray-50 border-gray-200 focus:bg-white"
+                                />
+
+                                <Input
+                                    label="Ville"
+                                    name="city"
+                                    value={schoolProfile.city}
+                                    onChange={handleSchoolProfileChange}
+                                    placeholder="Ex : Marrakech"
                                     className="bg-gray-50 border-gray-200 focus:bg-white"
                                 />
 

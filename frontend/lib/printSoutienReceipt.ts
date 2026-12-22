@@ -16,6 +16,7 @@ export interface SoutienReceiptData {
 export interface SoutienSchoolProfile {
     schoolName?: string;
     address?: string;
+    city?: string;
     phone?: string;
     logo?: string | null;
 }
@@ -53,9 +54,9 @@ const FLAGS = [
 ];
 
 export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: SoutienSchoolProfile): string {
-    const schoolName = esc(profile.schoolName || 'INSTITUT YOUMED');
-    const address = esc(profile.address || 'Ouarzazate, Maroc');
-    const phone = esc(profile.phone || '0639 728 327');
+    const schoolName = esc(profile.schoolName || 'YOUMED Académie Privée');
+    const address = esc([profile.address, profile.city].filter(Boolean).join(', '));
+    const phone = esc(profile.phone || '');
     const number = esc(String(receipt.receiptNumber).replace(/.*\s/, ''));
     const date = new Date(receipt.date).toLocaleDateString('fr-FR');
     const method = receipt.paymentMethod === 'Check' ? 'Chèque' : receipt.paymentMethod === 'Cash' ? 'Cash' : esc(String(receipt.paymentMethod));
@@ -194,9 +195,9 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
 export type SoutienPrintFormat = 'a5' | 'thermal';
 
 export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: SoutienSchoolProfile): string {
-    const schoolName = esc(profile.schoolName || 'INSTITUT YOUMED');
-    const address = esc(profile.address || 'Ouarzazate, Maroc');
-    const phone = esc(profile.phone || '0639 728 327');
+    const schoolName = esc(profile.schoolName || 'YOUMED Académie Privée');
+    const address = esc([profile.address, profile.city].filter(Boolean).join(', '));
+    const phone = esc(profile.phone || '');
     const number = esc(String(receipt.receiptNumber).replace(/.*\s/, ''));
     const date = new Date(receipt.date).toLocaleDateString('fr-FR');
     const method = receipt.paymentMethod === 'Check' ? 'Chèque' : receipt.paymentMethod === 'Cash' ? 'Cash' : esc(String(receipt.paymentMethod));

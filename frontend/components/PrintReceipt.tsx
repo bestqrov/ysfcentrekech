@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 
 interface PrintReceiptProps {
     studentName: string;
@@ -21,6 +22,7 @@ export const PrintReceipt: React.FC<PrintReceiptProps> = ({
     paymentMethod = 'Cash',
     receiptNumber,
 }) => {
+    const { profile } = useSchoolProfile();
     const now = new Date();
     const currentDate = `${now.toLocaleDateString('fr-FR')} ${now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
     const receiptNo = receiptNumber || `RCPT-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`;
@@ -38,10 +40,10 @@ export const PrintReceipt: React.FC<PrintReceiptProps> = ({
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '10px', gap: '6px' }}>
                 <div style={{ fontSize: '16px', fontWeight: 'bold' }}>
-                    YouMed
+                    {profile.schoolName}
                 </div>
                 <div style={{ fontSize: '10px' }}>
-                    your adresse here • Tél: +212 608 18 38 86
+                    {[profile.address, profile.city].filter(Boolean).join(', ')}{profile.phone ? ` • Tél: ${profile.phone}` : ''}
                 </div>
             </div>
 

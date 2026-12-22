@@ -299,7 +299,7 @@ export default function DocumentsPage() {
                                             </div>
                                         )}
                                         <div>
-                                            <h1 className="text-3xl font-black uppercase tracking-tight">{profile?.schoolName || 'Institut YouMed'}</h1>
+                                            <h1 className="text-3xl font-black uppercase tracking-tight">{profile?.schoolName}</h1>
                                             <div className="flex flex-col gap-1 mt-2 text-sm text-white/80 print:text-gray-600">
                                                 {profile?.address && (
                                                     <div className="flex items-center gap-2">
@@ -333,7 +333,7 @@ export default function DocumentsPage() {
                                 <div className="p-4 sm:p-0">
                                     {/* Traditional Header */}
                                     <div className="text-center mb-8">
-                                        <p className="text-sm">A Ouarzazate Le: {new Date().toLocaleDateString('fr-FR')}</p>
+                                        <p className="text-sm">{profile?.city ? `A ${profile.city} ` : ''}Le: {new Date().toLocaleDateString('fr-FR')}</p>
                                         <h1 className="text-2xl font-bold mt-4">ROYAUME DU MAROC</h1>
                                         <p className="text-lg font-semibold mt-2">MINISTERE D'EDUCATION NATIONALE</p>
                                         {activeFilter === 'SOUTIEN' && (
@@ -681,7 +681,7 @@ export default function DocumentsPage() {
                                     </table>
                                 </div>
                                 <div className="mt-8 text-center text-green-600 font-bold text-lg font-serif">
-                                    Signed by Institut YouMed Hay Elmoukawama Ouarzazate
+                                    Signed by {profile?.schoolName}{profile?.address ? ` ${profile.address}` : ''}{profile?.city ? ` ${profile.city}` : ''}
                                 </div>
                             </div>
                         </div>

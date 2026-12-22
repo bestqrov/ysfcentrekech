@@ -1,5 +1,6 @@
 'use client';
 
+import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -28,6 +29,7 @@ interface SoutienInscriptionFormProps {
 }
 
 export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }: SoutienInscriptionFormProps) {
+    const { profile: schoolProfile } = useSchoolProfile();
     const router = useRouter();
     const { user } = useAuthStore();
     const [loading, setLoading] = useState(false);
@@ -183,10 +185,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
     const handlePrint = () => {
         if (!lastRegisteredStudent) return;
 
-        let profile: any = {};
-        try {
-            profile = JSON.parse(localStorage.getItem('school-profile') || '{}');
-        } catch { /* ignore */ }
+        const profile: any = schoolProfile;
 
         setPendingPrint({
             receipt: {
@@ -293,11 +292,11 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                         <form onSubmit={handleSubmit} className="bg-white p-8 shadow-xl rounded-2xl border border-green-100">
                             <div className="text-center mb-8 space-y-2 border-b-2 border-green-600 pb-6">
                                 <div className="flex justify-between text-sm font-bold text-gray-700">
-                                    <span>A Ouarzazate Le : {new Date().toLocaleDateString()}</span>
+                                    <span>{schoolProfile.city ? `A ${schoolProfile.city} ` : ''}Le : {new Date().toLocaleDateString()}</span>
                                     <span>ROYAUME DU MAROC</span>
                                 </div>
                                 <h2 className="font-bold text-lg text-gray-800">MINISTERE D'EDUCATION NATIONALE</h2>
-                                <h1 className="font-bold text-3xl tracking-wider text-green-700">INSTITUT YOUMED</h1>
+                                <h1 className="font-bold text-3xl tracking-wider text-green-700">{schoolProfile.schoolName}</h1>
                                 <div className="mt-4 inline-block border-2 border-green-600 px-6 py-3 font-bold text-lg bg-green-50 rounded-lg">
                                     FICHE DE RENSEIGNEMENTS INDIVIDUELLE
                                 </div>

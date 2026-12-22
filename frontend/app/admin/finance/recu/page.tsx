@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { getDefaultLogo } from '@/lib/branding';
+import { useSchoolProfile, DEFAULT_SCHOOL_NAME } from '@/hooks/useSchoolProfile';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Button from '@/components/Button';
@@ -82,17 +83,29 @@ export default function RecuPage() {
     };
 
     const [formData, setFormData] = useState(initialFormState);
+    const { profile: sharedProfile } = useSchoolProfile();
     const [schoolProfile, setSchoolProfile] = useState({
-        schoolName: 'INSTITUT YOUMED',
-        address: 'Ouarzazate, Maroc',
-        phone: '+212639-728327',
+        schoolName: DEFAULT_SCHOOL_NAME,
+        address: '',
+        city: '',
+        phone: '',
         logo: getDefaultLogo() as string | null
     });
+
+    // Always use the profile saved in Paramètres (server), kept fresh by useSchoolProfile
+    useEffect(() => {
+        setSchoolProfile({
+            schoolName: sharedProfile.schoolName,
+            address: sharedProfile.address || '',
+            city: sharedProfile.city || '',
+            phone: sharedProfile.phone || '',
+            logo: sharedProfile.logo || getDefaultLogo(),
+        });
+    }, [sharedProfile]);
     const totalAmount = useMemo(() => formData.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0), [formData.items]);
 
     useEffect(() => {
         loadReceipts();
-        loadSchoolProfile();
         loadStudents();
     }, []);
 
@@ -110,23 +123,6 @@ export default function RecuPage() {
         }
     };
 
-    const loadSchoolProfile = () => {
-        // Load from localStorage (primary source)
-        const savedProfile = localStorage.getItem('school-profile');
-        if (savedProfile) {
-            try {
-                const profile = JSON.parse(savedProfile);
-                setSchoolProfile({
-                    schoolName: profile.schoolName || 'INSTITUT YOUMED',
-                    address: profile.address || 'Ouarzazate, Maroc',
-                    phone: profile.phone || '+212639-728327',
-                    logo: profile.logo || profile.logoUrl || getDefaultLogo()
-                });
-            } catch (error) {
-                console.error('Failed to parse school profile:', error);
-            }
-        }
-    };
 
     const loadReceipts = async () => {
         try {

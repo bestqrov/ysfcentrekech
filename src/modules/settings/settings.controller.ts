@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import { getSettings, updateSettings } from './settings.service';
+import { getSettings, getPublicProfile, updateSettings, UpdateSettingsData } from './settings.service';
 import { sendSuccess, sendError } from '../../utils/response';
 
-export const get = async (req: Request, res: Response): Promise<void> => {
+export const get = async (_req: Request, res: Response): Promise<void> => {
     try {
         const settings = await getSettings();
         sendSuccess(res, settings, 'Settings retrieved successfully', 200);
@@ -11,18 +11,38 @@ export const get = async (req: Request, res: Response): Promise<void> => {
     }
 };
 
+export const getPublic = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        const profile = await getPublicProfile();
+        sendSuccess(res, profile, 'School profile retrieved successfully', 200);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to retrieve school profile', 500);
+    }
+};
+
+const TEXT_FIELDS = ['director', 'address', 'city', 'phone', 'email', 'contactInfo'] as const;
+
 export const update = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { schoolName, logo, academicYear, contactInfo } = req.body;
+        const body = req.body || {};
+        const updateData: UpdateSettingsData = {};
 
-        const updateData: any = {};
-        if (schoolName) updateData.schoolName = schoolName;
-        if (logo !== undefined) updateData.logo = logo;
-        if (academicYear) updateData.academicYear = academicYear;
-        if (contactInfo !== undefined) updateData.contactInfo = contactInfo;
+        if (typeof body.schoolName === 'string' && body.schoolName.trim()) {
+            updateData.schoolName = body.schoolName.trim();
+        }
+        if (typeof body.academicYear === 'string' && body.academicYear.trim()) {
+            updateData.academicYear = body.academicYear.trim();
+        }
+        if (body.logo !== undefined) {
+            updateData.logo = body.logo || null;
+        }
+        for (const field of TEXT_FIELDS) {
+            if (body[field] !== undefined) {
+                updateData[field] = typeof body[field] === 'string' ? body[field].trim() || null : null;
+            }
+        }
 
         const settings = await updateSettings(updateData);
-
         sendSuccess(res, settings, 'Settings updated successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to update settings', 400);

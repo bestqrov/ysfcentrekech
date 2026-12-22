@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { getDefaultLogo } from '@/lib/branding';
+import { useSchoolProfile, DEFAULT_SCHOOL_NAME } from '@/hooks/useSchoolProfile';
 import {
     PlusCircle,
     Edit,
@@ -61,36 +62,32 @@ export default function SecretaryRecuPage() {
     };
 
     const [formData, setFormData] = useState(initialFormState);
+    const { profile: sharedProfile } = useSchoolProfile();
     const [schoolProfile, setSchoolProfile] = useState({
-        schoolName: 'INSTITUT YOUMED',
-        address: 'Maroc',
-        phone: '+212',
+        schoolName: DEFAULT_SCHOOL_NAME,
+        address: '',
+        city: '',
+        phone: '',
         logo: getDefaultLogo() as string | null
     });
+
+    // Always use the profile saved in Paramètres (server), kept fresh by useSchoolProfile
+    useEffect(() => {
+        setSchoolProfile({
+            schoolName: sharedProfile.schoolName,
+            address: sharedProfile.address || '',
+            city: sharedProfile.city || '',
+            phone: sharedProfile.phone || '',
+            logo: sharedProfile.logo || getDefaultLogo(),
+        });
+    }, [sharedProfile]);
 
     const totalAmount = useMemo(() => formData.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0), [formData.items]);
 
     useEffect(() => {
         loadReceipts();
-        loadSchoolProfile();
     }, []);
 
-    const loadSchoolProfile = () => {
-        const savedProfile = localStorage.getItem('school-profile');
-        if (savedProfile) {
-            try {
-                const profile = JSON.parse(savedProfile);
-                setSchoolProfile({
-                    schoolName: profile.schoolName || 'INSTITUT YOUMED',
-                    address: profile.address || 'Maroc',
-                    phone: profile.phone || '+212',
-                    logo: profile.logo || profile.logoUrl || getDefaultLogo()
-                });
-            } catch (error) {
-                console.error('Failed to parse school profile:', error);
-            }
-        }
-    };
 
     const loadReceipts = async () => {
         try {
@@ -165,8 +162,9 @@ export default function SecretaryRecuPage() {
         const receiptNumberShort = String(receipt.receiptNumber).split(' ').pop();
 
         const header = [
-            '     INSTITUT YOUMED',
-            '  Ouarzazate, Maroc',
+            `     ${schoolProfile.schoolName}`,
+            `  ${[schoolProfile.address, schoolProfile.city].filter(Boolean).join(', ')}`,
+            ...(schoolProfile.phone ? [`  Tel: ${schoolProfile.phone}`] : []),
             line,
             `     Reçu de ${receiptTypeLabel}`,
             `Date: ${dateOnly}`,
