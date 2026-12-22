@@ -40,11 +40,6 @@ export default function LoginPage() {
             <div className="hidden lg:flex lg:w-1/2 h-full relative bg-slate-900 items-center justify-center p-12 overflow-hidden group shrink-0">
                 {/* Background Banner with deep overlay */}
                 <div className="absolute inset-0 z-0">
-                    <img
-                        src="/assets/glaf.jpg"
-                        alt="Institut YouMed"
-                        className="w-full h-full object-cover opacity-20 transform group-hover:scale-110 transition-transform duration-[20s] ease-out mix-blend-luminosity"
-                    />
                     <div className="absolute inset-0 bg-gradient-to-tr from-indigo-950 via-slate-900/95 to-slate-900/90"></div>
                 </div>
 
@@ -57,6 +52,7 @@ export default function LoginPage() {
                     </div>
                     <h2 className="text-6xl font-black text-white mb-6 tracking-tight leading-[1.1]">
                         You<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-blue-400">Med</span>
+                        <span className="block text-2xl font-bold tracking-[0.5em] text-indigo-200/80 mt-3">CENTRE</span>
                     </h2>
                     <div className="h-1.5 w-24 bg-indigo-500 rounded-full mx-auto mb-8 shadow-[0_0_20px_rgba(99,102,241,0.6)]"></div>
                     <p className="text-indigo-100/60 text-xl font-medium leading-relaxed">
@@ -81,7 +77,7 @@ export default function LoginPage() {
                     {/* Top Section: Banner */}
                     <div className="shrink-0 mb-4 lg:mb-6 animate-in fade-in slide-in-from-top-6 duration-700">
                         <div className="rounded-[2.5rem] overflow-hidden shadow-[0_15px_45px_rgba(0,0,0,0.08)] border-[3px] border-slate-50 transform hover:scale-[1.01] transition-all duration-500">
-                            <img src="/assets/glaf.jpg" alt="Institut YouMed" className="w-full h-auto max-h-[160px] object-cover" />
+                            <img src="/assets/youmed-banner.svg" alt="YouMed Centre" className="w-full h-auto max-h-[160px] object-cover" />
                         </div>
                     </div>
 
