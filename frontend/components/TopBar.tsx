@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
-import { Sun, Moon, Cloud, Bell, Menu, Timer, Sparkles, BookOpen } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Sun, Moon, Cloud, Bell, Menu, Timer, Sparkles, BookOpen, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -28,6 +28,30 @@ export default function TopBar() {
     const [salawatColorIndex, setSalawatColorIndex] = useState(0);
 
     const pathname = usePathname();
+    const router = useRouter();
+
+    // "Retour" button: hidden on the dashboards. Pages visited inside the app are
+    // remembered for this tab, so "Retour" never leaves the app: it goes to the
+    // previous in-app page, or to the dashboard when there is none.
+    const cleanPath = (pathname || '').replace(/\/+$/, '');
+    const dashboard = cleanPath.startsWith('/secretary') ? '/secretary' : '/admin';
+    const isDashboard = cleanPath === '/admin' || cleanPath === '/secretary' || cleanPath === '';
+    useEffect(() => {
+        if (!cleanPath) return;
+        try {
+            const stack: string[] = JSON.parse(sessionStorage.getItem('nav-stack') || '[]');
+            if (stack[stack.length - 1] !== cleanPath) stack.push(cleanPath);
+            sessionStorage.setItem('nav-stack', JSON.stringify(stack.slice(-50)));
+        } catch { /* ignore */ }
+    }, [cleanPath]);
+    const goBack = () => {
+        let stack: string[] = [];
+        try { stack = JSON.parse(sessionStorage.getItem('nav-stack') || '[]'); } catch { /* ignore */ }
+        stack.pop(); // current page
+        const previous = stack.pop();
+        sessionStorage.setItem('nav-stack', JSON.stringify(stack));
+        router.push(previous && previous !== cleanPath ? previous : dashboard);
+    };
 
     const user = useAuthStore(state => state.user);
 
@@ -118,14 +142,28 @@ export default function TopBar() {
     };
 
     return (
-        <header className="h-16 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 fixed top-0 right-0 left-0 md:left-72 z-20 pl-20 pr-4 md:px-6 flex items-center justify-end transition-all duration-300">
+        <header className="h-16 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 fixed top-0 right-0 left-0 md:left-72 z-20 pl-20 pr-4 md:px-6 flex items-center justify-between transition-all duration-300">
+            {/* Left: back button */}
+            <div className="flex items-center shrink-0">
+                {!isDashboard && (
+                    <button
+                        onClick={goBack}
+                        title="Retour à la page précédente"
+                        className="flex items-center gap-2 px-3 py-2 rounded-full text-sm font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                    >
+                        <ArrowLeft size={18} />
+                        <span className="hidden sm:inline">Retour</span>
+                    </button>
+                )}
+            </div>
+
             {/* Right: Actions & Profile */}
             <div className="flex items-center gap-3 md:gap-6">
                 {/* Salawat Reminder */}
                 {salawatVisible && (
                     <div
                         dir="rtl"
-                        className={`hidden xl:flex items-center px-4 py-2 bg-gradient-to-r ${SALAWAT_COLORS[salawatColorIndex].bg} ${SALAWAT_COLORS[salawatColorIndex].text} rounded-2xl text-sm font-bold shadow-sm border ${SALAWAT_COLORS[salawatColorIndex].border} animate-in fade-in slide-in-from-top-2 duration-500 max-w-xs`}
+                        className={`hidden 2xl:flex items-center px-4 py-2 bg-gradient-to-r ${SALAWAT_COLORS[salawatColorIndex].bg} ${SALAWAT_COLORS[salawatColorIndex].text} rounded-2xl text-sm font-bold shadow-sm border ${SALAWAT_COLORS[salawatColorIndex].border} animate-in fade-in slide-in-from-top-2 duration-500 max-w-xs`}
                     >
                         <span className="truncate">{SALAWAT_TEXT}</span>
                     </div>
