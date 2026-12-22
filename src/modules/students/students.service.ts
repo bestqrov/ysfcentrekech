@@ -1,3 +1,4 @@
+import { newProfileToken } from '../../utils/token';
 import prisma from '../../config/database';
 import { getRevenueBreakdownForMonth } from '../payments/payments.service';
 
@@ -48,6 +49,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
         // 1. Create Student
         const student = await tx.student.create({
             data: {
+                profileToken: newProfileToken(),
                 name: data.name,
                 surname: data.surname,
                 phone: data.phone,

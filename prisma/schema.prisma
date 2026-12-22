@@ -71,6 +71,7 @@ model Student {
   groups       Group[]  @relation(fields: [groupIds], references: [id])
 
   @@map("students")
+  profileToken  String?  // secret part of the public profile link (parents)
 }
 
 model Group {
@@ -128,6 +129,7 @@ model Teacher {
   updatedAt     DateTime @updatedAt
 
   @@map("teachers")
+  profileToken  String?  // secret part of the public profile link
 }
 
 model Inscription {
@@ -182,6 +184,7 @@ model Settings {
   city         String?
   phone        String?
   email        String?
+  holidays     Json?    // [{ label, start: "YYYY-MM-DD", end: "YYYY-MM-DD" }]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -298,4 +301,18 @@ model Room {
   updatedAt  DateTime @updatedAt
 
   @@map("rooms")
+}
+
+// Monthly attendance sheet of a group (Présence page): one record per group and month.
+// records = { [studentId]: { week1: { s1, s2 }, ..., week5: { s1, s2 }, observation } }
+model GroupAttendance {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  groupId   String   @db.ObjectId
+  month     String   // YYYY-MM
+  records   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([groupId, month])
+  @@map("group_attendance")
 }

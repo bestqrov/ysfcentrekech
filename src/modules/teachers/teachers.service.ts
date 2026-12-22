@@ -1,3 +1,4 @@
+import { newProfileToken } from '../../utils/token';
 import prisma from '../../config/database';
 
 export interface CreateTeacherData {
@@ -19,7 +20,7 @@ export interface CreateTeacherData {
 
 export const createTeacher = async (data: CreateTeacherData) => {
     return await prisma.teacher.create({
-        data
+        data: { ...data, profileToken: newProfileToken() }
     });
 };
 

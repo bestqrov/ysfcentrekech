@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 
 import { getStudents } from '@/lib/services/students';
 import { groupsService } from '@/lib/services/groups';
+import api from '@/lib/api';
 
 interface Student {
     id: string;
@@ -89,31 +90,42 @@ export default function PresencePage() {
         }
     };
 
-    const loadAttendance = (groupId: string, month: string) => {
-        const [year, monthNum] = month.split('-');
-        const storedAttendance = localStorage.getItem('monthly-attendance');
-
-        if (storedAttendance) {
-            const records: MonthlyAttendance[] = JSON.parse(storedAttendance);
-            const record = records.find(r => r.groupId === groupId && r.month === monthNum && r.year === year);
-
-            if (record) {
-                setAttendance(record.attendance);
-            } else {
-                initializeAttendance();
+    // Attendance is stored on the server (also shown on the parents' profile page).
+    // A sheet saved earlier only in this browser is loaded so it can be saved to the server.
+    const loadAttendance = async (groupId: string, month: string) => {
+        try {
+            const res = await api.get(`/attendance/group/${groupId}`, { params: { month } });
+            if (res.data?.data) {
+                initializeAttendance(res.data.data);
+                return;
             }
-        } else {
-            initializeAttendance();
+        } catch (e) {
+            console.error('Failed to load attendance', e);
         }
+        const [year, monthNum] = month.split('-');
+        try {
+            const records: MonthlyAttendance[] = JSON.parse(localStorage.getItem('monthly-attendance') || '[]');
+            const record = records.find(r => r.groupId === groupId && r.month === monthNum && r.year === year);
+            if (record) {
+                initializeAttendance(record.attendance);
+                return;
+            }
+        } catch { /* ignore */ }
+        initializeAttendance();
     };
 
-    const initializeAttendance = () => {
+    // Empty sheet for every student of the group, filled with saved values when given
+    const initializeAttendance = (saved?: MonthlyAttendance['attendance']) => {
         if (!selectedGroup) return;
 
         const newAttendance: MonthlyAttendance['attendance'] = {};
         const groupStudents = students.filter(s => selectedGroup.studentIds.includes(s.id));
 
         groupStudents.forEach(student => {
+            if (saved && saved[student.id]) {
+                newAttendance[student.id] = saved[student.id];
+                return;
+            }
             newAttendance[student.id] = {
                 week1: { s1: false, s2: false },
                 week2: { s1: false, s2: false },
@@ -155,24 +167,14 @@ export default function PresencePage() {
         }));
     };
 
-    const saveAttendance = () => {
+    const saveAttendance = async () => {
         if (!selectedGroup) return;
-
-        const [year, month] = selectedMonth.split('-');
-        const storedAttendance = localStorage.getItem('monthly-attendance');
-        let records: MonthlyAttendance[] = storedAttendance ? JSON.parse(storedAttendance) : [];
-
-        records = records.filter(r => !(r.groupId === selectedGroup.id && r.month === month && r.year === year));
-
-        records.push({
-            groupId: selectedGroup.id,
-            month,
-            year,
-            attendance
-        });
-
-        localStorage.setItem('monthly-attendance', JSON.stringify(records));
-        alert('Présence enregistrée avec succès!');
+        try {
+            await api.put(`/attendance/group/${selectedGroup.id}`, { month: selectedMonth, records: attendance });
+            alert('Présence enregistrée avec succès!');
+        } catch (e: any) {
+            alert(e?.response?.data?.message || "Échec de l'enregistrement de la présence");
+        }
     };
 
     const handlePrint = () => {

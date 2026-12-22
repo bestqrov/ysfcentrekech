@@ -52,6 +52,7 @@ export default function SettingsPage() {
         email: '',
         director: '',
         logo: '',
+        holidays: [] as { label: string; start: string; end: string }[],
     });
 
     // Theme State
@@ -80,6 +81,7 @@ export default function SettingsPage() {
                     email: p.email || '',
                     director: p.director || '',
                     logo: p.logo || '',
+                    holidays: Array.isArray(p.holidays) ? p.holidays : [],
                 });
             } catch (e) {
                 console.error('Failed to load school profile', e);
@@ -462,6 +464,38 @@ export default function SettingsPage() {
                                     placeholder="contact@youmed.com"
                                     className="bg-gray-50 border-gray-200 focus:bg-white"
                                 />
+                            </div>
+
+                            {/* Holidays: shown as reminders on the parents' profile pages */}
+                            <div className="pt-2">
+                                <div className="flex items-center justify-between mb-2">
+                                    <h3 className="text-base font-bold text-gray-800">Vacances &amp; jours fériés</h3>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSchoolProfile(prev => ({ ...prev, holidays: [...prev.holidays, { label: '', start: '', end: '' }] }))}
+                                        className="text-sm font-semibold text-blue-600 hover:text-blue-700"
+                                    >+ Ajouter</button>
+                                </div>
+                                <p className="text-xs text-gray-500 mb-3">Affichés comme rappels sur les profils des élèves (parents) et des professeurs.</p>
+                                <div className="space-y-2">
+                                    {schoolProfile.holidays.map((h, i) => (
+                                        <div key={i} className="flex flex-wrap items-center gap-2">
+                                            <input
+                                                className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-gray-200 bg-gray-50"
+                                                placeholder="Ex : Vacances de printemps"
+                                                value={h.label}
+                                                onChange={e => setSchoolProfile(prev => ({ ...prev, holidays: prev.holidays.map((x, k) => k === i ? { ...x, label: e.target.value } : x) }))}
+                                            />
+                                            <input type="date" className="px-3 py-2 rounded-lg border border-gray-200" value={h.start}
+                                                onChange={e => setSchoolProfile(prev => ({ ...prev, holidays: prev.holidays.map((x, k) => k === i ? { ...x, start: e.target.value } : x) }))} />
+                                            <span className="text-gray-400">→</span>
+                                            <input type="date" className="px-3 py-2 rounded-lg border border-gray-200" value={h.end}
+                                                onChange={e => setSchoolProfile(prev => ({ ...prev, holidays: prev.holidays.map((x, k) => k === i ? { ...x, end: e.target.value } : x) }))} />
+                                            <button type="button" className="px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg text-sm"
+                                                onClick={() => setSchoolProfile(prev => ({ ...prev, holidays: prev.holidays.filter((_, k) => k !== i) }))}>Retirer</button>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
 
                             <div className="flex justify-end pt-4">

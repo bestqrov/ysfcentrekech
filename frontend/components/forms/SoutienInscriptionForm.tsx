@@ -1,4 +1,5 @@
 'use client';
+import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail } from '@/lib/levels';
@@ -237,7 +238,9 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                 amountPaid: total,
             });
 
+            const created = response.data?.data;
             setLastRegisteredStudent({
+                id: created?.id,
                 name: formData.name,
                 surname: formData.surname,
                 phone: formData.phone,
@@ -729,6 +732,17 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                 </div>
                                 <h2 className="text-2xl font-bold text-gray-900 mb-2">Enregistré avec succès!</h2>
                                 <p className="text-gray-600">L'inscription a été enregistrée avec succès.</p>
+                                {lastRegisteredStudent?.id && (
+                                    <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-600">
+                                        <span>Lien de suivi pour les parents :</span>
+                                        <ShareProfileButton
+                                            kind="student"
+                                            id={lastRegisteredStudent.id}
+                                            name={`${lastRegisteredStudent.name} ${lastRegisteredStudent.surname || ''}`.trim()}
+                                            phone={lastRegisteredStudent.parentPhone || lastRegisteredStudent.phone}
+                                        />
+                                    </div>
+                                )}
                             </div>
                             <div className="flex gap-3">
                                 <Button

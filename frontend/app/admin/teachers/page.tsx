@@ -1,4 +1,5 @@
 'use client';
+import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -255,6 +256,7 @@ const TeachersContent = () => {
                                 </div>
                             </div>
                             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <ShareProfileButton compact kind="teacher" id={teacher.id} name={teacher.name} phone={teacher.phone} />
                                 <button onClick={() => handleOpenModal(teacher)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit size={16} /></button>
                                 <button onClick={() => handleDelete(teacher.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>
                             </div>

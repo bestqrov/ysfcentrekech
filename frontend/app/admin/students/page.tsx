@@ -1,4 +1,5 @@
 'use client';
+import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useState, useEffect } from 'react';
 import {
@@ -340,6 +341,7 @@ export default function StudentsPage() {
                                             </td>
                                             <td className="px-6 py-5 text-right">
                                                 <div className="flex justify-end gap-1.5 group-hover:translate-x-[-4px] transition-transform">
+                                                    <ShareProfileButton compact kind="student" id={student.id} name={`${student.name} ${student.surname || ''}`.trim()} phone={student.parentPhone || student.phone} />
                                                     <button
                                                         onClick={() => handleOpenGroupModal(student)}
                                                         className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-all"

@@ -36,8 +36,13 @@ interface Group {
     teacher?: { id: string; name: string };
     whatsappUrl?: string;
     room?: string;
+    timeSlots?: TimeSlot[] | null;
     students: any[];
 }
+
+interface TimeSlot { day: string; startTime: string; endTime: string }
+
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
 interface Teacher {
     id: string;
@@ -93,8 +98,15 @@ const GroupsContent = () => {
         teacherId: '',
         whatsappUrl: '',
         room: '',
+        timeSlots: [] as TimeSlot[],
     };
     const [formData, setFormData] = useState(initialFormData);
+
+    // Weekly schedule of the group: feeds the timetables of students' and teachers' profiles
+    const updateSlot = (i: number, patch: Partial<TimeSlot>) =>
+        setFormData(f => ({ ...f, timeSlots: f.timeSlots.map((s, k) => (k === i ? { ...s, ...patch } : s)) }));
+    const addSlot = () => setFormData(f => ({ ...f, timeSlots: [...f.timeSlots, { day: 'Lundi', startTime: '17:00', endTime: '18:30' }] }));
+    const removeSlot = (i: number) => setFormData(f => ({ ...f, timeSlots: f.timeSlots.filter((_, k) => k !== i) }));
 
     // Initial Load
     useEffect(() => {
@@ -147,6 +159,7 @@ const GroupsContent = () => {
                 teacherId: group.teacher?.id || '',
                 whatsappUrl: group.whatsappUrl || '',
                 room: group.room || '',
+                timeSlots: Array.isArray(group.timeSlots) ? group.timeSlots : [],
             });
         } else {
             setFormData({ ...initialFormData, type: contextType || 'SOUTIEN' });
@@ -255,6 +268,15 @@ const GroupsContent = () => {
                                         <div className="flex items-center gap-2">
                                             <Briefcase size={14} className="text-gray-400" />
                                             <span>Salle: {group.room}</span>
+                                        </div>
+                                    )}
+                                    {Array.isArray(group.timeSlots) && group.timeSlots.length > 0 && (
+                                        <div className="flex flex-wrap gap-1 pt-1">
+                                            {group.timeSlots.map((t, i) => (
+                                                <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
+                                                    {t.day.slice(0, 3)} {t.startTime}–{t.endTime}
+                                                </span>
+                                            ))}
                                         </div>
                                     )}
                                 </div>
@@ -455,6 +477,29 @@ const GroupsContent = () => {
                                             puis revenez ici.
                                         </p>
                                     )}
+                                </div>
+
+                                <div className="col-span-2">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <label className="block text-sm font-bold text-gray-700">Emploi du temps (séances par semaine)</label>
+                                        <button type="button" onClick={addSlot} className="text-sm font-semibold text-emerald-600 hover:text-emerald-700">+ Ajouter une séance</button>
+                                    </div>
+                                    {formData.timeSlots.length === 0 && (
+                                        <p className="text-xs text-gray-500 mb-2">Aucune séance. Ajoutez les jours et heures : ils apparaîtront dans l&apos;emploi du temps des élèves et du professeur.</p>
+                                    )}
+                                    <div className="space-y-2">
+                                        {formData.timeSlots.map((slot, i) => (
+                                            <div key={i} className="flex flex-wrap items-center gap-2">
+                                                <select value={slot.day} onChange={e => updateSlot(i, { day: e.target.value })} className="px-3 py-2 rounded-lg border border-gray-200 bg-white">
+                                                    {DAYS.map(d => <option key={d} value={d}>{d}</option>)}
+                                                </select>
+                                                <input type="time" value={slot.startTime} onChange={e => updateSlot(i, { startTime: e.target.value })} className="px-3 py-2 rounded-lg border border-gray-200" />
+                                                <span className="text-gray-400">→</span>
+                                                <input type="time" value={slot.endTime} onChange={e => updateSlot(i, { endTime: e.target.value })} className="px-3 py-2 rounded-lg border border-gray-200" />
+                                                <button type="button" onClick={() => removeSlot(i)} className="px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg text-sm">Retirer</button>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
 
                                 <div className="col-span-2">

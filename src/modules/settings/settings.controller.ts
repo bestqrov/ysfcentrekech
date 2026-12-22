@@ -36,6 +36,13 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (body.logo !== undefined) {
             updateData.logo = body.logo || null;
         }
+        if (Array.isArray(body.holidays)) {
+            const DATE = /^\d{4}-\d{2}-\d{2}$/;
+            updateData.holidays = body.holidays
+                .filter((h: any) => h && typeof h.label === 'string' && h.label.trim() && DATE.test(h.start) && DATE.test(h.end || h.start))
+                .map((h: any) => ({ label: h.label.trim(), start: h.start, end: h.end || h.start }))
+                .sort((a: any, b: any) => a.start.localeCompare(b.start));
+        }
         for (const field of TEXT_FIELDS) {
             if (body[field] !== undefined) {
                 updateData[field] = typeof body[field] === 'string' ? body[field].trim() || null : null;
