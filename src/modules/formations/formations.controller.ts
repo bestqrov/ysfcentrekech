@@ -20,8 +20,43 @@ export const createFormation = async (req: Request, res: Response) => {
     }
 };
 
+// Trainings can also be priced on the "Finance › Prix" page, which stores them as
+// Pricing rows (category FORMATION). Mirror those rows into the Formation table so
+// they appear everywhere trainings are listed (inscription, groups, teachers).
+// Prix is the price reference: a matching Formation gets its price/duration updated.
+// Rows with price 0 are skipped (unconfigured defaults seeded by the Prix page).
+const syncFormationsFromPricing = async () => {
+    const [priced, existing] = await Promise.all([
+        prisma.pricing.findMany({ where: { category: 'FORMATION', active: true } }),
+        prisma.formation.findMany(),
+    ]);
+    const byName = new Map(existing.map(f => [f.name.trim().toLowerCase(), f]));
+
+    for (const row of priced) {
+        const name = row.subject.trim();
+        if (!name || !(row.price > 0)) continue;
+        const duration = (row.description || '').trim();
+        const match = byName.get(name.toLowerCase());
+
+        if (!match) {
+            const created = await prisma.formation.create({ data: { name, duration, price: row.price } });
+            byName.set(name.toLowerCase(), created);
+        } else if (match.price !== row.price || (duration && match.duration !== duration)) {
+            await prisma.formation.update({
+                where: { id: match.id },
+                data: { price: row.price, ...(duration ? { duration } : {}) },
+            });
+        }
+    }
+};
+
 export const getFormations = async (req: Request, res: Response) => {
     try {
+        try {
+            await syncFormationsFromPricing();
+        } catch (syncError) {
+            console.error('Formation sync from pricing failed:', syncError);
+        }
         const formations = await prisma.formation.findMany({
             orderBy: { createdAt: 'desc' },
         });

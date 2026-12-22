@@ -357,6 +357,11 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
 
                                 {loading ? (
                                     <div className="text-center py-8 text-gray-500">Chargement des formations...</div>
+                                ) : formations.length === 0 ? (
+                                    <div className="text-center py-8 px-4 rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50 text-amber-800 text-sm">
+                                        Aucune formation disponible. Ajoutez une formation avec son prix dans
+                                        <strong> Finance › Prix</strong> ou dans <strong>Formation Pro › Nouvelle Formation</strong>.
+                                    </div>
                                 ) : (
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {formations.map((opt, index) => {
