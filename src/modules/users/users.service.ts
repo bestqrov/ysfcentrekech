@@ -16,9 +16,17 @@ interface UpdateUserData {
     role?: UserRole;
 }
 
+// The SUPER_ADMIN (maintenance) account is private: it is created only by
+// scripts/setup-super-admin.js and is invisible to every other user.
+const HIDDEN_ROLE: UserRole = 'SUPER_ADMIN';
+
 export const createUser = async (data: CreateUserData) => {
     const email = data.email.toLowerCase();
     const { password, name, role } = data;
+
+    if (role === HIDDEN_ROLE) {
+        throw new Error('Invalid role');
+    }
 
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
@@ -54,6 +62,7 @@ export const createUser = async (data: CreateUserData) => {
 
 export const getAllUsers = async () => {
     const users = await prisma.user.findMany({
+        where: { role: { not: HIDDEN_ROLE } },
         select: {
             id: true,
             email: true,
@@ -93,7 +102,7 @@ export const getUserById = async (id: string) => {
         },
     });
 
-    if (!user) {
+    if (!user || user.role === HIDDEN_ROLE) {
         throw new Error('User not found');
     }
 
@@ -106,8 +115,12 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
         where: { id },
     });
 
-    if (!existingUser) {
+    if (!existingUser || existingUser.role === HIDDEN_ROLE) {
         throw new Error('User not found');
+    }
+
+    if (data.role === HIDDEN_ROLE) {
+        throw new Error('Invalid role');
     }
 
     // If email is being updated, check for duplicates
@@ -158,7 +171,7 @@ export const deleteUser = async (id: string) => {
         where: { id },
     });
 
-    if (!existingUser) {
+    if (!existingUser || existingUser.role === HIDDEN_ROLE) {
         throw new Error('User not found');
     }
 

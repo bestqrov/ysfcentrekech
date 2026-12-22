@@ -42,7 +42,7 @@ export default function TopBar() {
         if (user) {
             const name = `${user.name} ${user.surname || ''}`.trim();
             setAdminName(name);
-            setAdminRole(user.role === 'ADMIN' ? 'Administrateur' : 'Secrétaire');
+            setAdminRole(user.role === 'SUPER_ADMIN' ? 'Maintenance' : user.role === 'ADMIN' ? 'Administrateur' : 'Secrétaire');
         }
 
         // Fetch Athan Times
