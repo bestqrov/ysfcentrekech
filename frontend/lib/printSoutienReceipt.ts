@@ -168,7 +168,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     <div class="strip">دروس الدعم والتقوية لجميع المواد وجميع المستويات</div>
 
     <div class="row">
-        <div class="school"><b>${schoolName}</b>${address} - Tél : ${phone}</div>
+        <div class="school"><b>${schoolName}</b>${[address, phone ? `Tél : ${phone}` : ''].filter(Boolean).join(' - ')}</div>
         <div class="title"><div class="fr${title.length > 15 ? ' long' : ''}">${title}</div><div class="ar">وصل أداء</div></div>
         <div class="numbox"><div><b>N° :</b> ${number}</div><div><b>Date :</b> ${date}</div></div>
     </div>
@@ -194,8 +194,8 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
                 <div class="pt">${ICONS.hands}<span>Ensemble vers un avenir meilleur</span></div>
             </div>
             <div class="contact">
-                <div>${ICONS.pin}${address}</div>
-                <div>${ICONS.phone}${phone}</div>
+                ${address ? `<div>${ICONS.pin}${address}</div>` : ''}
+                ${phone ? `<div>${ICONS.phone}${phone}</div>` : ''}
                 <em>Apprendre aujourd'hui, réussir demain</em>
             </div>
         </div>
@@ -262,7 +262,7 @@ export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: So
         <div class="ar">معهد يوميد للدعم التربوي</div>
         <div class="name">${schoolName}</div>
         <div class="tag">Ensemble pour votre réussite</div>
-        <div class="sm">${address} - Tél : ${phone}</div>
+        <div class="sm">${[address, phone ? `Tél : ${phone}` : ''].filter(Boolean).join(' - ')}</div>
     </div>
     <div class="box"><b>${title}</b><span>وصل أداء</span></div>
     <div class="kv"><span>N° : ${number}</span><span>Date : ${date}</span></div>
