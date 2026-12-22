@@ -9,7 +9,8 @@ export const roleMiddleware = (...allowedRoles: string[]) => {
             return;
         }
 
-        if (!allowedRoles.includes(req.user.role)) {
+        // SUPER_ADMIN has every permission an ADMIN route grants.
+        if (req.user.role !== 'SUPER_ADMIN' && !allowedRoles.includes(req.user.role)) {
             sendError(
                 res,
                 'Insufficient permissions',
