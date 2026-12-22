@@ -317,3 +317,20 @@ model GroupAttendance {
   @@unique([groupId, month])
   @@map("group_attendance")
 }
+
+// Card scans (Pointage at the entrance or by a teacher in class)
+model ScanLog {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId  String   @db.ObjectId
+  scannedAt  DateTime @default(now())
+  byUserId   String?  @db.ObjectId
+  byName     String?
+  source     String   @default("ENTRY") // ENTRY (reception) | CLASS (teacher)
+  groupId    String?  @db.ObjectId
+  payStatus  String   // PAID | PARTIAL | UNPAID
+  attendance Boolean  @default(false)  // true when the scan marked presence in a session
+
+  @@index([studentId, scannedAt])
+  @@index([scannedAt])
+  @@map("scan_logs")
+}

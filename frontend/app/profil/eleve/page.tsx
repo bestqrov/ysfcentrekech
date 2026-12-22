@@ -138,11 +138,14 @@ function StudentProfile() {
                                                 <div key={k} className="text-center">
                                                     <p className="text-[10px] text-gray-400 mb-1">S{k + 1}</p>
                                                     <div className="flex gap-1">
-                                                        {[w.s1, w.s2].map((ok: boolean, j: number) => (
-                                                            <span key={j} className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${!w.counted ? 'bg-gray-50 text-gray-300' : ok ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                                                                {!w.counted ? '·' : ok ? '✓' : '✗'}
-                                                            </span>
-                                                        ))}
+                                                        {[w.s1, w.s2].map((ok: boolean, j: number) => {
+                                                            const held = (j === 0 ? w.held1 : w.held2) ?? w.counted;
+                                                            return (
+                                                                <span key={j} className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${!held ? 'bg-gray-50 text-gray-300' : ok ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                                                                    {!held ? '·' : ok ? '✓' : '✗'}
+                                                                </span>
+                                                            );
+                                                        })}
                                                     </div>
                                                 </div>
                                             ))}

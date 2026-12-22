@@ -3,6 +3,8 @@ import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 import { getCards } from './cards.service';
+import { scanCard, todayScans } from './scan.service';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 
 const router = Router();
 router.use(authMiddleware);
@@ -14,6 +16,22 @@ router.post('/', async (req: Request, res: Response) => {
         const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x: any) => typeof x === 'string') : undefined;
         sendSuccess(res, await getCards(ids));
     } catch (e: any) { sendError(res, e.message, 'Failed to load cards', 500); }
+});
+
+// POST /cards/scan { code } -> payment status, current session (presence marked), alerts
+router.post('/scan', async (req: AuthRequest, res: Response) => {
+    try {
+        const code = String(req.body?.code || '').trim();
+        if (!code) { sendError(res, 'code is required', 'Validation error', 400); return; }
+        const result = await scanCard(code, { source: 'ENTRY', byUserId: req.user?.id, byName: req.user?.name });
+        if (!result.found) { sendError(res, 'Carte inconnue', 'Not found', 404); return; }
+        sendSuccess(res, result);
+    } catch (e: any) { sendError(res, e.message, 'Scan failed', 500); }
+});
+
+// GET /cards/scans/today -> today's scan log
+router.get('/scans/today', async (_req: Request, res: Response) => {
+    try { sendSuccess(res, await todayScans()); } catch (e: any) { sendError(res, e.message, 'Failed', 500); }
 });
 
 export default router;

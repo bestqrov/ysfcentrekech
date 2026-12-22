@@ -2,6 +2,7 @@ import prisma from '../../config/database';
 import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
 import { getStudentTuitionGrid } from '../tuitions/tuitions.service';
+import { studentSessionCounts } from '../attendance/held-sessions';
 
 type WeekKey = 'week1' | 'week2' | 'week3' | 'week4' | 'week5';
 const WEEKS: WeekKey[] = ['week1', 'week2', 'week3', 'week4', 'week5'];
@@ -16,7 +17,6 @@ const slotsOf = (g: any): TimeSlot[] =>
 const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
-const currentMonth = () => new Date().toISOString().slice(0, 7);
 
 // Upcoming / current holidays from Paramètres (next 90 days)
 const upcomingHolidays = (holidays: { label: string; start: string; end: string }[]) => {
@@ -25,12 +25,31 @@ const upcomingHolidays = (holidays: { label: string; start: string; end: string 
     return (holidays || []).filter(h => h.end >= today && h.start <= limit);
 };
 
-// Number of the week (1..5) that has started in a month, for counting absences only on past weeks
-const weeksElapsed = (month: string): number => {
-    const now = currentMonth();
-    if (month < now) return 5;
-    if (month > now) return 0;
-    return Math.min(5, Math.floor((new Date().getDate() - 1) / 7) + 1);
+
+// Monthly fees of the academic year, only from the month the student joined
+// (or the first payment if entered later): a child registered in December
+// does not owe September-November.
+export const studentTuition = async (studentId: string, createdAt: Date) => {
+    let rows: { month: string; subject: string; amountDue: number; amountPaid: number; status: string }[] = [];
+    try {
+        rows = (await getStudentTuitionGrid(studentId)).map(r => ({
+            month: r.month, subject: r.subjectLabel, amountDue: r.amountDue, amountPaid: r.amountPaid, status: r.status,
+        }));
+    } catch { rows = []; }
+    const paidMonths = rows.filter(t => (t.amountPaid || 0) > 0).map(t => t.month).sort();
+    const joined = createdAt.toISOString().slice(0, 7);
+    const startMonth = paidMonths[0] && paidMonths[0] < joined ? paidMonths[0] : joined;
+    return rows.filter(t => t.month >= startMonth);
+};
+
+// Unpaid amounts up to the current month
+export const unpaidSummary = (tuition: { month: string; subject: string; amountDue: number; amountPaid: number; status: string }[]) => {
+    const month = new Date().toISOString().slice(0, 7);
+    const unpaid = tuition.filter(t => t.status !== 'PAID' && t.month <= month);
+    return {
+        unpaid: unpaid.map(t => ({ month: t.month, subject: t.subject, remaining: Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)), status: t.status })),
+        totalDue: unpaid.reduce((s, t) => s + Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)), 0),
+    };
 };
 
 // ---------- links (admin / secretary) ----------
@@ -86,19 +105,7 @@ export const getStudentProfile = async (token: string) => {
         timeSlots: slotsOf(g),
     }));
 
-    // Monthly fees: academic-year grid (soutien subjects)
-    let tuition: any[] = [];
-    try {
-        tuition = (await getStudentTuitionGrid(student.id)).map(r => ({
-            month: r.month, subject: r.subjectLabel, amountDue: r.amountDue, amountPaid: r.amountPaid, status: r.status,
-        }));
-    } catch { tuition = []; }
-    // Only months since the student joined (or since the first payment if entered later):
-    // a child registered in December does not owe September-November.
-    const paidMonths = tuition.filter(t => (t.amountPaid || 0) > 0).map(t => t.month).sort();
-    const joined = student.createdAt.toISOString().slice(0, 7);
-    const startMonth = paidMonths[0] && paidMonths[0] < joined ? paidMonths[0] : joined;
-    tuition = tuition.filter(t => t.month >= startMonth);
+    const tuition = await studentTuition(student.id, student.createdAt);
 
     // Attendance from the groups' monthly sheets
     const sheets = groups.length
@@ -108,22 +115,19 @@ export const getStudentProfile = async (token: string) => {
     const attendance = sheets.map(sh => {
         const rec = ((sh.records || {}) as any)[student.id];
         if (!rec) return null;
-        const elapsed = weeksElapsed(sh.month);
-        const weeks = WEEKS.map((w, i) => {
+        const counts = studentSessionCounts(sh.records, student.id);
+        present += counts.present; absent += counts.absent;
+        // 'counted' = the session took place (someone was marked); otherwise shown as "·"
+        const weeks = WEEKS.map(w => {
             const s = rec[w] || {};
-            const counted = i < elapsed;
-            if (counted) { present += (s.s1 ? 1 : 0) + (s.s2 ? 1 : 0); absent += (s.s1 ? 0 : 1) + (s.s2 ? 0 : 1); }
-            return { s1: !!s.s1, s2: !!s.s2, counted };
+            return { s1: !!s.s1, s2: !!s.s2, counted: counts.held.has(`${w}.s1`) || counts.held.has(`${w}.s2`), held1: counts.held.has(`${w}.s1`), held2: counts.held.has(`${w}.s2`) };
         });
         const g = groupInfo.find(x => x.id === sh.groupId);
         return { month: sh.month, group: g?.name || '', subject: g?.subject || '', weeks, observation: rec.observation || '' };
     }).filter(Boolean);
 
-    const month = currentMonth();
-    const unpaid = tuition.filter(t => t.status !== 'PAID' && t.month <= month);
     const reminders = {
-        unpaid: unpaid.map(t => ({ month: t.month, subject: t.subject, remaining: Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)) })),
-        totalDue: unpaid.reduce((s, t) => s + Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)), 0),
+        ...unpaidSummary(tuition),
         holidays: upcomingHolidays((school as any).holidays || []),
     };
 

@@ -15,6 +15,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
+import { ScanLine } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -56,6 +57,14 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       path: '/admin',
       activeColor: 'bg-[#334155]/50 border-[#60A5FA]',
       iconColor: 'text-[#60A5FA]'
+    },
+    {
+      id: 'pointage',
+      label: 'Pointage (cartes)',
+      icon: ScanLine,
+      path: '/admin/pointage',
+      activeColor: 'bg-[#334155]/50 border-[#F97316]',
+      iconColor: 'text-[#F97316]'
     },
     {
       id: 'soutien',
@@ -158,6 +167,14 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       path: '/secretary',
       activeColor: 'bg-[#334155]/50 border-[#60A5FA]',
       iconColor: 'text-[#60A5FA]'
+    },
+    {
+      id: 'pointage',
+      label: 'Pointage (cartes)',
+      icon: ScanLine,
+      path: '/secretary/pointage',
+      activeColor: 'bg-[#334155]/50 border-[#F97316]',
+      iconColor: 'text-[#F97316]'
     },
     {
       id: 'soutien',
