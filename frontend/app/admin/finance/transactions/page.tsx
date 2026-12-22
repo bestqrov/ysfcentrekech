@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { triggerDashboardRefresh } from '@/lib/utils/dashboardRefresh';
 import { transactionsApi } from '@/lib/services/transactions';
+import api from '@/lib/api';
 
 interface Transaction {
     id: string;
@@ -66,17 +67,10 @@ export default function TransactionsPage() {
 
     const loadPersonnel = async () => {
         try {
-            const token = localStorage.getItem('accessToken');
-            const headers = { 'Authorization': `Bearer ${token}` };
-            const API_PORT = '3000';
-
-            // Fetch Teachers
-            const teachersRes = await fetch(`http://localhost:${API_PORT}/teachers`, { headers });
-            const teachersData = await teachersRes.json();
-
-            // Fetch Users (Admins/Secretaries)
-            const usersRes = await fetch(`http://localhost:${API_PORT}/users`, { headers });
-            const usersData = await usersRes.json();
+            // Same API instance as the rest of the app (works in production, sends the token)
+            const [teachersRes, usersRes] = await Promise.all([api.get('/teachers'), api.get('/users')]);
+            const teachersData = teachersRes.data;
+            const usersData = usersRes.data;
 
             const allPersonnel: Personnel[] = [];
 

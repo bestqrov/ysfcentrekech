@@ -1,3 +1,5 @@
+import { absoluteAssetUrl } from './branding';
+
 interface SoutienReceiptItem {
     description: string;
     amount: number;
@@ -282,6 +284,7 @@ export function printSoutienReceipt(
     profile: SoutienSchoolProfile,
     format: SoutienPrintFormat = 'a5'
 ) {
+    profile = { ...profile, logo: absoluteAssetUrl(profile.logo) };
     const thermal = format === 'thermal';
     const printWindow = window.open('', '_blank', thermal ? 'width=420,height=700' : 'width=1000,height=720');
     if (!printWindow) return;

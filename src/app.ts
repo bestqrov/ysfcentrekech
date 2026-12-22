@@ -1,6 +1,7 @@
 import express, { Application } from 'express';
 import cors from 'cors';
 import path from 'path';
+import fs from 'fs';
 import { errorMiddleware } from './middlewares/error.middleware';
 import { env } from './config/env';
 
@@ -93,10 +94,18 @@ app.use('/rooms', roomsRoutes);
 // path ديال build ديال frontend (Vite)
 const frontendPath = path.join(__dirname, '..', 'frontend', 'dist');
 // extensions: serve /admin/x from x.html (Next static export) instead of falling back to index.html
-app.use(express.static(frontendPath, { extensions: ['html'] }));
+// redirect: false — "/admin" is both a page (admin.html) and a folder (admin/); without it
+// express redirects to "/admin/" and the home page is served instead of the dashboard.
+app.use(express.static(frontendPath, { extensions: ['html'], redirect: false }));
 
-// أي route ماشي API → frontend
-app.get('*', (_req, res) => {
+// أي route ماشي API → frontend (exact page "<path>.html" when it exists, else index.html)
+app.get('*', (req, res) => {
+    const clean = path.normalize(decodeURIComponent(req.path)).replace(/^([/\\])+|[/\\]+$/g, '');
+    const pageFile = path.join(frontendPath, `${clean}.html`);
+    if (clean && pageFile.startsWith(frontendPath + path.sep) && fs.existsSync(pageFile)) {
+        res.sendFile(pageFile);
+        return;
+    }
     res.sendFile(path.join(frontendPath, 'index.html'));
 });
 

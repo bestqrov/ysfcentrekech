@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -14,9 +14,13 @@ interface RequireRoleProps {
 export function RequireRole({ children, allowedRoles }: RequireRoleProps) {
     const router = useRouter();
     const { user, isLoading, isAuthenticated } = useAuth();
+    // The pre-rendered HTML has no access to the stored token, so render the same
+    // spinner on the server and on the first client render (avoids hydration errors).
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
 
     useEffect(() => {
-        if (!isLoading) {
+        if (mounted && !isLoading) {
             if (!isAuthenticated) {
                 router.push('/login');
             } else if (user && !allowedRoles.includes(user.role) && user.role !== 'SUPER_ADMIN') {
@@ -28,9 +32,9 @@ export function RequireRole({ children, allowedRoles }: RequireRoleProps) {
                 }
             }
         }
-    }, [user, isLoading, isAuthenticated, allowedRoles, router]);
+    }, [mounted, user, isLoading, isAuthenticated, allowedRoles, router]);
 
-    if (isLoading) {
+    if (!mounted || isLoading) {
         return (
             <div className="flex items-center justify-center min-h-screen">
                 <LoadingSpinner size="lg" />
