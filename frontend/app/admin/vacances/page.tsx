@@ -87,7 +87,7 @@ export default function HolidaysPage() {
         <div className="space-y-6 max-w-5xl">
             <div>
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><CalendarHeart className="text-blue-600" /> Vacances &amp; jours fériés</h1>
-                <p className="text-gray-500 text-sm">Affichés dans l&apos;espace des professeurs et sur les pages des élèves et des parents (les 90 prochains jours).</p>
+                <p className="text-gray-500 text-sm">Affichés dans l&apos;espace des professeurs, le tableau de bord de la secrétaire et les pages des élèves et des parents (toutes les dates à venir de l&apos;année).</p>
             </div>
 
             {msg && <p className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>}

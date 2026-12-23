@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import SecretaryAnalytics from '@/components/dashboard/SecretaryAnalytics';
 import useAuthStore from '@/store/useAuthStore';
+import UpcomingHolidaysCard from '@/components/UpcomingHolidaysCard';
 
 export default function SecretaryDashboard() {
     const user = useAuthStore(state => state.user);
@@ -22,6 +23,10 @@ export default function SecretaryDashboard() {
             </div>
 
             <SecretaryAnalytics />
+
+            <div className="mt-8 max-w-2xl">
+                <UpcomingHolidaysCard />
+            </div>
         </div>
     );
 }

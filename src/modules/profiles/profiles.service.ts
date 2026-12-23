@@ -20,12 +20,11 @@ const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
-// Upcoming / current holidays from Paramètres (next 90 days)
+// All holidays not over yet (the rest of the school year), soonest first
 export const upcomingHolidays = (holidays: { label: string; start: string; end: string; type?: string }[]) => {
     const today = todayStr();
-    const limit = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
     return (holidays || [])
-        .filter(h => h.end >= today && h.start <= limit)
+        .filter(h => h.end >= today)
         .map(h => ({ ...h, type: h.type || 'SCHOOL' }))
         .sort((a, b) => a.start.localeCompare(b.start));
 };
