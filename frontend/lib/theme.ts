@@ -25,8 +25,9 @@ export const SIDEBAR_PRESETS = [
     { name: 'Noir', hex: '#111111' }, { name: 'Blanc', hex: '#ffffff' }, { name: 'Gris clair', hex: '#f1f5f9' },
 ];
 
-// Fonts are bundled with the app by next/font (self-hosted: no request to Google
-// from the users' browsers). Each one exposes a CSS variable set in app/layout.tsx.
+// Font files live in app/fonts and are bundled by next/font/local (no network at
+// build time, no request to Google from browsers). Each one exposes a CSS
+// variable set in app/layout.tsx.
 export const FONTS: { key: string; name: string; css: string }[] = [
     { key: 'system', name: 'Système (par défaut)', css: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' },
     { key: 'inter', name: 'Inter', css: 'var(--font-inter), sans-serif' },
@@ -34,8 +35,8 @@ export const FONTS: { key: string; name: string; css: string }[] = [
     { key: 'montserrat', name: 'Montserrat', css: 'var(--font-montserrat), sans-serif' },
     { key: 'nunito', name: 'Nunito', css: 'var(--font-nunito), sans-serif' },
     { key: 'roboto', name: 'Roboto', css: 'var(--font-roboto), sans-serif' },
-    { key: 'cairo', name: 'Cairo (arabe + latin)', css: 'var(--font-cairo), sans-serif' },
-    { key: 'tajawal', name: 'Tajawal (arabe + latin)', css: 'var(--font-tajawal), sans-serif' },
+    { key: 'cairo', name: 'Cairo (arabe + latin)', css: 'var(--font-cairo), var(--font-cairo-ar), sans-serif' },
+    { key: 'tajawal', name: 'Tajawal (arabe + latin)', css: 'var(--font-tajawal), var(--font-tajawal-ar), sans-serif' },
 ];
 
 // ---- colour maths ----
