@@ -9,18 +9,28 @@ import TeacherHome from '@/components/teacher/TeacherHome';
 import TeacherCourses from '@/components/teacher/TeacherCourses';
 import TeacherExams from '@/components/teacher/TeacherExams';
 import TeacherRemarks from '@/components/teacher/TeacherRemarks';
+import TeacherTimetable from '@/components/teacher/TeacherTimetable';
+import TeacherStudents from '@/components/teacher/TeacherStudents';
 
+// `perm`: section the admin must open for this teacher (none = always visible)
 const TABS = [
     { id: 'home', label: '🏠 Accueil' },
-    { id: 'presence', label: '✅ Présence' },
-    { id: 'cours', label: '📚 Cours' },
-    { id: 'controles', label: '📝 Contrôles' },
-    { id: 'remarques', label: '💬 Remarques' },
+    { id: 'presence', label: '✅ Présence', perm: 'presence' },
+    { id: 'emploi', label: '🗓️ Emploi du temps' },
+    { id: 'eleves', label: '👥 Mes élèves', perm: 'eleves' },
+    { id: 'cours', label: '📚 Cours', perm: 'cours' },
+    { id: 'controles', label: '📝 Contrôles', perm: 'controles' },
+    { id: 'remarques', label: '💬 Remarques', perm: 'remarques' },
 ];
+const tabAllowed = (space: { permissions?: string[] } | null, id: string) => {
+    const t = TABS.find(x => x.id === id);
+    return !!t && (!t.perm || (space?.permissions || []).includes(t.perm));
+};
 
 interface Student { id: string; name: string; surname: string; photo?: string | null; present: boolean | null }
 interface Group { id: string; name: string; subject: string; room?: string | null; timeSlots: any[]; students: Student[] }
 interface Space {
+    permissions?: string[];
     teacher: { id: string; name: string; profileToken?: string | null };
     current: null | { groupId: string; group: string; subject: string; room?: string | null; startTime: string; endTime: string };
     groups: Group[];
@@ -72,6 +82,10 @@ export default function TeacherSpacePage() {
             groups: sp.groups.map(g => g.id !== groupId ? g : { ...g, students: g.students.map(st => st.id === studentId ? { ...st, present } : st) }),
         }));
     useEffect(() => { if (space?.current && !openGroup) setOpenGroup(space.current.groupId); }, [space, openGroup]);
+    // Open a tab from the URL, e.g. /teacher?tab=eleves
+    useEffect(() => { const t = new URLSearchParams(window.location.search).get('tab'); if (t && TABS.some(x => x.id === t)) setTab(t); }, []);
+    // A tab the admin just closed (refresh every minute) falls back to the home tab
+    useEffect(() => { if (space && !tabAllowed(space, tab)) setTab('home'); }, [space, tab]);
 
     const scan = async (raw: string) => {
         const value = raw.trim();
@@ -123,16 +137,19 @@ export default function TeacherSpacePage() {
     const current = space.current;
     const currentGroup = current ? space.groups.find(g => g.id === current.groupId) : null;
     const presentCount = currentGroup ? currentGroup.students.filter(s => s.present).length : 0;
+    const visibleTabs = TABS.filter(t => tabAllowed(space, t.id));
 
     return (
         <div className="space-y-5">
             <nav className="sticky top-14 z-10 -mx-4 px-4 py-2 bg-slate-50/95 backdrop-blur flex gap-2 overflow-x-auto">
-                {TABS.map(t => (
+                {visibleTabs.map(t => (
                     <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-semibold ${tab === t.id ? 'bg-sky-600 text-white shadow' : 'bg-white border text-gray-600'}`}>{t.label}</button>
                 ))}
             </nav>
 
-            {tab === 'home' && <TeacherHome space={space} onGo={setTab} />}
+            {tab === 'home' && <TeacherHome space={space} onGo={setTab} allowed={(id: string) => visibleTabs.some(t => t.id === id)} />}
+            {tab === 'emploi' && <TeacherTimetable space={space} />}
+            {tab === 'eleves' && <TeacherStudents />}
             {tab === 'cours' && <TeacherCourses groups={space.groups} />}
             {tab === 'controles' && <TeacherExams groups={space.groups} />}
             {tab === 'remarques' && <TeacherRemarks groups={space.groups} />}
