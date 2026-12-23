@@ -274,7 +274,7 @@ const teacherFront = (t: TeacherCardData, school: TeacherCardSchool, logo: strin
 const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
     const address = [school.address, school.city].filter(Boolean).join(', ');
     const name = school.schoolName || 'YOUMED Académie Privée';
-    // Last word of the school name (e.g. « Privée ») sits lower, centred in the band
+    // Last word of the school name (e.g. « Privée ») on a second line, centred under the rest
     const words = name.trim().split(/\s+/);
     const nameLast = words.length > 2 ? words[words.length - 1] : '';
     const nameTop = nameLast ? words.slice(0, -1).join(' ') : name;
@@ -285,8 +285,7 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
     <polygon points="0,40 5.5,53 0,86" fill="${T_CHAR}"/>
   </g></svg>
   ${goldFrame()}
-  <div class="t-vert"><b>${esc(nameTop)}</b><span>Carte professeur · ${esc(t.year)}</span></div>
-  ${nameLast ? `<div class="t-vert2"><b>${esc(nameLast)}</b></div>` : ''}
+  <div class="t-vert"><b>${esc(nameTop)}${nameLast ? `<br/>${esc(nameLast)}` : ''}</b><span>Carte professeur · ${esc(t.year)}</span></div>
   <div class="t-blogo"><img src="${esc(logo)}" alt=""/></div>
   <div class="t-terms">
     <p class="t-h">Conditions d'utilisation</p>
@@ -343,13 +342,12 @@ const TEACHER_CSS = `
 .t-role { position: absolute; left: 7mm; bottom: 7.2mm; font-family: Impact, 'Haettenschweiler', 'Arial Narrow Bold', 'Arial Black', sans-serif; font-size: 5.2mm; line-height: 1; letter-spacing: 0.1mm; color: ${T_CHAR}; }
 .t-qr { position: absolute; right: 4.2mm; bottom: 4.2mm; width: 11.5mm; height: 11.5mm; padding: 0.8mm; background: #fff; border-radius: 1mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
 .t-qr svg { width: 100%; height: 100%; display: block; }
-.t-vert { position: absolute; top: 5mm; right: 4.6mm; width: 8mm; height: 44mm; display: flex; flex-direction: column; justify-content: flex-start; }
+.t-vert { position: absolute; top: 5mm; right: 4.8mm; width: max-content; height: 44mm; display: flex; flex-direction: column; justify-content: flex-start; }
 .t-vert b, .t-vert span { writing-mode: vertical-rl; white-space: nowrap; }
+.t-vert b { text-align: center; line-height: 1.12; }
 .t-vert { flex-direction: row; gap: 0.6mm; }
 .t-vert b { font-size: 3.6mm; font-weight: 900; color: #fff; letter-spacing: 0.2mm; }
 .t-vert span { font-size: 1.7mm; color: #ecd9a6; letter-spacing: 0.15mm; }
-.t-vert2 { position: absolute; top: 47mm; left: 42.4mm; width: 10mm; height: 18mm; display: flex; align-items: center; justify-content: center; }
-.t-vert2 b { writing-mode: vertical-rl; white-space: nowrap; font-size: 3.6mm; font-weight: 900; color: #fff; letter-spacing: 0.2mm; }
 .t-blogo { position: absolute; top: 4.8mm; left: 13.6mm; width: 9mm; height: 9mm; border-radius: 50%; background: #fff; padding: 0.6mm; box-shadow: 0 0 0 0.35mm #d8b45a; }
 .t-terms { position: absolute; top: 15.6mm; left: 5.6mm; width: 26.5mm; font-size: 1.62mm; color: #1f2937; line-height: 1.33; }
 .t-h { margin: 0 0 0.6mm; font-size: 2.1mm; font-weight: 800; color: ${T_NAVY}; }
