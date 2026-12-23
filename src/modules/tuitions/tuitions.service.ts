@@ -172,7 +172,7 @@ export const getGroupTuitionStatus = async (groupId: string, month: string): Pro
 // a human-readable label from the Pricing catalog (whose subject strings are
 // what these keys were normalized from at inscription time), falling back to
 // a title-cased version of the key itself if no catalog entry matches.
-const labelForSubjectKey = (key: string, catalog: { subject: string }[]): string => {
+export const labelForSubjectKey = (key: string, catalog: { subject: string }[]): string => {
     const match = catalog.find((p) => normalizeSubjectKey(p.subject) === key);
     if (match) return match.subject;
     return key

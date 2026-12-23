@@ -8,6 +8,8 @@ export interface CardData {
     photo?: string | null;
     birthDate?: string | null;
     schoolLevel?: string | null;
+    currentSchool?: string | null;
+    subjects?: string[]; // soutien subjects studied at the academy
     formations: string[];
     isTrainee: boolean;
     cardCode: string;
@@ -55,22 +57,27 @@ const front = (c: CardData, school: CardSchool, logo: string, qr: string) => {
     const role = c.isTrainee ? 'STAGIAIRE' : 'ÉLÈVE';
     const detail = c.isTrainee ? (c.formations.join(', ') || 'Formation') : label;
     const born = c.birthDate ? new Date(c.birthDate).toLocaleDateString('fr-FR') : '—';
+    const subjects = (c.subjects || []).filter(Boolean).join(', ');
+    const address = [school.address, school.city].filter(Boolean).join(', ');
     const initials = `${c.name?.[0] || ''}${c.surname?.[0] || ''}`.toUpperCase();
     return `
 <div class="card" style="--c:${main}">
   ${topWave(main)}
-  <div class="brand"><span>${esc(school.schoolName || 'YOUMED Académie Privée')}</span><img src="${esc(logo)}" alt=""/></div>
+  <div class="brand"><img src="${esc(logo)}" alt=""/><span>${esc(school.schoolName || 'YOUMED Académie Privée')}${address ? `<small>${esc(address)}</small>` : ''}${school.phone ? `<small>${esc(school.phone)}</small>` : ''}</span></div>
   <div class="photo" style="border-color:${main}">${c.photo ? `<img src="${esc(c.photo)}" alt=""/>` : `<b style="color:${main}">${esc(initials)}</b>`}</div>
   <div class="name">${esc(`${c.name} ${c.surname}`.trim())}</div>
   <div class="role" style="color:${main}">${role} · ${esc(c.isTrainee ? 'FORMATION PRO' : label.toUpperCase())}</div>
   <table class="info">
     <tr><th>N° carte</th><td>${esc(c.cardCode)}</td></tr>
-    <tr><th>${c.isTrainee ? 'Formation' : 'Niveau'}</th><td>${esc(detail)}</td></tr>
+    ${c.isTrainee ? `<tr><th>Formation</th><td>${esc(detail)}</td></tr>` : ''}
+    ${!c.isTrainee && subjects ? `<tr><th>Matières</th><td>${esc(subjects)}</td></tr>` : ''}
+    ${!c.isTrainee && c.currentSchool?.trim() ? `<tr><th>École</th><td>${esc(c.currentSchool.trim())}</td></tr>` : ''}
     <tr><th>Né(e) le</th><td>${esc(born)}</td></tr>
     <tr><th>Année</th><td>${esc(c.year)}</td></tr>
   </table>
   <div class="qr">${qr}</div>
   ${bottomWave(main)}
+  <div class="found">${school.phone ? `Carte trouvée ? Merci d'appeler l'académie : <b>${esc(school.phone)}</b>` : "Carte trouvée ? Merci de la rapporter à l'académie."}</div>
 </div>`;
 };
 
@@ -87,7 +94,7 @@ const back = (c: CardData, school: CardSchool, logo: string, qr: string) => {
     ${address ? `<tr><th>Adresse</th><td>${esc(address)}</td></tr>` : ''}
   </table>
   <p class="terms"><b>Conditions d'utilisation :</b> carte personnelle, à présenter à l'entrée de l'établissement. En cas de perte, prévenir l'administration.</p>
-  <div class="qr-big">${qr}<span>${esc(c.cardCode)}</span></div>
+  <div class="qr-big">${qr}</div>
   ${bottomWave(main)}
 </div>`;
 };
@@ -102,7 +109,9 @@ body { margin: 0; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: 
 .card { position: relative; width: 54mm; height: 85.6mm; border-radius: 3mm; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.2mm #d9dde5; }
 .wave-top { position: absolute; top: 0; left: 0; width: 54mm; height: 30mm; }
 .wave-bottom { position: absolute; bottom: 0; left: 0; width: 54mm; height: 9mm; }
-.brand { position: absolute; top: 3mm; right: 3mm; left: 3mm; display: flex; align-items: center; justify-content: flex-end; gap: 1.5mm; color: #fff; font-weight: 800; font-size: 2.4mm; text-align: right; line-height: 1.1; }
+.brand { position: absolute; top: 4.2mm; right: 2.5mm; left: 2.5mm; display: flex; align-items: center; justify-content: center; gap: 1.5mm; color: #fff; font-weight: 800; font-size: 2.4mm; text-align: center; line-height: 1.1; }
+.brand span { max-width: 38mm; }
+.brand small { display: block; font-size: 1.6mm; font-weight: 600; opacity: 0.95; margin-top: 0.3mm; }
 .brand img { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 1.6mm; padding: 0.4mm; }
 .photo { position: absolute; top: 13mm; left: 50%; transform: translateX(-50%); width: 25mm; height: 25mm; border-radius: 50%; border: 1.3mm solid; background: #f3f4f6; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -110,17 +119,19 @@ body { margin: 0; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: 
 .name { position: absolute; top: 40.5mm; left: 2mm; right: 2mm; text-align: center; font-weight: 900; font-size: 3.6mm; text-transform: uppercase; line-height: 1.1; }
 .role { position: absolute; top: 45.6mm; left: 2mm; right: 2mm; text-align: center; font-weight: 800; font-size: 2.3mm; letter-spacing: 0.2mm; }
 .info { position: absolute; top: 50mm; left: 3.5mm; width: 33mm; border-collapse: collapse; font-size: 2.1mm; }
-.info th { text-align: left; font-weight: 700; padding: 0.55mm 1mm 0.55mm 0; white-space: nowrap; border-bottom: 0.2mm solid #e5e7eb; }
-.info td { padding: 0.55mm 0 0.55mm 1mm; border-left: 0.3mm solid var(--c, #f0a46c); border-bottom: 0.2mm solid #e5e7eb; word-break: break-word; }
-.qr { position: absolute; right: 3mm; bottom: 10.5mm; width: 13mm; height: 13mm; }
+.info th { text-align: left; font-weight: 700; padding: 0.45mm 1mm 0.45mm 0; white-space: nowrap; border-bottom: 0.2mm solid #e5e7eb; }
+.info td { padding: 0.45mm 0 0.45mm 1mm; border-left: 0.3mm solid var(--c, #f0a46c); border-bottom: 0.2mm solid #e5e7eb; word-break: break-word; }
+.card:not(.back) .wave-bottom { height: 12.5mm; } /* taller footer on the front so the found-card line sits in the colour band */
+.found { position: absolute; left: 2mm; right: 2mm; bottom: 0.9mm; text-align: center; color: #fff; font-size: 1.6mm; font-weight: 600; line-height: 1.15; }
+.found b { font-weight: 800; }
+.qr { position: absolute; right: 3mm; bottom: 13.5mm; width: 13mm; height: 13mm; }
 .qr svg, .qr-big svg { width: 100%; height: 100%; display: block; }
 .back-brand { position: absolute; top: 20.5mm; left: 3mm; right: 3mm; display: flex; flex-direction: column; align-items: center; gap: 1.2mm; font-weight: 900; font-size: 3mm; text-align: center; }
 .back-brand img { width: 12mm; height: 12mm; object-fit: contain; }
 .contact { top: 39.5mm; left: 3.5mm; width: 47mm; }
-.terms { position: absolute; top: 52mm; left: 3.5mm; right: 3.5mm; margin: 0; font-size: 1.9mm; line-height: 1.35; color: #374151; }
+.terms { position: absolute; top: 53.8mm; left: 3.5mm; right: 3.5mm; margin: 0; font-size: 1.9mm; line-height: 1.35; color: #374151; }
 .qr-big { position: absolute; bottom: 10mm; left: 50%; transform: translateX(-50%); width: 30mm; text-align: center; }
 .qr-big svg { width: 13mm; height: 13mm; margin: 0 auto; }
-.qr-big span { display: block; font-size: 1.8mm; font-weight: 700; margin-top: 0.4mm; letter-spacing: 0.15mm; white-space: nowrap; }
 `;
 
 const docHtml = (title: string, body: string) =>

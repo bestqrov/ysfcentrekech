@@ -1,5 +1,6 @@
 import prisma from '../../config/database';
 import { newCardCode } from '../../utils/token';
+import { labelForSubjectKey } from '../tuitions/tuitions.service';
 
 // Academic year shown on the card: Sept -> "2026-2027"
 export const academicYearLabel = (d = new Date()) => {
@@ -22,6 +23,7 @@ export const getCards = async (ids?: string[]) => {
         orderBy: [{ name: 'asc' }, { surname: 'asc' }],
     });
     const year = academicYearLabel();
+    const catalog = await prisma.pricing.findMany({ where: { category: 'SOUTIEN' }, select: { subject: true } });
     const out = [];
     for (const s of students) {
         const formations = s.inscriptions.filter(i => i.type === 'FORMATION').map(i => i.category);
@@ -33,6 +35,8 @@ export const getCards = async (ids?: string[]) => {
             photo: s.photo,
             birthDate: s.birthDate,
             schoolLevel: s.schoolLevel,
+            currentSchool: s.currentSchool,
+            subjects: Object.keys((s.subjects || {}) as Record<string, number>).map(k => labelForSubjectKey(k, catalog)),
             formations,
             isTrainee,
             cardCode: await ensureCode(s),
