@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import HolidayList from '@/components/HolidayList';
 import { useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import {
@@ -94,17 +95,8 @@ function TeacherProfile() {
                             </div>
                         )}
                     </Card>
-                    <Card title="🌴 Vacances à venir">
-                        {data.holidays.length === 0 ? <p className="text-xs text-gray-400">Aucune vacance prévue prochainement.</p> : (
-                            <div className="space-y-2">
-                                {data.holidays.map((h: any, i: number) => (
-                                    <div key={i} className="rounded-2xl p-3 border" style={{ background: theme.soft, borderColor: theme.ring }}>
-                                        <p className="text-sm font-bold" style={{ color: theme.text }}>{h.label}</p>
-                                        <p className="text-xs text-gray-600">Du {dateLabel(h.start)} au {dateLabel(h.end)}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                    <Card title="🌴 Vacances & jours fériés">
+                        <HolidayList holidays={data.holidays} calendar={data.school?.holidayCalendar} />
                     </Card>
                 </div>
             </div>

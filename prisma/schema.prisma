@@ -238,7 +238,7 @@ model Settings {
   city         String?
   phone        String?
   email        String?
-  holidays     Json?    // [{ label, start: "YYYY-MM-DD", end: "YYYY-MM-DD" }]
+  holidays     Json?    // [{ label, start: "YYYY-MM-DD", end: "YYYY-MM-DD", type: SCHOOL | NATIONAL | RELIGIOUS }]
   theme        Json?    // { primary, sidebar, font } — appearance chosen in Paramètres › Thème
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -465,4 +465,19 @@ model Announcement {
 
   @@index([createdAt])
   @@map("announcements")
+}
+
+// Files a centre publishes for everyone (e.g. the official holiday calendar
+// shown on the teachers' and parents' pages). One per kind.
+model CentreDocument {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId  String?  @db.ObjectId // owning centre (multi-centre), set automatically
+  kind      String   // HOLIDAY_CALENDAR
+  fileName  String
+  mimeType  String
+  size      Int
+  data      String   // base64 (max 5 MB) — served through a signed link, never inside JSON
+  createdAt DateTime @default(now())
+
+  @@map("centre_documents")
 }

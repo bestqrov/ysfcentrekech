@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import HolidayList from '@/components/HolidayList';
 import { Users, BookOpen, ClipboardList, GraduationCap, Wallet, Bell } from 'lucide-react';
 import api from '@/lib/api';
 import { TSpace, fmtDate, monthLabel } from './types';
@@ -69,6 +70,11 @@ export default function TeacherHome({ space, onGo, allowed = () => true }: { spa
                     </>
                 )}
             </section>}
+
+            <section className="rounded-3xl bg-white border p-4">
+                <p className="font-bold text-gray-900 mb-3">🌴 Vacances &amp; jours fériés</p>
+                {!dash ? <p className="text-sm text-gray-400">Chargement…</p> : <HolidayList holidays={dash.holidays || []} calendar={dash.holidayCalendar} />}
+            </section>
 
             <section className="rounded-3xl bg-white border p-4">
                 <p className="font-bold text-gray-900 flex items-center gap-2 mb-3"><Bell size={18} className="text-sky-600" /> Notifications de l&apos;administration</p>

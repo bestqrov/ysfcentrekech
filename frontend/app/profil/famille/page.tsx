@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import HolidayList from '@/components/HolidayList';
 import { useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import {
@@ -50,7 +51,7 @@ function FamilyProfile() {
             </section>
 
             {/* Notifications + holidays */}
-            {(data.announcements.length > 0 || data.holidays.length > 0) && (
+            {(data.announcements.length > 0 || data.holidays.length > 0 || data.school?.holidayCalendar) && (
                 <Card title="🔔 Informations de l'établissement">
                     <div className="space-y-2">
                         {data.announcements.map((a: any) => (
@@ -60,12 +61,7 @@ function FamilyProfile() {
                                 <p className="text-[10px] text-gray-400 mt-1">{dateLabel(a.createdAt)}</p>
                             </div>
                         ))}
-                        {data.holidays.map((h: any, i: number) => (
-                            <div key={i} className="rounded-2xl p-3 border bg-teal-50 border-teal-100">
-                                <p className="text-sm font-bold text-teal-800">🌴 {h.label}</p>
-                                <p className="text-xs text-gray-600">Du {dateLabel(h.start)} au {dateLabel(h.end)}</p>
-                            </div>
-                        ))}
+                        <HolidayList holidays={data.holidays} calendar={data.school?.holidayCalendar} empty="" />
                     </div>
                 </Card>
             )}

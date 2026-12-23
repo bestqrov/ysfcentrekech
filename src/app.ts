@@ -27,6 +27,7 @@ import { teacherSpaceRouter, teacherAccessRouter } from './modules/teacher-space
 import announcementsRoutes from './modules/learning/announcements.routes';
 import photosRoutes from './modules/photos/photos.routes';
 import teacherAttendanceRoutes from './modules/teacher-attendance/teacher-attendance.routes';
+import { holidayCalendarAdmin, centreFilesRouter } from './modules/documents/centre-documents';
 
 const app: Application = express();
 
@@ -67,6 +68,7 @@ apiRouter.use('/students', studentsRoutes);
 apiRouter.use('/inscriptions', inscriptionsRoutes);
 apiRouter.use('/payments', paymentsRoutes);
 apiRouter.use('/attendance', attendanceRoutes);
+apiRouter.use('/settings/holiday-calendar', holidayCalendarAdmin);
 apiRouter.use('/settings', settingsRoutes);
 apiRouter.use('/formations', formationsRoutes);
 apiRouter.use('/documents', documentsRoutes);
@@ -84,6 +86,7 @@ apiRouter.use('/teacher-access', teacherAccessRouter);
 apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/photos', photosRoutes);
 apiRouter.use('/teacher-attendance', teacherAttendanceRoutes);
+apiRouter.use('/files', centreFilesRouter);
 
 app.use('/api', apiRouter);
 app.use('/auth', authRoutes); // alias for legacy clients that call /auth/login

@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import HolidayList from '@/components/HolidayList';
 import { useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import {
@@ -183,13 +184,7 @@ function StudentProfile() {
                             ) : (
                                 <div className="rounded-2xl bg-green-50 border border-green-100 p-3 text-sm font-semibold text-green-700">✔ Tous les paiements sont à jour</div>
                             )}
-                            {data.reminders.holidays.map((h: any, i: number) => (
-                                <div key={i} className="rounded-2xl p-3 border" style={{ background: theme.soft, borderColor: theme.ring }}>
-                                    <p className="text-sm font-bold" style={{ color: theme.text }}>🌴 {h.label}</p>
-                                    <p className="text-xs text-gray-600">Du {dateLabel(h.start)} au {dateLabel(h.end)}</p>
-                                </div>
-                            ))}
-                            {data.reminders.holidays.length === 0 && <p className="text-xs text-gray-400">Aucune vacance prévue prochainement.</p>}
+                            <HolidayList holidays={data.reminders.holidays} calendar={data.school?.holidayCalendar} />
                         </div>
                     </Card>
 

@@ -1,5 +1,6 @@
 import prisma, { rootPrisma } from '../../config/database';
 import { currentCentreId, runForCentre } from '../../config/tenant';
+import { holidayCalendarInfo } from '../documents/centre-documents';
 
 export interface UpdateSettingsData {
     schoolName?: string;
@@ -11,7 +12,7 @@ export interface UpdateSettingsData {
     city?: string | null;
     phone?: string | null;
     email?: string | null;
-    holidays?: { label: string; start: string; end: string }[];
+    holidays?: { label: string; start: string; end: string; type: 'SCHOOL' | 'NATIONAL' | 'RELIGIOUS' }[];
     theme?: { primary: string | null; sidebar: string | null; font: string | null };
 }
 
@@ -52,6 +53,7 @@ export const getPublicProfile = async (): Promise<any> => {
         email: s.email,
         academicYear: s.academicYear,
         holidays: Array.isArray(s.holidays) ? s.holidays : [],
+        holidayCalendar: await holidayCalendarInfo(),
         theme: s.theme || null,
     };
 };

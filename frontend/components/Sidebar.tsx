@@ -14,7 +14,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck } from 'lucide-react';
+import { ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -66,6 +66,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     { section: 'Organisation', id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/admin/emploi-du-temps', activeColor: 'bg-[#334155]/50 border-[#A78BFA]', iconColor: 'text-[#A78BFA]' },
     { id: 'groupes', label: 'Groupes', icon: Layers, path: '/admin/groups', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
     { id: 'notifications', label: 'Notifications', icon: Megaphone, path: '/admin/notifications', activeColor: 'bg-[#334155]/50 border-[#38BDF8]', iconColor: 'text-[#38BDF8]' },
+    { id: 'vacances', label: 'Vacances & fêtes', icon: CalendarHeart, path: '/admin/vacances', activeColor: 'bg-[#334155]/50 border-[#FB7185]', iconColor: 'text-[#FB7185]' },
     {
       id: 'formation', label: 'Formation Pro', icon: Briefcase, activeColor: 'bg-[#334155]/50 border-[#C084FC]', iconColor: 'text-[#C084FC]',
       submenu: [

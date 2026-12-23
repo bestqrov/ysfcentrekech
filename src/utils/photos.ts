@@ -6,7 +6,7 @@ import { env } from '../config/env';
 // signed link instead (/api/photos/...), served by our own server with a
 // long browser cache — the photos never leave our infrastructure (CNDP).
 
-const sign = (id: string, version: string) =>
+export const sign = (id: string, version: string) =>
     crypto.createHmac('sha256', env.JWT_SECRET).update(`photo:${id}:${version}`).digest('base64url').slice(0, 22);
 
 export const verifyPhotoSignature = (id: string, version: string, sig: string) => {

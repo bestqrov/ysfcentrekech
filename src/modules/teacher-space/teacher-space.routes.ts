@@ -1,4 +1,6 @@
 import { Router, Response } from 'express';
+import { getPublicProfile } from '../settings/settings.service';
+import { upcomingHolidays } from '../profiles/profiles.service';
 import { checkIn, verifyQr, monthReport, localDate } from '../teacher-attendance/teacher-attendance.service';
 import { effectiveTeacherPermissions, sanitizeTeacherPermissions, TeacherPermission } from '../../utils/teacherPermissions';
 import { studentSessionCounts } from '../attendance/held-sessions';
@@ -150,15 +152,18 @@ teacherSpaceRouter.get('/dashboard', async (req: AuthRequest, res: Response) => 
         const groups = await myGroups(teacher.id);
         const ids = groups.map(g => g.id);
         const perms = await permissionsOf(req.user!.id);
-        const [salary, announcements, materials, exams] = await Promise.all([
+        const [salary, announcements, materials, exams, school] = await Promise.all([
             perms.includes('salaire') ? teacherSalary(teacher.id) : null,
             listAnnouncements('TEACHERS', ids),
             prisma.courseMaterial.count({ where: { groupId: { in: ids } } }),
             prisma.exam.count({ where: { groupId: { in: ids } } }),
+            getPublicProfile(),
         ]);
         sendSuccess(res, {
             salary,
             announcements,
+            holidays: upcomingHolidays(school.holidays || []),
+            holidayCalendar: school.holidayCalendar || null,
             counts: { groups: groups.length, students: new Set(groups.flatMap(g => g.studentIds)).size, materials, exams },
         });
     } catch (e: any) { fail(res, e, 'Failed to load dashboard'); }

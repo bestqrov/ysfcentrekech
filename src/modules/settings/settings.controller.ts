@@ -40,7 +40,10 @@ export const update = async (req: Request, res: Response): Promise<void> => {
             const DATE = /^\d{4}-\d{2}-\d{2}$/;
             updateData.holidays = body.holidays
                 .filter((h: any) => h && typeof h.label === 'string' && h.label.trim() && DATE.test(h.start) && DATE.test(h.end || h.start))
-                .map((h: any) => ({ label: h.label.trim(), start: h.start, end: h.end || h.start }))
+                .map((h: any) => ({
+                    label: h.label.trim(), start: h.start, end: h.end || h.start,
+                    type: ['SCHOOL', 'NATIONAL', 'RELIGIOUS'].includes(h.type) ? h.type : 'SCHOOL',
+                }))
                 .sort((a: any, b: any) => a.start.localeCompare(b.start));
         }
         // Appearance: colours as #rrggbb, font from the list offered in the app
