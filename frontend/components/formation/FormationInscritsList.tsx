@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Users, DollarSign, BookOpen, Loader2 } from 'lucide-react';
+import { Search, Users, DollarSign, BookOpen, Loader2, ArrowRight } from 'lucide-react';
+import StudentGroupModal from '@/components/StudentGroupModal';
 import api from '@/lib/api';
 
 interface InscriptionRow {
@@ -26,13 +27,15 @@ export default function FormationInscritsList() {
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
     const [formation, setFormation] = useState('');
+    const [assigning, setAssigning] = useState<any>(null); // { student, formation }
+    const [reload, setReload] = useState(0);
 
     useEffect(() => {
         api.get('/inscriptions')
             .then(res => setRows((res.data?.data || []).filter((i: any) => i.type === 'FORMATION')))
             .catch(e => setError(e?.response?.data?.message || 'Impossible de charger les inscriptions'))
             .finally(() => setLoading(false));
-    }, []);
+    }, [reload]);
 
     const formations = useMemo(() => Array.from(new Set(rows.map(r => r.category))).sort(), [rows]);
 
@@ -102,11 +105,12 @@ export default function FormationInscritsList() {
                                 <th className="px-4 py-3 font-semibold">Date</th>
                                 <th className="px-4 py-3 font-semibold text-right">Montant payé</th>
                                 <th className="px-4 py-3 font-semibold">Statut</th>
+                                <th className="px-4 py-3 font-semibold">Groupe</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y">
                             {filtered.length === 0 ? (
-                                <tr><td colSpan={6} className="px-4 py-10 text-center text-gray-500">Aucune inscription</td></tr>
+                                <tr><td colSpan={7} className="px-4 py-10 text-center text-gray-500">Aucune inscription</td></tr>
                             ) : filtered.map(r => (
                                 <tr key={r.id} className="hover:bg-gray-50">
                                     <td className="px-4 py-3 font-medium text-gray-800">{fullName(r.student)}</td>
@@ -119,12 +123,20 @@ export default function FormationInscritsList() {
                                             ? <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Payé</span>
                                             : <span className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded-full">Gratuit</span>}
                                     </td>
+                                    <td className="px-4 py-3">
+                                        <button onClick={() => setAssigning({ student: r.student, formation: r.category })}
+                                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg ${(r.student as any)?.groupIds?.length ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}
+                                            title="Ajouter à un groupe de formation">
+                                            {(r.student as any)?.groupIds?.length ? `✓ ${(r.student as any).groupIds.length} groupe${(r.student as any).groupIds.length > 1 ? 's' : ''}` : 'Assigner'} <ArrowRight size={13} />
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
             </div>
+            <StudentGroupModal isOpen={!!assigning} onClose={() => setAssigning(null)} student={assigning?.student} formation={assigning?.formation} onAssigned={() => setReload(n => n + 1)} />
         </div>
     );
 }

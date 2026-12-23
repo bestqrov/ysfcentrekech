@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { X, Search, Edit, Trash2, Save, Loader2 } from 'lucide-react';
+import { X, Search, Edit, Trash2, Save, Loader2, ArrowRight } from 'lucide-react';
+import StudentGroupModal from '@/components/StudentGroupModal';
 import api from '@/lib/api';
 import { formationsService, Formation } from '@/lib/services/formations';
 
@@ -46,6 +47,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
     const [form, setForm] = useState({ fullName: '', phone: '', category: '', amount: '', date: '', note: '' });
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [assigning, setAssigning] = useState<any>(null); // { student, formation }
 
     const load = async () => {
         setLoading(true);
@@ -202,6 +204,10 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                         <span className="font-bold text-gray-800 mr-2">{r.amount} DH</span>
+                                        <button onClick={() => setAssigning({ student: r.student, formation: r.category })} title="Ajouter à un groupe de formation"
+                                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg ${(r.student as any)?.groupIds?.length ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
+                                            {(r.student as any)?.groupIds?.length ? `✓ ${(r.student as any).groupIds.length}` : 'Groupe'} <ArrowRight size={13} />
+                                        </button>
                                         <button onClick={() => startEdit(r)} title="Modifier" className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg"><Edit size={16} /></button>
                                         <button onClick={() => remove(r)} title="Supprimer" className="p-2 text-red-600 hover:bg-red-100 rounded-lg"><Trash2 size={16} /></button>
                                     </div>
@@ -211,6 +217,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                     </>
                 )}
             </div>
+            <StudentGroupModal isOpen={!!assigning} onClose={() => setAssigning(null)} student={assigning?.student} formation={assigning?.formation} onAssigned={() => load()} />
         </div>
     );
 }

@@ -431,6 +431,10 @@ export default function StudentsPage() {
                     isOpen={isGroupModalOpen}
                     onClose={() => setIsGroupModalOpen(false)}
                     student={selectedStudentForGroup}
+                    formation={!selectedStudentForGroup?.schoolLevel
+                        ? selectedStudentForGroup?.inscriptions?.find((i: any) => i.type === 'FORMATION')?.category || null
+                        : null}
+                    onAssigned={fetchStudents}
                 />
             )}
         </div>
