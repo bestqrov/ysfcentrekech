@@ -1,5 +1,6 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { KeyRound, X, Eye, EyeOff, Loader2 } from 'lucide-react';
 import api from '@/lib/api';
@@ -46,7 +47,7 @@ export default function TeacherAccessButton({ teacherId, name, email: defaultEma
     return (
         <>
             <button type="button" onClick={openModal} title="Accès professeur (connexion)" className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg"><KeyRound size={16} /></button>
-            {open && (
+            {open && typeof document !== 'undefined' && createPortal(
                 <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-2">
@@ -77,7 +78,7 @@ export default function TeacherAccessButton({ teacherId, name, email: defaultEma
                         </div>
                     </div>
                 </div>
-            )}
+            , document.body)}
         </>
     );
 }

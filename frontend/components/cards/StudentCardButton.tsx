@@ -1,5 +1,6 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { CreditCard, Printer, X, Loader2 } from 'lucide-react';
 import api from '@/lib/api';
@@ -50,7 +51,7 @@ export default function StudentCardButton({ studentId, name, onPhotoChange }: Pr
             <button type="button" onClick={() => setOpen(true)} title="Carte élève" className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all">
                 <CreditCard size={18} />
             </button>
-            {open && (
+            {open && typeof document !== 'undefined' && createPortal(
                 <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-4">
@@ -76,7 +77,7 @@ export default function StudentCardButton({ studentId, name, onPhotoChange }: Pr
                         )}
                     </div>
                 </div>
-            )}
+            , document.body)}
         </>
     );
 }

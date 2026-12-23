@@ -1,5 +1,6 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { Link2, Copy, ExternalLink, RefreshCw, X, Check } from 'lucide-react';
 import api from '@/lib/api';
@@ -73,7 +74,7 @@ export default function ShareProfileButton({ kind, id, name, phone, compact }: P
                 <Link2 size={16} />{!compact && 'Profil'}
             </button>
 
-            {open && (
+            {open && typeof document !== 'undefined' && createPortal(
                 <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-3">
@@ -107,7 +108,7 @@ export default function ShareProfileButton({ kind, id, name, phone, compact }: P
                         </button>
                     </div>
                 </div>
-            )}
+            , document.body)}
         </>
     );
 }
