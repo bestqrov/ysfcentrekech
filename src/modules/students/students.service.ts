@@ -1,3 +1,4 @@
+import { creditRegistrationMonth } from '../tuitions/registration-payment';
 import { newProfileToken, newCardCode } from '../../utils/token';
 import prisma from '../../config/database';
 import { getRevenueBreakdownForMonth } from '../payments/payments.service';
@@ -100,6 +101,21 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     note: 'Paiement à l\'inscription',
                 },
             });
+            // Same mirror INCOME transaction as every other payment (Transactions page)
+            await tx.transaction.create({
+                data: {
+                    type: 'INCOME',
+                    amount: data.amountPaid,
+                    category: 'Paiement Scolarité',
+                    description: `Paiement de ${data.name} ${data.surname} (CASH)`,
+                    date: new Date(),
+                },
+            });
+        }
+
+        // 4. The amount above the registration fee pays the first month of the subjects
+        if (data.amountPaid && data.amountPaid > 0) {
+            await creditRegistrationMonth(tx, student.id, data.subjects as any, data.inscriptionFee || 0, data.amountPaid, new Date());
         }
 
         return student;
@@ -174,7 +190,11 @@ export const deleteStudent = async (id: string) => {
 // Helpers removed as global pricing is deprecated
 
 export const getStudentAnalytics = async () => {
-    const totalStudents = await prisma.student.count();
+    // Soutien students only (formation trainees have no school level and no SOUTIEN inscription)
+    const soutienIds = new Set((await prisma.inscription.findMany({ where: { type: 'SOUTIEN' }, select: { studentId: true } })).map(i => i.studentId));
+    const withLevel = await prisma.student.findMany({ where: { schoolLevel: { not: null } }, select: { id: true, schoolLevel: true } });
+    withLevel.filter(st => st.schoolLevel).forEach(st => soutienIds.add(st.id));
+    const totalStudents = soutienIds.size;
     const totalInscriptions = await prisma.inscription.count({
         where: { type: 'SOUTIEN' }
     });
@@ -188,7 +208,6 @@ export const getStudentAnalytics = async () => {
     // the single source of truth shared with the admin dashboard so the two
     // never drift apart.
     const { soutien: monthlyRevenue } = await getRevenueBreakdownForMonth();
-    const allStudents = await prisma.student.findMany();
 
     // Get recent inscriptions
     const recentInscriptions = await prisma.inscription.findMany({
@@ -224,21 +243,5 @@ export const getStudentAnalytics = async () => {
         totalInscriptions,
         totalRevenue: monthlyRevenue,
         recentInscriptions: recentInscriptionsWithTotal,
-        debugInfo: {
-            mode: 'MANUAL_PRICING',
-            studentDetails: allStudents.map(s => ({
-                id: s.id,
-                subjects: s.subjects,
-                calculatedRevenue: (() => {
-                    let total = 0;
-                    if (s.subjects) {
-                        for (const [, val] of Object.entries(s.subjects as Record<string, any>)) {
-                            if (typeof val === 'number') total += val;
-                        }
-                    }
-                    return total;
-                })()
-            }))
-        }
     };
 };

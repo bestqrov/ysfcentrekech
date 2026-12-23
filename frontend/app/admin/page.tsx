@@ -1,4 +1,5 @@
 'use client';
+import api from '@/lib/api';
 
 import {
     Users,
@@ -89,18 +90,13 @@ export default function AdminDashboard() {
                 console.error('Failed to load students', error);
             }
 
-            // --- 2. Employees (Professors + Secretaries) ---
+            // --- 2. Employees (teachers + secretaries) from the server ---
             let totalEmployees = 0;
             try {
-                const storedProfessors = JSON.parse(localStorage.getItem('professors') || '[]');
-                const storedSecretaries = JSON.parse(localStorage.getItem('secretaires') || '[]');
-                const storedUsers = JSON.parse(localStorage.getItem('users') || '[]');
-
-                const secretaryCount = storedSecretaries.length > 0
-                    ? storedSecretaries.length
-                    : storedUsers.filter((u: any) => u.role === 'SECRETARY').length || 1;
-
-                totalEmployees = storedProfessors.length + secretaryCount;
+                const [teachersRes, usersRes] = await Promise.all([api.get('/teachers'), api.get('/users')]);
+                const teachers = teachersRes.data?.data || [];
+                const secretaries = (usersRes.data?.data || []).filter((u: any) => u.role === 'SECRETARY');
+                totalEmployees = teachers.length + secretaries.length;
             } catch (error) {
                 console.error('Failed to load employees', error);
             }

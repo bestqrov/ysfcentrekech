@@ -1,3 +1,4 @@
+import { repairRegistrationMonths } from './modules/tuitions/registration-payment';
 import app from './app';
 import { env } from './config/env';
 import prisma from './config/database';
@@ -7,6 +8,7 @@ const startServer = async () => {
         // Test database connection
         await prisma.$connect();
         console.log('✅ Database connected successfully');
+        repairRegistrationMonths().catch(err => console.error('Registration repair failed:', err));
 
         // Start server
         app.listen(env.PORT, () => {

@@ -201,14 +201,22 @@ export const getPaymentAnalytics = async () => {
 
     const revenueBreakdown = await getRevenueBreakdownForMonth();
 
+    // Income entered by hand in Transactions (e.g. books sold). Payments already create
+    // their own mirror INCOME transaction ('Paiement Scolarité'), so those are excluded.
+    const manualIncome = (await prisma.transaction.aggregate({
+        where: { type: 'INCOME', category: { not: 'Paiement Scolarité' }, date: { gte: startOfMonth, lte: endOfMonth } },
+        _sum: { amount: true },
+    }))._sum.amount || 0;
+
     return {
-        totalReceivedMonth: totalReceived,
+        totalReceivedMonth: totalReceived + manualIncome,
+        manualIncomeMonth: manualIncome,
         totalExpenses: totalExpenses,
         totalIncome: transactionStats.totalIncome,
         teacherExpenses: teacherExpenses.totalTeacherExpenses, // Keep this as "Projected" or "Liabilities"
         otherExpenses: transactionStats.totalExpense,
         soutienRevenueMonth: revenueBreakdown.soutien,
         formationRevenueMonth: revenueBreakdown.formation,
-        otherRevenueMonth: revenueBreakdown.other,
+        otherRevenueMonth: revenueBreakdown.other + manualIncome,
     };
 };
