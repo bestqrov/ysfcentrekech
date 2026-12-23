@@ -38,3 +38,26 @@ export const fmtRange = (h: Holiday) => {
     const f = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
     return h.start === h.end ? f(h.start) : `${f(h.start)} → ${f(h.end)}`;
 };
+
+// Full Moroccan calendar per school year: public-school holidays (Ministry of
+// National Education, decision n° 047.26 for 2026-2027) and religious holidays
+// (forecast dates — the Ministry of Habous confirms them after the crescent is
+// sighted, a shift of one day is possible). National holidays come from
+// nationalHolidays().
+const MOROCCO_CALENDAR: Record<number, Holiday[]> = {
+    2026: [
+        { label: 'Vacances (1re période)', start: '2026-10-18', end: '2026-10-25', type: 'SCHOOL' },
+        { label: 'Vacances (2e période)', start: '2026-12-06', end: '2026-12-13', type: 'SCHOOL' },
+        { label: 'Vacances de mi-année', start: '2027-01-24', end: '2027-01-31', type: 'SCHOOL' },
+        { label: 'Vacances (4e période)', start: '2027-03-21', end: '2027-03-28', type: 'SCHOOL' },
+        { label: 'Vacances (5e période)', start: '2027-05-09', end: '2027-05-16', type: 'SCHOOL' },
+        { label: 'Aïd Al-Fitr (date prévue)', start: '2027-03-10', end: '2027-03-11', type: 'RELIGIOUS' },
+        { label: 'Aïd Al-Adha (date prévue)', start: '2027-05-17', end: '2027-05-18', type: 'RELIGIOUS' },
+        { label: '1er Moharram 1449 (date prévue)', start: '2027-06-06', end: '2027-06-06', type: 'RELIGIOUS' },
+        { label: 'Aïd Al-Mawlid (date prévue)', start: '2027-08-15', end: '2027-08-16', type: 'RELIGIOUS' },
+    ],
+};
+export const hasMoroccoCalendar = (startYear = schoolYearStart()) => !!MOROCCO_CALENDAR[startYear];
+// National + school + religious holidays of the school year
+export const moroccoCalendar = (startYear = schoolYearStart()): Holiday[] =>
+    [...nationalHolidays(startYear), ...(MOROCCO_CALENDAR[startYear] || [])].sort((a, b) => a.start.localeCompare(b.start));
