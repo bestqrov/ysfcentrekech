@@ -15,7 +15,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { ScanLine, Megaphone } from 'lucide-react';
+import { ScanLine, Megaphone, CalendarDays } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -65,6 +65,14 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       path: '/admin/pointage',
       activeColor: 'bg-[#334155]/50 border-[#F97316]',
       iconColor: 'text-[#F97316]'
+    },
+    {
+      id: 'emploi-du-temps',
+      label: 'Emploi du temps',
+      icon: CalendarDays,
+      path: '/admin/emploi-du-temps',
+      activeColor: 'bg-[#334155]/50 border-[#A78BFA]',
+      iconColor: 'text-[#A78BFA]'
     },
     {
       id: 'notifications',
@@ -183,6 +191,14 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       path: '/secretary/pointage',
       activeColor: 'bg-[#334155]/50 border-[#F97316]',
       iconColor: 'text-[#F97316]'
+    },
+    {
+      id: 'emploi-du-temps',
+      label: 'Emploi du temps',
+      icon: CalendarDays,
+      path: '/secretary/emploi-du-temps',
+      activeColor: 'bg-[#334155]/50 border-[#A78BFA]',
+      iconColor: 'text-[#A78BFA]'
     },
     {
       id: 'soutien',

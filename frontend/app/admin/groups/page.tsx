@@ -24,6 +24,7 @@ import { formationsService } from '@/lib/services/formations';
 import { roomsService } from '@/lib/services/rooms';
 import api from '@/lib/api';
 import { SCHOOL_LEVELS, ALL_LEVELS, mapPricingLevel, levelLabel } from '@/lib/levels';
+import { conflictsForGroup, describeConflict } from '@/lib/scheduleConflicts';
 
 // Types
 interface Group {
@@ -169,6 +170,16 @@ const GroupsContent = () => {
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        // Warn when the room or the teacher is already busy at one of these times
+        const draft = {
+            id: editingGroup?.id || '__new__',
+            name: formData.name || 'Ce groupe',
+            room: formData.room,
+            teacher: teachers.find(t => t.id === formData.teacherId) ? { id: formData.teacherId, name: teachers.find(t => t.id === formData.teacherId)!.name } : null,
+            timeSlots: formData.timeSlots,
+        };
+        const clashes = conflictsForGroup(draft as any, groups as any);
+        if (clashes.length && !confirm(`Conflit d'horaire :\n\n${clashes.map(describeConflict).join('\n')}\n\nEnregistrer quand même ?`)) return;
         try {
             if (editingGroup) {
                 await groupsService.update(editingGroup.id, formData);
