@@ -142,7 +142,7 @@ export default function LoginPage() {
                         <div className="flex flex-col gap-2 text-slate-400 font-medium text-xs mt-2">
                             <div className="flex items-center justify-center gap-2">
                                 <span>📧 Email :</span>
-                                <a href="mailto:contact@youmed.com" className="text-indigo-600 hover:underline font-bold">contact@youmed.com</a>
+                                <a href="mailto:advicermano@gmail.com" className="text-indigo-600 hover:underline font-bold">advicermano@gmail.com</a>
                             </div>
                             <div className="flex items-center justify-center gap-2">
                                 <span>📱 Gsm / WhatsApp :</span>
