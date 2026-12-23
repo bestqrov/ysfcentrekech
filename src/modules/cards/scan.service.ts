@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { photoLinkOf } from '../../utils/photos';
 import { normalizeCardCode } from '../../utils/token';
 import { studentTuition, unpaidSummary } from '../profiles/profiles.service';
 import { studentSessionCounts } from '../attendance/held-sessions';
@@ -122,7 +123,7 @@ export const scanCard = async (rawCode: string, opts: ScanOptions) => {
             id: student.id,
             name: student.name,
             surname: student.surname === '.' ? '' : student.surname,
-            photo: student.photo,
+            photo: photoLinkOf(student),
             schoolLevel: student.schoolLevel,
             parentPhone: student.parentPhone,
         },

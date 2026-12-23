@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { photoLinkOf } from '../../utils/photos';
 import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
 import { getStudentTuitionGrid } from '../tuitions/tuitions.service';
@@ -142,7 +143,7 @@ export const getStudentProfile = async (token: string) => {
             surname: student.surname === '.' ? '' : student.surname,
             schoolLevel: student.schoolLevel,
             currentSchool: student.currentSchool,
-            photo: student.photo,
+            photo: photoLinkOf(student),
             parentName: student.parentName,
             since: student.createdAt,
             subjects: Object.keys((student.subjects || {}) as Record<string, number>),

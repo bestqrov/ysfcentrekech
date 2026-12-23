@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { photoLinkOf } from '../../utils/photos';
 import prisma from '../../config/database';
 import { authMiddleware, AuthRequest } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
@@ -40,7 +41,7 @@ teacherSpaceRouter.get('/me', async (req: AuthRequest, res: Response) => {
         const teacher = await teacherOf(req);
         const groups = await prisma.group.findMany({
             where: { teacherId: teacher.id },
-            include: { students: { select: { id: true, name: true, surname: true, photo: true } }, formation: { select: { name: true } } },
+            include: { students: { select: { id: true, name: true, surname: true, photoVersion: true } }, formation: { select: { name: true } } },
             orderBy: { name: 'asc' },
         });
         const current = findCurrentSession(groups);
@@ -62,7 +63,7 @@ teacherSpaceRouter.get('/me', async (req: AuthRequest, res: Response) => {
                 room: g.room,
                 timeSlots: g.timeSlots || [],
                 students: g.students.map(s => ({
-                    id: s.id, name: s.name, surname: s.surname === '.' ? '' : s.surname, photo: s.photo,
+                    id: s.id, name: s.name, surname: s.surname === '.' ? '' : s.surname, photo: photoLinkOf(s),
                     present: current && current.group.id === g.id && isPresent ? isPresent(s.id) : null,
                 })),
             })),

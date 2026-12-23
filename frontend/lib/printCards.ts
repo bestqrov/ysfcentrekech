@@ -147,6 +147,8 @@ export async function buildCardPreviewHtml(card: CardData, school: CardSchool): 
 // A4 sheets of 9 cards: one page of fronts then one page of backs (mirrored for duplex printing)
 export async function buildCardsPrintHtml(cards: CardData[], school: CardSchool): Promise<string> {
     const logo = absoluteAssetUrl(school.logo || DEFAULT_LOGO_PATH) || DEFAULT_LOGO_PATH;
+    // Photos are links (/api/photos/...): the print window has no base URL
+    cards = cards.map(c => ({ ...c, photo: absoluteAssetUrl(c.photo) }));
     const qrs = await Promise.all(cards.map(c => qrSvg(c.cardCode)));
     let body = '';
     for (let i = 0; i < cards.length; i += 9) {

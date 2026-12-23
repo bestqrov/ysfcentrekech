@@ -56,7 +56,21 @@ export default function TeacherSpacePage() {
         }
     }, []);
 
-    useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+    // Refresh every minute while the page is on screen (not when the phone is locked / tab hidden)
+    useEffect(() => {
+        load();
+        const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
+        const onShow = () => { if (document.visibilityState === 'visible') load(); };
+        document.addEventListener('visibilitychange', onShow);
+        return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); };
+    }, [load]);
+
+    // Update one student's presence on screen without reloading the whole space
+    const setPresent = (groupId: string, studentId: string, present: boolean) =>
+        setSpace(sp => sp && ({
+            ...sp,
+            groups: sp.groups.map(g => g.id !== groupId ? g : { ...g, students: g.students.map(st => st.id === studentId ? { ...st, present } : st) }),
+        }));
     useEffect(() => { if (space?.current && !openGroup) setOpenGroup(space.current.groupId); }, [space, openGroup]);
 
     const scan = async (raw: string) => {
@@ -73,7 +87,8 @@ export default function TeacherSpacePage() {
                 photo: r.student.photo,
             });
             beep(!!r.attendanceMarked);
-            load();
+            const cur = space?.current;
+            if (r.attendanceMarked && cur) setPresent(cur.groupId, r.student.id, true);
         } catch (e: any) {
             setFlash({ ok: false, text: e?.response?.status === 404 ? 'Carte inconnue' : 'Erreur de lecture' });
             beep(false);
@@ -96,7 +111,7 @@ export default function TeacherSpacePage() {
     const toggle = async (groupId: string, s: Student) => {
         try {
             await api.post('/teacher-space/mark', { groupId, studentId: s.id, present: !s.present });
-            load();
+            setPresent(groupId, s.id, !s.present);
         } catch (e: any) {
             alert(e?.response?.data?.error || "Impossible d'enregistrer");
         }

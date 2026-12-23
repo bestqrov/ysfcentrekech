@@ -2,7 +2,8 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["omitApi"]
 }
 
 datasource db {
@@ -79,7 +80,8 @@ model Student {
   schoolLevel   String?
   currentSchool String?
   subjects      Json?
-  photo         String? // Base64 encoded image or file path
+  photo         String? // Base64 encoded image — never sent in API responses, see src/utils/photos.ts
+  photoVersion  String? // changes with the photo; part of its URL so browsers can cache it forever
   active        Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

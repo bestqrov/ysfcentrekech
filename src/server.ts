@@ -3,6 +3,7 @@ import app from './app';
 import { env } from './config/env';
 import prisma from './config/database';
 import { ensureDefaultCentre } from './modules/centres/centres.service';
+import { ensurePhotoVersions, ensureIndexes } from './config/maintenance';
 
 const startServer = async () => {
     try {
@@ -11,6 +12,8 @@ const startServer = async () => {
         console.log('✅ Database connected successfully');
         // Multi-centre: attach records created before (or outside) the app to a centre
         await ensureDefaultCentre();
+        await ensurePhotoVersions();
+        ensureIndexes().catch(err => console.error('Index creation failed:', err));
         repairRegistrationMonths().catch(err => console.error('Registration repair failed:', err));
 
         // Start server

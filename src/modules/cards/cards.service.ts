@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { photoLinkOf } from '../../utils/photos';
 import { newCardCode } from '../../utils/token';
 import { labelForSubjectKey } from '../tuitions/tuitions.service';
 
@@ -32,7 +33,7 @@ export const getCards = async (ids?: string[]) => {
             id: s.id,
             name: s.name,
             surname: s.surname === '.' ? '' : s.surname,
-            photo: s.photo,
+            photo: photoLinkOf(s),
             birthDate: s.birthDate,
             schoolLevel: s.schoolLevel,
             currentSchool: s.currentSchool,
