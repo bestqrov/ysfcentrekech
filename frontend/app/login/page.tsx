@@ -6,6 +6,7 @@ import useAuthStore from '../../store/useAuthStore';
 import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { X } from 'lucide-react';
+import { PLATFORM_NAME, copyrightLine } from '@/lib/platform';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -52,6 +53,7 @@ export default function LoginPage() {
                         </div>
                     </div>
                     <div className="h-1.5 w-24 bg-indigo-500 rounded-full mx-auto mb-8 shadow-[0_0_20px_rgba(99,102,241,0.6)]"></div>
+                    <p className="text-3xl font-black tracking-tight text-white mb-3">Arwa<span className="text-indigo-400">Educ</span></p>
                     <p className="text-indigo-100/60 text-xl font-medium leading-relaxed">
                         La plateforme tout-en-un pour piloter votre établissement avec précision et élégance.
                     </p>
@@ -61,7 +63,7 @@ export default function LoginPage() {
                 <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center text-white/20 text-[10px] font-black tracking-[0.4em] uppercase font-mono">
                     <div className="flex items-center gap-4">
                         <div className="w-8 h-[1px] bg-white/20"></div>
-                        <span>Gestion Administrative v2.0</span>
+                        <span>{copyrightLine()}</span>
                         <div className="w-8 h-[1px] bg-white/20"></div>
                     </div>
                 </div>
@@ -147,6 +149,7 @@ export default function LoginPage() {
                                 <a href="https://wa.me/212608183886" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline font-bold">+212 608183886</a>
                             </div>
                         </div>
+                        <p className="text-[11px] text-slate-300">{copyrightLine()} · Propulsé par <b className="text-slate-400">{PLATFORM_NAME}</b></p>
                     </div>
                 </div>
             </div>

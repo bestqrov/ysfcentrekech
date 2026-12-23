@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { PLATFORM_NAME, copyrightLine } from '@/lib/platform';
 
 // ---------- Theme by school level ----------
 export interface ProfileTheme { label: string; from: string; to: string; soft: string; text: string; ring: string }
@@ -144,6 +145,7 @@ export const ProfileShell: React.FC<{ school: any; theme: ProfileTheme; children
             {school?.phone && <span>📞 {school.phone} · </span>}
             {school?.email && <span>✉️ {school.email} · </span>}
             Page personnelle — ne partagez ce lien qu&apos;avec la famille.
+            <p className="mt-2 text-[11px] text-gray-300">{copyrightLine()} · Propulsé par <b className="font-semibold text-gray-400">{PLATFORM_NAME}</b></p>
         </footer>
     </div>
 );

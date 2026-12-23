@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, X } from 'lucide-react';
 import useAuthStore from '../../store/useAuthStore';
+import { copyrightLine } from '@/lib/platform';
 
 // Self sign-up for a new centre: 30-day free trial, the person becomes its admin
 const PERKS = [
@@ -34,6 +35,7 @@ export default function SignupPage() {
     return (
         <div className="min-h-screen flex flex-col lg:flex-row bg-white text-slate-900">
             <div className="lg:w-5/12 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 text-white p-10 lg:p-16 flex flex-col justify-center">
+                <p className="text-2xl font-black tracking-tight mb-6">Arwa<span className="text-indigo-400">Educ</span></p>
                 <h1 className="text-4xl font-black tracking-tight leading-tight">Gérez votre centre <span className="text-indigo-400">en ligne</span></h1>
                 <p className="mt-4 text-indigo-100/70 text-lg">30 jours d&apos;essai gratuit, sans carte bancaire.</p>
                 <ul className="mt-8 space-y-3">
@@ -68,6 +70,7 @@ export default function SignupPage() {
                     <p className="text-center text-sm text-slate-500">
                         Déjà un compte ? <a href="/login" className="font-bold text-indigo-600 hover:underline">Se connecter</a>
                     </p>
+                    <p className="text-center text-[11px] text-slate-400">{copyrightLine()}</p>
                 </form>
             </div>
         </div>
