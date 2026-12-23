@@ -342,7 +342,7 @@ const TEACHER_CSS = `
 .t-role { position: absolute; left: 7mm; bottom: 7.2mm; font-family: Impact, 'Haettenschweiler', 'Arial Narrow Bold', 'Arial Black', sans-serif; font-size: 5.2mm; line-height: 1; letter-spacing: 0.1mm; color: ${T_CHAR}; }
 .t-qr { position: absolute; right: 4.2mm; bottom: 4.2mm; width: 11.5mm; height: 11.5mm; padding: 0.8mm; background: #fff; border-radius: 1mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
 .t-qr svg { width: 100%; height: 100%; display: block; }
-.t-vert { position: absolute; top: 5mm; right: 4.8mm; width: max-content; height: 44mm; display: flex; flex-direction: column; justify-content: flex-start; }
+.t-vert { position: absolute; top: 5mm; right: 4.8mm; width: max-content; display: flex; align-items: center; }
 .t-vert b, .t-vert span { writing-mode: vertical-rl; white-space: nowrap; }
 .t-vert b { text-align: center; line-height: 1.12; }
 .t-vert { flex-direction: row; gap: 0.6mm; }
