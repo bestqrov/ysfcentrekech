@@ -274,6 +274,10 @@ const teacherFront = (t: TeacherCardData, school: TeacherCardSchool, logo: strin
 const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
     const address = [school.address, school.city].filter(Boolean).join(', ');
     const name = school.schoolName || 'YOUMED Académie Privée';
+    // Last word of the school name (e.g. « Privée ») sits lower, centred in the band
+    const words = name.trim().split(/\s+/);
+    const nameLast = words.length > 2 ? words[words.length - 1] : '';
+    const nameTop = nameLast ? words.slice(0, -1).join(' ') : name;
     return `
 <div class="card tcard back">
   <svg class="t-bg" viewBox="0 0 54 86" preserveAspectRatio="none"><defs><clipPath id="tclip"><rect x="1.3" y="1.3" width="51.4" height="83.4" rx="2.4"/></clipPath></defs><g clip-path="url(#tclip)">
@@ -281,7 +285,8 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
     <polygon points="0,40 5.5,53 0,86" fill="${T_CHAR}"/>
   </g></svg>
   ${goldFrame()}
-  <div class="t-vert"><b>${esc(name)}</b><span>Carte professeur · ${esc(t.year)}</span></div>
+  <div class="t-vert"><b>${esc(nameTop)}</b><span>Carte professeur · ${esc(t.year)}</span></div>
+  ${nameLast ? `<div class="t-vert2"><b>${esc(nameLast)}</b></div>` : ''}
   <div class="t-blogo"><img src="${esc(logo)}" alt=""/></div>
   <div class="t-terms">
     <p class="t-h">Conditions d'utilisation</p>
@@ -343,6 +348,8 @@ const TEACHER_CSS = `
 .t-vert { flex-direction: row; gap: 0.6mm; }
 .t-vert b { font-size: 3.6mm; font-weight: 900; color: #fff; letter-spacing: 0.2mm; }
 .t-vert span { font-size: 1.7mm; color: #ecd9a6; letter-spacing: 0.15mm; }
+.t-vert2 { position: absolute; top: 47mm; left: 42.4mm; width: 10mm; height: 18mm; display: flex; align-items: center; justify-content: center; }
+.t-vert2 b { writing-mode: vertical-rl; white-space: nowrap; font-size: 3.6mm; font-weight: 900; color: #fff; letter-spacing: 0.2mm; }
 .t-blogo { position: absolute; top: 4.8mm; left: 13.6mm; width: 9mm; height: 9mm; border-radius: 50%; background: #fff; padding: 0.6mm; box-shadow: 0 0 0 0.35mm #d8b45a; }
 .t-terms { position: absolute; top: 15.6mm; left: 5.6mm; width: 26.5mm; font-size: 1.62mm; color: #1f2937; line-height: 1.33; }
 .t-h { margin: 0 0 0.6mm; font-size: 2.1mm; font-weight: 800; color: ${T_NAVY}; }
