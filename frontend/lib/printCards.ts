@@ -306,7 +306,7 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
     ${school.email ? `<p>${icon('mail')}<span>${esc(school.email)}</span></p>` : ''}
   </div>
   <div class="t-found"><b>Carte trouvée ?</b> Merci de contacter l'administration${school.phone ? ` au ${esc(school.phone)}` : ''} ou de la renvoyer par la poste à l'adresse ci-dessus.</div>
-  <div class="t-powered">Propulsé par <b>Arwa<span>Educ</span></b></div>
+  <div class="t-powered"><i></i><b>Arwa<span>Educ</span></b><i></i></div>
 </div>`;
 };
 
@@ -365,8 +365,10 @@ const TEACHER_CSS = `
 .t-contact svg { width: 2.2mm; height: 2.2mm; flex-shrink: 0; color: #b08a2a; margin-top: 0.2mm; }
 .t-found { position: absolute; top: 72.4mm; left: 6.6mm; width: 33mm; font-size: 1.55mm; line-height: 1.35; color: #475569; }
 .t-found b { color: ${T_NAVY}; }
-.t-powered { position: absolute; left: 6.6mm; bottom: 4.2mm; font-size: 1.5mm; color: #94a3b8; letter-spacing: 0.1mm; }
-.t-powered b { font-weight: 900; color: ${T_NAVY}; }
+.t-powered { position: absolute; left: 6mm; right: 7.5mm; bottom: 4mm; display: flex; align-items: center; gap: 1.4mm; }
+.t-powered i { flex: 1; height: 0.3mm; border-radius: 0.2mm; background: linear-gradient(90deg, transparent, #c49a2c 30%, #f3d77a 60%, #b08a2a); }
+.t-powered i:last-child { background: linear-gradient(90deg, #b08a2a, #f3d77a 40%, #c49a2c 70%, transparent); }
+.t-powered b { font-size: 1.9mm; font-weight: 900; letter-spacing: 0.15mm; color: ${T_NAVY}; white-space: nowrap; }
 .t-powered b span { color: #b08a2a; }
 `;
 
