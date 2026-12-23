@@ -75,6 +75,7 @@ model Student {
   @@map("students")
   profileToken  String?  // secret part of the public profile link (parents)
   cardCode      String?  // secret code printed as QR on the student card (YM-XXXX-XXXX)
+  familyToken   String?  // shared by siblings (same parent phone): family page link
 }
 
 model Group {
@@ -335,4 +336,70 @@ model ScanLog {
   @@index([studentId, scannedAt])
   @@index([scannedAt])
   @@map("scan_logs")
+}
+
+// Course material shared by a teacher with a group: a file (stored base64) or a link
+model CourseMaterial {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  groupId     String   @db.ObjectId
+  teacherId   String?  @db.ObjectId
+  authorName  String?
+  title       String
+  description String?
+  kind        String   // FILE | LINK
+  url         String?
+  fileName    String?
+  mimeType    String?
+  fileSize    Int?
+  fileData    String?  // base64 (max ~5 MB), never returned in lists
+  createdAt   DateTime @default(now())
+
+  @@index([groupId])
+  @@map("course_materials")
+}
+
+// Contrôle (test) of a group with the students' grades
+// grades = { [studentId]: { score: number | null, comment?: string } }
+model Exam {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  groupId    String   @db.ObjectId
+  teacherId  String?  @db.ObjectId
+  title      String
+  date       DateTime
+  maxScore   Float    @default(20)
+  grades     Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([groupId])
+  @@map("exams")
+}
+
+// Teacher remark about a student (visible on the student / parents pages)
+model Remark {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId  String   @db.ObjectId
+  groupId    String?  @db.ObjectId
+  teacherId  String?  @db.ObjectId
+  authorName String?
+  kind       String   @default("NEUTRAL") // POSITIVE | NEUTRAL | WARNING
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([studentId])
+  @@map("remarks")
+}
+
+// Notification from the administration
+model Announcement {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  title      String
+  message    String
+  audience   String   @default("ALL") // ALL | TEACHERS | PARENTS
+  groupId    String?  @db.ObjectId    // optional: only this group (its teacher and families)
+  authorName String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("announcements")
 }

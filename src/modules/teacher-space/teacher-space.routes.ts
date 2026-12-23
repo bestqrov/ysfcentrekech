@@ -5,6 +5,10 @@ import { roleMiddleware } from '../../middlewares/role.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 import { hashPassword } from '../../utils/bcrypt';
 import { scanCard, findCurrentSession, markPresent } from '../cards/scan.service';
+import {
+    listMaterials, createMaterial, getMaterialFile, listExams, createExam, saveGrades,
+    listRemarks, createRemark, listAnnouncements, teacherSalary, examAverage,
+} from '../learning/learning.service';
 
 // ===================== Teacher space (role TEACHER) =====================
 export const teacherSpaceRouter = Router();
@@ -99,6 +103,128 @@ teacherSpaceRouter.post('/mark', async (req: AuthRequest, res: Response) => {
         await markPresent(group.id, String(studentId), current.session, new Date(), !!present);
         sendSuccess(res, { present: !!present });
     } catch (e: any) { fail(res, e, 'Failed to mark presence'); }
+});
+
+// Groups of the teacher (id -> student ids), used for ownership checks
+const myGroups = async (teacherId: string) =>
+    prisma.group.findMany({ where: { teacherId }, select: { id: true, name: true, subject: true, studentIds: true } });
+const ownGroup = async (teacherId: string, groupId: string) => {
+    const g = await prisma.group.findFirst({ where: { id: String(groupId), teacherId } });
+    if (!g) throw Object.assign(new Error('Groupe invalide'), { status: 403 });
+    return g;
+};
+
+// GET /teacher-space/dashboard -> salary, notifications, counters
+teacherSpaceRouter.get('/dashboard', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const groups = await myGroups(teacher.id);
+        const ids = groups.map(g => g.id);
+        const [salary, announcements, materials, exams] = await Promise.all([
+            teacherSalary(teacher.id),
+            listAnnouncements('TEACHERS', ids),
+            prisma.courseMaterial.count({ where: { groupId: { in: ids } } }),
+            prisma.exam.count({ where: { groupId: { in: ids } } }),
+        ]);
+        sendSuccess(res, {
+            salary,
+            announcements,
+            counts: { groups: groups.length, students: new Set(groups.flatMap(g => g.studentIds)).size, materials, exams },
+        });
+    } catch (e: any) { fail(res, e, 'Failed to load dashboard'); }
+});
+
+// ----- Course materials -----
+teacherSpaceRouter.get('/materials', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const ids = (await myGroups(teacher.id)).map(g => g.id);
+        sendSuccess(res, await listMaterials(ids));
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+teacherSpaceRouter.post('/materials', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        await ownGroup(teacher.id, req.body?.groupId);
+        sendSuccess(res, await createMaterial({ ...req.body, teacherId: teacher.id, authorName: teacher.name }), 'Cours ajouté', 201);
+    } catch (e: any) { fail(res, { ...e, status: e.status || 400, message: e.message }, 'Failed to add material'); }
+});
+teacherSpaceRouter.delete('/materials/:id', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const ids = (await myGroups(teacher.id)).map(g => g.id);
+        await prisma.courseMaterial.deleteMany({ where: { id: req.params.id, groupId: { in: ids } } });
+        sendSuccess(res, null, 'Supprimé');
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+teacherSpaceRouter.get('/materials/:id/file', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const f = await getMaterialFile(req.params.id);
+        const ids = (await myGroups(teacher.id)).map(g => g.id);
+        if (!f || !ids.includes(f.groupId)) { sendError(res, 'Fichier introuvable', 'Not found', 404); return; }
+        res.setHeader('Content-Type', f.mimeType);
+        res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(f.fileName)}"`);
+        res.send(f.buffer);
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+
+// ----- Contrôles -----
+teacherSpaceRouter.get('/exams', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const ids = (await myGroups(teacher.id)).map(g => g.id);
+        sendSuccess(res, (await listExams(ids)).map(e => ({ ...e, average: examAverage(e) })));
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+teacherSpaceRouter.post('/exams', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        await ownGroup(teacher.id, req.body?.groupId);
+        sendSuccess(res, await createExam({ ...req.body, teacherId: teacher.id }), 'Contrôle créé', 201);
+    } catch (e: any) { fail(res, { ...e, status: e.status || 400, message: e.message }, 'Failed to create exam'); }
+});
+teacherSpaceRouter.put('/exams/:id/grades', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const exam = await prisma.exam.findUnique({ where: { id: req.params.id } });
+        if (!exam) { sendError(res, 'Contrôle introuvable', 'Not found', 404); return; }
+        const g = await ownGroup(teacher.id, exam.groupId);
+        const saved = await saveGrades(exam.id, g.studentIds, req.body?.grades);
+        sendSuccess(res, { ...saved, average: examAverage(saved) }, 'Notes enregistrées');
+    } catch (e: any) { fail(res, { ...e, status: e.status || 400, message: e.message }, 'Failed to save grades'); }
+});
+teacherSpaceRouter.delete('/exams/:id', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const ids = (await myGroups(teacher.id)).map(g => g.id);
+        await prisma.exam.deleteMany({ where: { id: req.params.id, groupId: { in: ids } } });
+        sendSuccess(res, null, 'Supprimé');
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+
+// ----- Remarks -----
+teacherSpaceRouter.get('/remarks', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const ids = (await myGroups(teacher.id)).map(g => g.id);
+        sendSuccess(res, await listRemarks({ groupIds: ids }));
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+teacherSpaceRouter.post('/remarks', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const g = await ownGroup(teacher.id, req.body?.groupId);
+        if (!g.studentIds.includes(String(req.body?.studentId))) { sendError(res, 'Élève hors du groupe', 'Forbidden', 403); return; }
+        sendSuccess(res, await createRemark({ ...req.body, teacherId: teacher.id, authorName: teacher.name }), 'Remarque ajoutée', 201);
+    } catch (e: any) { fail(res, { ...e, status: e.status || 400, message: e.message }, 'Failed to add remark'); }
+});
+teacherSpaceRouter.delete('/remarks/:id', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        await prisma.remark.deleteMany({ where: { id: req.params.id, teacherId: teacher.id } });
+        sendSuccess(res, null, 'Supprimé');
+    } catch (e: any) { fail(res, e, 'Failed'); }
 });
 
 // ===================== Admin: teacher logins =====================

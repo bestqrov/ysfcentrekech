@@ -3,6 +3,7 @@ import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
 import { getStudentTuitionGrid } from '../tuitions/tuitions.service';
 import { studentSessionCounts } from '../attendance/held-sessions';
+import { studentLearning, getMaterialFile } from '../learning/learning.service';
 
 type WeekKey = 'week1' | 'week2' | 'week3' | 'week4' | 'week5';
 const WEEKS: WeekKey[] = ['week1', 'week2', 'week3', 'week4', 'week5'];
@@ -131,8 +132,11 @@ export const getStudentProfile = async (token: string) => {
         holidays: upcomingHolidays((school as any).holidays || []),
     };
 
+    const learning = await studentLearning(student.id, groups.map(g => g.id));
+
     return {
         school,
+        learning,
         student: {
             name: student.name,
             surname: student.surname === '.' ? '' : student.surname,
@@ -197,4 +201,60 @@ export const getTeacherProfile = async (token: string) => {
         },
         holidays: upcomingHolidays((school as any).holidays || []),
     };
+};
+
+
+// ---------- family (parents) ----------
+const phoneKey = (p?: string | null) => {
+    const d = String(p || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.startsWith('212') ? '0' + d.slice(3) : d; // 2126… and 06… are the same number
+};
+
+// One link per family: all students with the same parent phone share a token
+export const ensureFamilyToken = async (studentId: string, regenerate = false) => {
+    const st = await prisma.student.findUnique({ where: { id: studentId }, select: { id: true, parentPhone: true, phone: true, familyToken: true } });
+    if (!st) throw new Error('Student not found');
+    const key = phoneKey(st.parentPhone || st.phone);
+    const siblings = key
+        ? (await prisma.student.findMany({ where: { OR: [{ parentPhone: { not: null } }, { phone: { not: null } }] }, select: { id: true, parentPhone: true, phone: true, familyToken: true } }))
+            .filter(s => phoneKey(s.parentPhone || s.phone) === key)
+        : [st];
+    const token = (!regenerate && siblings.find(s => s.familyToken)?.familyToken) || newProfileToken();
+    await prisma.student.updateMany({ where: { id: { in: siblings.map(s => s.id) } }, data: { familyToken: token } });
+    return { token, children: siblings.length };
+};
+
+export const getFamilyProfile = async (token: string) => {
+    if (!token || token.length < 16) return null;
+    const kids = await prisma.student.findMany({ where: { familyToken: token }, orderBy: { createdAt: 'asc' } });
+    if (!kids.length) return null;
+    const children = [];
+    for (const k of kids) {
+        const childToken = await ensureStudentToken(k.id);
+        const p = await getStudentProfile(childToken);
+        if (p) children.push({ token: childToken, ...p });
+    }
+    const school = children[0]?.school || (await getPublicProfile());
+    // Notifications of all children, without duplicates
+    const seen = new Set<string>();
+    const announcements = children.flatMap(c => c.learning.announcements).filter(a => (seen.has(a.id) ? false : (seen.add(a.id), true)));
+    return {
+        school,
+        parentName: kids.find(k => k.parentName)?.parentName || null,
+        children,
+        totalDue: children.reduce((s, c) => s + (c.reminders?.totalDue || 0), 0),
+        announcements,
+        holidays: children[0]?.reminders?.holidays || [],
+    };
+};
+
+// Material file opened from a student / family link: only for the student's groups
+export const getStudentMaterialFile = async (token: string, materialId: string) => {
+    const st = await prisma.student.findFirst({ where: { profileToken: token }, select: { id: true } });
+    if (!st) return null;
+    const f = await getMaterialFile(materialId);
+    if (!f) return null;
+    const inGroup = await prisma.group.count({ where: { id: f.groupId, studentIds: { has: st.id } } });
+    return inGroup ? f : null;
 };
