@@ -84,7 +84,7 @@ export default function StudentGroupModal({ isOpen, onClose, student, formation,
 
                     {nothing ? (
                         <p className="rounded-xl bg-amber-50 text-amber-800 text-sm p-3">
-                            {formation ? 'Aucun groupe de formation pour le moment. Créez-le dans Organisation › Groupes (type Formation).' : 'Aucun groupe pour le moment. Créez-en un dans Organisation › Groupes.'}
+                            {formation ? 'Aucun groupe de formation pour le moment. Créez-le dans Formation Pro › Groupes de formation.' : 'Aucun groupe pour le moment. Créez-en un dans Organisation › Groupes.'}
                         </p>
                     ) : (
                         <select value={selectedGroupId} onChange={e => setSelectedGroupId(e.target.value)}
