@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarHeart, FileText, Plus, Save, Trash2, Upload, Wand2 } from 'lucide-react';
 import api from '@/lib/api';
 import { fetchSchoolProfile } from '@/hooks/useSchoolProfile';
-import { Holiday, HolidayType, HOLIDAY_TYPES, typeOf, nationalHolidays, schoolYearStart, fmtRange } from '@/lib/holidays';
+import { Holiday, HolidayType, HOLIDAY_TYPES, typeOf, nationalHolidays, schoolYearStart, fmtRange, hasMoroccoCalendar, moroccoCalendar } from '@/lib/holidays';
 
 type Calendar = { fileName: string; mimeType: string; size: number; uploadedAt: string; url: string } | null;
 
@@ -40,6 +40,17 @@ export default function HolidaysPage() {
         if (!fresh.length) return setMsg({ ok: true, text: 'Les fêtes nationales de cette année sont déjà ajoutées' });
         change([...holidays, ...fresh]);
         setMsg({ ok: true, text: `${fresh.length} fêtes nationales ${year}-${year + 1} ajoutées — pensez à enregistrer` });
+    };
+
+    // Whole calendar of the school year (national + school + religious), skipping
+    // dates already in the list
+    const addFullCalendar = () => {
+        const year = schoolYearStart();
+        const same = (a: Holiday, b: Holiday) => a.start === b.start && typeOf(a) === typeOf(b);
+        const fresh = moroccoCalendar(year).filter(n => !holidays.some(h => same(h, n)));
+        if (!fresh.length) return setMsg({ ok: true, text: `Le calendrier ${year}-${year + 1} est déjà complet` });
+        change([...holidays, ...fresh]);
+        setMsg({ ok: true, text: `${fresh.length} dates ${year}-${year + 1} ajoutées (vacances, fêtes nationales et religieuses) — vérifiez puis enregistrez` });
     };
 
     const save = async () => {
@@ -105,9 +116,16 @@ export default function HolidaysPage() {
             <section className="rounded-2xl bg-white dark:bg-gray-800 border p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="font-bold text-gray-900 dark:text-white">Ajouter une date</h2>
-                    <button onClick={addNational} className="flex items-center gap-2 text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-                        <Wand2 size={16} /> Ajouter les fêtes nationales {schoolYearStart()}-{schoolYearStart() + 1}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                        {hasMoroccoCalendar() && (
+                            <button onClick={addFullCalendar} className="flex items-center gap-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl px-3 py-2">
+                                <Wand2 size={16} /> Remplir le calendrier Maroc {schoolYearStart()}-{schoolYearStart() + 1}
+                            </button>
+                        )}
+                        <button onClick={addNational} className="flex items-center gap-2 text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                            <Wand2 size={16} /> Fêtes nationales seulement
+                        </button>
+                    </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {(Object.keys(HOLIDAY_TYPES) as HolidayType[]).map(t => (
@@ -124,7 +142,7 @@ export default function HolidaysPage() {
                     <input type="date" className={input} value={form.end} onChange={e => setForm(f => ({ ...f, end: e.target.value }))} title="Laisser vide pour un seul jour" />
                     <button onClick={add} className="flex items-center gap-1.5 rounded-xl bg-gray-900 text-white px-4 py-2 font-semibold"><Plus size={16} /> Ajouter</button>
                 </div>
-                <p className="text-xs text-gray-500">🕌 Les fêtes religieuses suivent le calendrier lunaire : ajoutez-les quand leur date est annoncée. Date de fin vide = un seul jour.</p>
+                <p className="text-xs text-gray-500">🕌 Les fêtes religieuses suivent le calendrier lunaire : le calendrier Maroc met leurs dates prévues, à corriger si l&apos;annonce officielle décale d&apos;un jour. Vacances scolaires : décision du Ministère de l&apos;Éducation nationale (n° 047.26). Date de fin vide = un seul jour.</p>
             </section>
 
             {/* List by type */}
