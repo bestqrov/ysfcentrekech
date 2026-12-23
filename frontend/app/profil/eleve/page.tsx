@@ -7,6 +7,7 @@ import {
     Badge, Card, ProfileShell, ProfileState, Stat, Timetable, TimetableEntry,
     dateLabel, monthLabel, nextSession, roomLabel, themeForLevel,
 } from '@/components/profile/ProfileUI';
+import LearningCards from '@/components/profile/LearningCards';
 
 const STATUS: Record<string, { label: string; color: 'green' | 'amber' | 'red' }> = {
     PAID: { label: 'Payé', color: 'green' },
@@ -124,6 +125,8 @@ function StudentProfile() {
                         )}
                     </Card>
 
+                    {data.learning && <LearningCards learning={data.learning} token={token} theme={theme} />}
+
                     <Card title="✅ Présence">
                         {data.attendance.length === 0 ? <p className="text-sm text-gray-500">La présence n&apos;a pas encore été saisie.</p> : (
                             <div className="space-y-3">
@@ -161,6 +164,13 @@ function StudentProfile() {
                 <div className="space-y-5 order-first lg:order-none">
                     <Card title="🔔 Rappels">
                         <div className="space-y-3">
+                            {(data.learning?.announcements || []).map((a: any) => (
+                                <div key={a.id} className="rounded-2xl bg-blue-50 border border-blue-100 p-3">
+                                    <p className="text-sm font-bold text-blue-800">📢 {a.title}</p>
+                                    <p className="text-xs text-gray-700 whitespace-pre-line">{a.message}</p>
+                                    <p className="text-[10px] text-gray-400 mt-1">{dateLabel(a.createdAt)}</p>
+                                </div>
+                            ))}
                             {data.reminders.unpaid.length > 0 ? (
                                 <div className="rounded-2xl bg-red-50 border border-red-100 p-3">
                                     <p className="text-sm font-bold text-red-700 mb-1">Paiement en attente : {data.reminders.totalDue} DH</p>

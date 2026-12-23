@@ -4,6 +4,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, XCircle, Users, Clock, ScanLine, ExternalLink } from 'lucide-react';
 import api from '@/lib/api';
 import { startQrScanner } from '@/lib/qrScanner';
+import TeacherHome from '@/components/teacher/TeacherHome';
+import TeacherCourses from '@/components/teacher/TeacherCourses';
+import TeacherExams from '@/components/teacher/TeacherExams';
+import TeacherRemarks from '@/components/teacher/TeacherRemarks';
+
+const TABS = [
+    { id: 'home', label: '🏠 Accueil' },
+    { id: 'presence', label: '✅ Présence' },
+    { id: 'cours', label: '📚 Cours' },
+    { id: 'controles', label: '📝 Contrôles' },
+    { id: 'remarques', label: '💬 Remarques' },
+];
 
 interface Student { id: string; name: string; surname: string; photo?: string | null; present: boolean | null }
 interface Group { id: string; name: string; subject: string; room?: string | null; timeSlots: any[]; students: Student[] }
@@ -23,13 +35,14 @@ const beep = (ok: boolean) => {
     } catch { /* ignore */ }
 };
 
-export default function TeacherHome() {
+export default function TeacherSpacePage() {
     const [space, setSpace] = useState<Space | null>(null);
     const [error, setError] = useState('');
     const [camera, setCamera] = useState(false);
     const [code, setCode] = useState('');
     const [flash, setFlash] = useState<null | { ok: boolean; text: string; photo?: string | null }>(null);
     const [openGroup, setOpenGroup] = useState<string | null>(null);
+    const [tab, setTab] = useState('home');
     const videoRef = useRef<HTMLVideoElement>(null);
 
     const load = useCallback(async () => {
@@ -93,6 +106,18 @@ export default function TeacherHome() {
 
     return (
         <div className="space-y-5">
+            <nav className="sticky top-14 z-10 -mx-4 px-4 py-2 bg-slate-50/95 backdrop-blur flex gap-2 overflow-x-auto">
+                {TABS.map(t => (
+                    <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-semibold ${tab === t.id ? 'bg-sky-600 text-white shadow' : 'bg-white border text-gray-600'}`}>{t.label}</button>
+                ))}
+            </nav>
+
+            {tab === 'home' && <TeacherHome space={space} onGo={setTab} />}
+            {tab === 'cours' && <TeacherCourses groups={space.groups} />}
+            {tab === 'controles' && <TeacherExams groups={space.groups} />}
+            {tab === 'remarques' && <TeacherRemarks groups={space.groups} />}
+
+            {tab === 'presence' && <>
             {/* Current session */}
             <section className="rounded-3xl text-white p-5 shadow-lg" style={{ background: 'linear-gradient(120deg,#0ea5e9,#1e3a8a)' }}>
                 <p className="text-sm opacity-90">Bonjour {space.teacher.name} 👋</p>
@@ -169,6 +194,8 @@ export default function TeacherHome() {
                     );
                 })}
             </section>
+
+            </>}
 
             {space.teacher.profileToken && (
                 <a href={`/profil/prof?t=${encodeURIComponent(space.teacher.profileToken)}`} className="flex items-center justify-center gap-2 text-sm font-semibold text-sky-700 py-2">

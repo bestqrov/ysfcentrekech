@@ -31,6 +31,15 @@ export default function ShareProfileButton({ kind, id, name, phone, compact }: P
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
     const [error, setError] = useState('');
+    const [family, setFamily] = useState<{ url: string; children: number } | null>(null);
+
+    // One link for the whole family (siblings with the same parent phone)
+    const loadFamily = async () => {
+        try {
+            const res = await api.post(`/profile-links/family/${id}`, {});
+            setFamily({ url: `${window.location.origin}/profil/famille?t=${encodeURIComponent(res.data.data.token)}`, children: res.data.data.children });
+        } catch (e: any) { setError(e?.response?.data?.message || 'Impossible de générer le lien famille'); }
+    };
 
     const load = async (regenerate = false) => {
         setLoading(true);
@@ -45,7 +54,7 @@ export default function ShareProfileButton({ kind, id, name, phone, compact }: P
         }
     };
 
-    const openModal = () => { setOpen(true); setCopied(false); load(false); };
+    const openModal = () => { setOpen(true); setCopied(false); setFamily(null); load(false); };
 
     const copy = async () => {
         try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
@@ -103,6 +112,23 @@ export default function ShareProfileButton({ kind, id, name, phone, compact }: P
                                 💬 WhatsApp{wa ? '' : ' (choisir)'}
                             </a>
                         </div>
+                        {kind === 'student' && (
+                            <div className="mt-4 rounded-xl border border-teal-100 bg-teal-50 p-3">
+                                <p className="text-sm font-bold text-teal-800">👨‍👩‍👧 Lien famille</p>
+                                <p className="text-xs text-teal-700 mb-2">Une seule page pour tous les enfants du même parent (même téléphone).</p>
+                                {!family ? (
+                                    <button onClick={loadFamily} className="w-full py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold">Générer le lien famille</button>
+                                ) : (
+                                    <>
+                                        <input readOnly value={family.url} onFocus={e => e.target.select()} className="w-full p-2 text-xs bg-white border rounded-lg mb-2" />
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <button onClick={() => navigator.clipboard.writeText(family.url).catch(() => window.prompt('Copiez le lien :', family.url))} className="py-2 rounded-lg border bg-white text-sm font-semibold">Copier ({family.children} enfant{family.children > 1 ? 's' : ''})</button>
+                                            <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour, voici l'espace famille (enfants, présence, notes, paiements) : ${family.url}`)}`} target="_blank" rel="noopener noreferrer" className="py-2 rounded-lg bg-green-600 text-white text-sm font-semibold text-center">💬 WhatsApp</a>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
                         <button onClick={regenerate} disabled={loading} className="mt-3 w-full flex items-center justify-center gap-2 text-xs text-gray-500 hover:text-gray-700">
                             <RefreshCw size={12} /> Générer un nouveau lien (désactive l’ancien)
                         </button>
