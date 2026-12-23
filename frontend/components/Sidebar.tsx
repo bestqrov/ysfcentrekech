@@ -53,9 +53,9 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
   // first, then organisation, then the pages opened now and then.
   // `section` starts a heading in the menu.
   const adminMenuItems = [
-    // ---- Every day ----
-    { section: 'Au quotidien', id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
-    { id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/admin/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
+    // Dashboard on its own at the top (always visible, opened after login)
+    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
+    { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/admin/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
     { id: 'mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
     { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
     { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },
@@ -97,8 +97,8 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
 
   /* Secretary Menu Items (same order; filtered by her permissions below) */
   const secretaryMenuItems = [
-    { section: 'Au quotidien', id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/secretary', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
-    { id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/secretary/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
+    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/secretary', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
+    { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/secretary/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
     { id: 'mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
     { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
     { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },

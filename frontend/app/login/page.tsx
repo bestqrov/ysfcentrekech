@@ -5,6 +5,7 @@ import Button from '../../components/Button';
 import useAuthStore from '../../store/useAuthStore';
 import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
+import { homeFor } from '@/lib/homeFor';
 import { X } from 'lucide-react';
 import { PLATFORM_NAME, copyrightLine } from '@/lib/platform';
 
@@ -16,12 +17,12 @@ export default function LoginPage() {
     const login = useAuthStore(state => state.login);
     const { profile, loading } = useSchoolProfile();
 
+    // Already logged in: straight to the dashboard
+    const currentUser = useAuthStore(state => state.user);
+    const authLoading = useAuthStore(state => state.loading);
     useEffect(() => {
-        const token = (typeof window !== 'undefined') ? localStorage.getItem('accessToken') : null;
-        if (token) {
-            // Already logged in logic
-        }
-    }, [router]);
+        if (!authLoading && currentUser) router.replace(homeFor(currentUser.role));
+    }, [authLoading, currentUser, router]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -29,11 +30,7 @@ export default function LoginPage() {
         const res = await login(email.trim(), password);
         if (!res.success) return setError(res.message || 'Login failed');
 
-        const user = useAuthStore.getState().user;
-        if (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') router.push('/admin');
-        else if (user?.role === 'SECRETARY') router.push('/secretary');
-        else if (user?.role === 'TEACHER') router.push('/teacher');
-        else router.push('/');
+        router.push(homeFor(useAuthStore.getState().user?.role));
     };
 
     return (
