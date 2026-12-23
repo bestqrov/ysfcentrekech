@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { loginUser } from './auth.service';
 import { sendSuccess, sendError } from '../utils/response';
 import { createUser } from '../modules/users/users.service';
+import { effectivePermissions } from '../utils/secretaryPermissions';
 
 export const login = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -81,6 +82,7 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
                 address: true,
                 schoolLevel: true,
                 certification: true,
+                permissions: true,
                 createdAt: true,
             },
         });
@@ -90,7 +92,13 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        sendSuccess(res, user, 'User profile retrieved', 200);
+        const { permissions, ...profile } = user;
+        sendSuccess(
+            res,
+            user.role === 'SECRETARY' ? { ...profile, permissions: effectivePermissions(permissions) } : profile,
+            'User profile retrieved',
+            200
+        );
     } catch (error: any) {
         sendError(res, error.message, 'Failed to fetch user profile', 500);
     }

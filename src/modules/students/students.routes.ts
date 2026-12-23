@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { create, getAll, getById, update, remove, getAnalytics } from './students.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
+import { secretaryPermission } from '../../middlewares/permission.middleware';
 
 const router = Router();
 
@@ -12,7 +13,8 @@ router.use(authMiddleware);
 router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 
 router.get('/analytics', getAnalytics);
-router.post('/', create);
+// Students are created by the soutien / formation inscription forms and the students page
+router.post('/', secretaryPermission('soutien-inscriptions', 'formation-inscription', 'eleves'), create);
 router.get('/', getAll);
 router.get('/:id', getById);
 router.put('/:id', update);

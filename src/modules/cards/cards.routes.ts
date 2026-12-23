@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
+import { secretaryPermission } from '../../middlewares/permission.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 import { getCards } from './cards.service';
 import { scanCard, todayScans } from './scan.service';
@@ -19,7 +20,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // POST /cards/scan { code } -> payment status, current session (presence marked), alerts
-router.post('/scan', async (req: AuthRequest, res: Response) => {
+router.post('/scan', secretaryPermission('pointage'), async (req: AuthRequest, res: Response) => {
     try {
         const code = String(req.body?.code || '').trim();
         if (!code) { sendError(res, 'code is required', 'Validation error', 400); return; }
@@ -30,7 +31,7 @@ router.post('/scan', async (req: AuthRequest, res: Response) => {
 });
 
 // GET /cards/scans/today -> today's scan log
-router.get('/scans/today', async (_req: Request, res: Response) => {
+router.get('/scans/today', secretaryPermission('pointage'), async (_req: Request, res: Response) => {
     try { sendSuccess(res, await todayScans()); } catch (e: any) { sendError(res, e.message, 'Failed', 500); }
 });
 

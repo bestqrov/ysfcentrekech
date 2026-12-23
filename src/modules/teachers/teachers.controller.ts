@@ -1,13 +1,14 @@
 import { Request, Response } from 'express';
 import * as teachersService from './teachers.service';
 import { sendSuccess, sendError } from '../../utils/response';
+import { errorMessage } from '../../utils/limits';
 
 export const createTeacher = async (req: Request, res: Response) => {
     try {
         const teacher = await teachersService.createTeacher(req.body);
         sendSuccess(res, teacher, 'Teacher created successfully', 201);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to create teacher', 400);
+        sendError(res, error.message, errorMessage(error, 'Failed to create teacher'), 400);
     }
 };
 

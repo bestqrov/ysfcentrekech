@@ -1,5 +1,6 @@
 import { newProfileToken } from '../../utils/token';
 import prisma from '../../config/database';
+import { assertTeacherLimit } from '../../utils/limits';
 
 export interface CreateTeacherData {
     name: string;
@@ -19,6 +20,7 @@ export interface CreateTeacherData {
 }
 
 export const createTeacher = async (data: CreateTeacherData) => {
+    await assertTeacherLimit();
     return await prisma.teacher.create({
         data: { ...data, profileToken: newProfileToken() }
     });

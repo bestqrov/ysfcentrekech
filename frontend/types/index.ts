@@ -7,6 +7,8 @@ export interface User {
     name: string;
     surname?: string;
     role: UserRole;
+    // SECRETARY: dashboard sections opened by the admin
+    permissions?: string[];
     createdAt: string;
 }
 

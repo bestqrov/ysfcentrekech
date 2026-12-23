@@ -3,13 +3,18 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { secretaryService, Secretary } from '@/lib/services/secretary';
+import { SECRETARY_SECTIONS } from '@/lib/secretaryPermissions';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
-import { UserCog, Save, AlertCircle, CheckCircle, Lock, Mail, User as UserIcon } from 'lucide-react';
+import { UserCog, Save, AlertCircle, CheckCircle, Lock, Mail, User as UserIcon, ShieldCheck } from 'lucide-react';
+
+const MAX_SECRETARIES = 3;
 
 export default function SecretairePage() {
     const router = useRouter();
+    const [secretaries, setSecretaries] = useState<Secretary[]>([]);
     const [secretary, setSecretary] = useState<Secretary | null>(null);
+    const [permissions, setPermissions] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -31,14 +36,12 @@ export default function SecretairePage() {
         fetchSecretary();
     }, []);
 
-    const fetchSecretary = async () => {
-        try {
-            setLoading(true);
-            const secretaries = await secretaryService.getSecretaries();
-            if (secretaries.length > 0) {
-                const sec = secretaries[0];
-                setSecretary(sec);
-                setFormData({
+    const selectSecretary = (sec: Secretary) => {
+        setSecretary(sec);
+        setPermissions(sec.permissions || []);
+        setError('');
+        setSuccess('');
+        setFormData({
                     name: sec.name,
                     email: sec.email,
                     password: '',
@@ -48,8 +51,21 @@ export default function SecretairePage() {
                     address: sec.address || '',
                     schoolLevel: sec.schoolLevel || '',
                     certification: sec.certification || '',
-                });
-            }
+        });
+    };
+
+    const togglePermission = (key: string) => {
+        setPermissions(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+        setSuccess('');
+    };
+
+    const fetchSecretary = async (keepId?: string) => {
+        try {
+            setLoading(true);
+            const list = await secretaryService.getSecretaries();
+            setSecretaries(list);
+            const sec = list.find(s => s.id === keepId) || list[0];
+            if (sec) selectSecretary(sec);
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to fetch secretary');
         } finally {
@@ -96,6 +112,7 @@ export default function SecretairePage() {
                 address: formData.address,
                 schoolLevel: formData.schoolLevel,
                 certification: formData.certification,
+                permissions,
             };
 
             // Only include password if it's being changed
@@ -104,7 +121,7 @@ export default function SecretairePage() {
             }
 
             await secretaryService.updateSecretary(secretary.id, updateData);
-            setSuccess('Secretary account updated successfully');
+            setSuccess('Compte secrétaire et permissions enregistrés');
 
             // Clear password fields
             setFormData((prev) => ({
@@ -114,9 +131,9 @@ export default function SecretairePage() {
             }));
 
             // Refresh secretary data
-            await fetchSecretary();
+            await fetchSecretary(secretary.id);
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to update secretary');
+            setError(err.response?.data?.error || err.response?.data?.message || 'Failed to update secretary');
         } finally {
             setSaving(false);
         }
@@ -170,10 +187,25 @@ export default function SecretairePage() {
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
                 <AlertCircle className="text-blue-600 flex-shrink-0 mt-0.5" size={20} />
                 <div className="text-sm text-blue-800">
-                    <p className="font-semibold mb-1">Limite de compte</p>
-                    <p>Le système autorise un seul compte secrétaire. Vous pouvez modifier les informations de connexion ci-dessous.</p>
+                    <p className="font-semibold mb-1">Limite de comptes : {secretaries.length}/{MAX_SECRETARIES} secrétaires</p>
+                    <p>Pour ajouter un compte secrétaire, passez par Personnel → Utilisateurs. Choisissez ci-dessous ce que chaque secrétaire peut faire.</p>
                 </div>
             </div>
+
+            {secretaries.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                    {secretaries.map(sec => (
+                        <button
+                            key={sec.id}
+                            type="button"
+                            onClick={() => selectSecretary(sec)}
+                            className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${sec.id === secretary.id ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+                        >
+                            {sec.name}
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {error && (
                 <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 flex items-center gap-3">
@@ -274,6 +306,44 @@ export default function SecretairePage() {
                                 onChange={handleChange}
                                 placeholder="Ex: Diplôme de Secrétariat"
                             />
+                        </div>
+                    </div>
+
+                    <div className="border-t border-gray-200 pt-6">
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className="flex items-center gap-2 text-lg font-bold text-gray-800">
+                                <ShieldCheck size={20} />
+                                Permissions
+                            </h3>
+                            <div className="flex gap-3 text-sm">
+                                <button type="button" onClick={() => setPermissions(SECRETARY_SECTIONS.map(s => s.key))} className="text-purple-600 hover:underline">Tout cocher</button>
+                                <button type="button" onClick={() => setPermissions([])} className="text-gray-500 hover:underline">Tout décocher</button>
+                            </div>
+                        </div>
+                        <p className="text-sm text-gray-500 mb-4">
+                            Les sections cochées apparaissent dans le tableau de bord de la secrétaire. Le tableau de bord reste toujours visible.
+                        </p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {SECRETARY_SECTIONS.map(section => {
+                                const checked = permissions.includes(section.key);
+                                return (
+                                    <label
+                                        key={section.key}
+                                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${checked ? 'border-purple-300 bg-purple-50' : 'border-gray-200 hover:bg-gray-50'}`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() => togglePermission(section.key)}
+                                            className="mt-1 h-4 w-4 accent-purple-600"
+                                        />
+                                        <span>
+                                            <span className="block text-sm font-semibold text-gray-800">{section.label}</span>
+                                            <span className="block text-xs text-gray-500">{section.description}</span>
+                                        </span>
+                                    </label>
+                                );
+                            })}
                         </div>
                     </div>
 

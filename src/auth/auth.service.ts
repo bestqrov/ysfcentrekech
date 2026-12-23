@@ -1,6 +1,7 @@
 import prisma from '../config/database';
 import { comparePassword } from '../utils/bcrypt';
 import { generateToken } from '../utils/jwt';
+import { effectivePermissions } from '../utils/secretaryPermissions';
 
 interface LoginData {
     email: string;
@@ -41,6 +42,7 @@ export const loginUser = async (data: LoginData) => {
             email: user.email,
             name: user.name,
             role: user.role,
+            ...(user.role === 'SECRETARY' ? { permissions: effectivePermissions(user.permissions) } : {}),
         },
     };
 };

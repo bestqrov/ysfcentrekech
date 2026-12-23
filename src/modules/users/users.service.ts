@@ -1,6 +1,8 @@
 import prisma from '../../config/database';
 import { hashPassword } from '../../utils/bcrypt';
 import { UserRole } from '@prisma/client';
+import { assertUserRoleLimit } from '../../utils/limits';
+import { effectivePermissions, sanitizePermissions } from '../../utils/secretaryPermissions';
 
 interface CreateUserData {
     email: string;
@@ -38,6 +40,8 @@ export const createUser = async (data: CreateUserData) => {
     if (existingUser) {
         throw new Error('Email already exists');
     }
+
+    await assertUserRoleLimit(role);
 
     // Hash password
     const hashedPassword = await hashPassword(password);
@@ -125,6 +129,10 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
         throw new Error('Invalid role');
     }
 
+    if (data.role && data.role !== existingUser.role) {
+        await assertUserRoleLimit(data.role);
+    }
+
     // If email is being updated, check for duplicates
     if (data.email) {
         data.email = data.email.toLowerCase();
@@ -199,6 +207,7 @@ export const getSecretaries = async () => {
             address: true,
             schoolLevel: true,
             certification: true,
+            permissions: true,
             createdAt: true,
         },
         orderBy: {
@@ -206,7 +215,7 @@ export const getSecretaries = async () => {
         },
     });
 
-    return secretaries;
+    return secretaries.map((sec) => ({ ...sec, permissions: effectivePermissions(sec.permissions) }));
 };
 
 export const updateSecretary = async (id: string, data: {
@@ -219,6 +228,7 @@ export const updateSecretary = async (id: string, data: {
     address?: string;
     schoolLevel?: string;
     certification?: string;
+    permissions?: unknown;
 }) => {
     // Check if user exists and is a secretary
     const existingUser = await prisma.user.findUnique({
@@ -250,6 +260,11 @@ export const updateSecretary = async (id: string, data: {
 
     // Hash password if it's being updated
     const updateData: any = { ...data };
+    if (data.permissions !== undefined) {
+        updateData.permissions = sanitizePermissions(data.permissions);
+    } else {
+        delete updateData.permissions;
+    }
     if (data.password) {
         updateData.password = await hashPassword(data.password);
     }
@@ -268,10 +283,11 @@ export const updateSecretary = async (id: string, data: {
             address: true,
             schoolLevel: true,
             certification: true,
+            permissions: true,
             createdAt: true,
         },
     });
 
-    return secretary;
+    return { ...secretary, permissions: effectivePermissions(secretary.permissions) };
 };
 

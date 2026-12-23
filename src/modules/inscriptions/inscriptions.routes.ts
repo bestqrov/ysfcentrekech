@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { create, getAll, getById, update, remove, getAnalytics } from './inscriptions.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
+import { secretaryPermission } from '../../middlewares/permission.middleware';
 
 const router = Router();
 
@@ -12,7 +13,10 @@ router.use(authMiddleware);
 router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 
 router.get('/analytics', getAnalytics);
-router.post('/', create);
+// A secretary needs the section matching the inscription type
+const soutienOnly = secretaryPermission('soutien-inscriptions');
+const formationOnly = secretaryPermission('formation-inscription');
+router.post('/', (req, res, next) => (req.body?.type === 'FORMATION' ? formationOnly : soutienOnly)(req, res, next), create);
 router.get('/', getAll);
 router.get('/:id', getById);
 router.put('/:id', update);

@@ -1,3 +1,4 @@
+import { assertStudentLimit } from '../../utils/limits';
 import { creditRegistrationMonth } from '../tuitions/registration-payment';
 import { newProfileToken, newCardCode } from '../../utils/token';
 import prisma from '../../config/database';
@@ -46,6 +47,7 @@ interface UpdateStudentData {
 }
 
 export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number }) => {
+    await assertStudentLimit();
     return await prisma.$transaction(async (tx) => {
         // 1. Create Student
         const student = await tx.student.create({

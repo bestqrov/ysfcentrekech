@@ -9,6 +9,7 @@ import {
     updateSecretary,
 } from './users.service';
 import { sendSuccess, sendError } from '../../utils/response';
+import { errorMessage, getUsage } from '../../utils/limits';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -29,7 +30,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
 
         sendSuccess(res, user, 'User created successfully', 201);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to create user', 400);
+        sendError(res, error.message, errorMessage(error, 'Failed to create user'), 400);
     }
 };
 
@@ -66,7 +67,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
 
         sendSuccess(res, user, 'User updated successfully', 200);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to update user', 400);
+        sendError(res, error.message, errorMessage(error, 'Failed to update user'), 400);
     }
 };
 
@@ -93,7 +94,7 @@ export const getSecretariesController = async (req: Request, res: Response): Pro
 export const updateSecretaryController = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const { email, password, name, gsm, whatsapp, address, schoolLevel, certification } = req.body;
+        const { email, password, name, gsm, whatsapp, address, schoolLevel, certification, permissions } = req.body;
 
         const secretary = await updateSecretary(id, {
             email,
@@ -103,7 +104,8 @@ export const updateSecretaryController = async (req: Request, res: Response): Pr
             whatsapp,
             address,
             schoolLevel,
-            certification
+            certification,
+            permissions,
         });
 
         sendSuccess(res, secretary, 'Secretary updated successfully', 200);
@@ -112,3 +114,12 @@ export const updateSecretaryController = async (req: Request, res: Response): Pr
     }
 };
 
+
+// Account limits and how many are used (admins, secretaries, teachers, students)
+export const getLimitsController = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await getUsage(), 'Limits retrieved successfully', 200);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to retrieve limits', 500);
+    }
+};

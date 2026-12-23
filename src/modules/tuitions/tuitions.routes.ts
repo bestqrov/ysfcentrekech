@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { getByGroup, getByStudent, mark, getHistory } from './tuitions.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
+import { secretaryPermission } from '../../middlewares/permission.middleware';
 
 const router = Router();
 
 router.use(authMiddleware);
 router.use(roleMiddleware('ADMIN', 'SECRETARY'));
+router.use(secretaryPermission('mensualites'));
 
 router.get('/history', getHistory);
 router.get('/group/:groupId', getByGroup);

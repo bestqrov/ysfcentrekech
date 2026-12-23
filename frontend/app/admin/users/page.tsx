@@ -20,6 +20,7 @@ import { getAllUsers, createUser, updateUser, deleteUser } from '@/lib/services/
 import { User, UserRole } from '@/types';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import { getLimits, Limits } from '@/lib/services/secretary';
 
 export default function UsersCRUD() {
     const [users, setUsers] = useState<User[]>([]);
@@ -30,6 +31,7 @@ export default function UsersCRUD() {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [limits, setLimits] = useState<Limits | null>(null);
 
     const initialFormData = {
         name: '',
@@ -48,6 +50,7 @@ export default function UsersCRUD() {
             setLoading(true);
             const data = await getAllUsers();
             setUsers(data);
+            getLimits().then(setLimits).catch(() => setLimits(null));
         } catch (err) {
             console.error('Failed to fetch users', err);
         } finally {
@@ -95,7 +98,7 @@ export default function UsersCRUD() {
             fetchUsers();
             setTimeout(() => setIsModalOpen(false), 1500);
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Une erreur est survenue');
+            setError(err.response?.data?.message || err.response?.data?.error || 'Une erreur est survenue');
         }
     };
 
@@ -133,6 +136,28 @@ export default function UsersCRUD() {
                     Nouvel Utilisateur
                 </Button>
             </div>
+
+            {/* Plan limits */}
+            {limits && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {([
+                        ['ADMIN', 'Administrateurs'],
+                        ['SECRETARY', 'Secrétaires'],
+                        ['TEACHER', 'Professeurs'],
+                        ['STUDENT', 'Élèves'],
+                    ] as const).map(([key, label]) => {
+                        const { used, max } = limits[key];
+                        const full = used >= max;
+                        return (
+                            <div key={key} className={`p-4 rounded-xl border ${full ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white'}`}>
+                                <p className="text-xs font-semibold text-gray-500 uppercase">{label}</p>
+                                <p className={`text-xl font-bold ${full ? 'text-red-600' : 'text-gray-800'}`}>{used} / {max}</p>
+                                {full && <p className="text-xs text-red-600 mt-1">Limite atteinte</p>}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
 
             {/* Search Bar */}
             <div className="relative max-w-md">

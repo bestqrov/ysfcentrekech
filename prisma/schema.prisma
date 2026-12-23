@@ -35,6 +35,7 @@ model User {
   schoolLevel   String?
   certification String?
   teacherId     String?  @db.ObjectId // TEACHER accounts: the Teacher record they belong to
+  permissions   Json?    // SECRETARY accounts: sections the admin opened (null = default set)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

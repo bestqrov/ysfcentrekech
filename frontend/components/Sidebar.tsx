@@ -19,6 +19,7 @@ import { ScanLine, Megaphone, CalendarDays } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
+import { sectionForPath, hasPermission } from '@/lib/secretaryPermissions';
 
 interface SidebarProps {
   currentPath: string;
@@ -208,15 +209,20 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       iconColor: 'text-[#818CF8]',
       submenu: [
         { label: 'Inscriptions', path: '/secretary/inscriptions' },
+        { label: 'Mensualités', path: '/secretary/soutien-scolaire/mensualite' },
+        { label: 'Élèves', path: '/secretary/students' },
       ]
     },
     {
       id: 'formation',
       label: 'Formation Pro',
       icon: FileText,
-      path: '/secretary/formation-pro',
       activeColor: 'bg-[#334155]/50 border-[#C084FC]',
-      iconColor: 'text-[#C084FC]'
+      iconColor: 'text-[#C084FC]',
+      submenu: [
+        { label: 'Inscrits & Paiements', path: '/secretary/formation-pro' },
+        { label: 'Nouvelle Inscription', path: '/secretary/formation-pro/inscription' },
+      ]
     },
     {
       id: 'recus',
@@ -228,7 +234,22 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     }
   ];
 
-  const menuItems = (effectiveRole === 'ADMIN' || effectiveRole === 'SUPER_ADMIN') ? adminMenuItems : secretaryMenuItems;
+  // A secretary only sees the sections the admin opened for her
+  const allowedSecretaryItems = secretaryMenuItems
+    .map((item: any) => {
+      const allowed = (path: string) => {
+        const section = sectionForPath(path);
+        return !section || hasPermission(user?.permissions, section.key);
+      };
+      if (item.submenu) {
+        const submenu = item.submenu.filter((sub: any) => allowed(sub.path));
+        return submenu.length ? { ...item, submenu } : null;
+      }
+      return allowed(item.path) ? item : null;
+    })
+    .filter(Boolean) as typeof secretaryMenuItems;
+
+  const menuItems = (effectiveRole === 'ADMIN' || effectiveRole === 'SUPER_ADMIN') ? adminMenuItems : allowedSecretaryItems;
 
   const handleNavigation = (path: string) => {
     router.push(path);

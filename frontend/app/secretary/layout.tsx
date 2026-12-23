@@ -4,6 +4,9 @@ import { usePathname } from 'next/navigation';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { Sidebar } from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
+import { Lock } from 'lucide-react';
+import useAuthStore from '@/store/useAuthStore';
+import { sectionForPath, hasPermission } from '@/lib/secretaryPermissions';
 
 export default function SecretaryLayout({
     children,
@@ -11,6 +14,9 @@ export default function SecretaryLayout({
     children: React.ReactNode;
 }) {
     const pathname = usePathname();
+    const permissions = useAuthStore(state => state.user?.permissions);
+    const section = sectionForPath(pathname);
+    const blocked = !!section && !hasPermission(permissions, section.key);
 
     return (
         <RequireRole allowedRoles={['SECRETARY']}>
@@ -20,7 +26,15 @@ export default function SecretaryLayout({
                     <TopBar />
                     <main className="flex-1 overflow-y-auto pt-16">
                         <div className="container mx-auto p-8">
-                            {children}
+                            {blocked ? (
+                                <div className="max-w-lg mx-auto mt-16 bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-sm">
+                                    <Lock className="mx-auto mb-4 text-gray-400" size={40} />
+                                    <h2 className="text-xl font-bold text-gray-800 mb-2">Accès non autorisé</h2>
+                                    <p className="text-gray-500">
+                                        La section « {section!.label} » n&apos;est pas ouverte pour votre compte. Demandez à l&apos;administrateur de vous donner cette permission.
+                                    </p>
+                                </div>
+                            ) : children}
                         </div>
                     </main>
                 </div>
