@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { create, getAll, getById, update, remove, getSecretariesController, updateSecretaryController, getLimitsController } from './users.controller';
+import { create, getAll, getById, update, remove, getSecretariesController, updateSecretaryController } from './users.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 
@@ -13,8 +13,6 @@ router.use(roleMiddleware('ADMIN'));
 router.get('/secretaries', getSecretariesController);
 router.put('/secretaries/:id', updateSecretaryController);
 
-// Plan limits: 3 admins, 3 secretaries, 50 teachers, 1000 students
-router.get('/limits', getLimitsController);
 
 router.post('/', create);
 router.get('/', getAll);

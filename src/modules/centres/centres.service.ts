@@ -109,7 +109,8 @@ export const signupCentre = async (input: SignupInput) => {
     return { centre, user };
 };
 
-// What the app shows about the current centre (plan, trial days left, limits)
+// What the app shows about the current centre: trial days left and access only
+// (plan and limits stay internal — pricing is handled with each client directly)
 export const centreSummary = async (centreId: string) => {
     const centre = await getCentre(centreId);
     if (!centre) return null;
@@ -120,10 +121,8 @@ export const centreSummary = async (centreId: string) => {
         id: centre.id,
         name: centre.name,
         status: centre.status,
-        plan: centre.plan,
         trialEndsAt: centre.trialEndsAt,
         daysLeft,
-        limits: limitsOf(centre),
         access: centreAccess(centre),
     };
 };

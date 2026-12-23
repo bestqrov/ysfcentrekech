@@ -2,15 +2,13 @@
 import { create } from 'zustand';
 import { User } from '../types';
 
-// The centre (school) of the logged-in account: plan, trial days left, limits
+// The centre (school) of the logged-in account: trial days left and access
 export type CentreInfo = {
     id: string;
     name: string;
     status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED';
-    plan: string;
     trialEndsAt?: string | null;
     daysLeft: number | null;
-    limits: Record<string, number>;
     access: { ok: boolean; reason: string };
 };
 

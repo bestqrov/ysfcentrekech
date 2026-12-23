@@ -41,11 +41,3 @@ export const secretaryService = {
         return response.data.data;
     },
 };
-
-export interface UsageLimit { used: number; max: number }
-export type Limits = Record<'ADMIN' | 'SECRETARY' | 'TEACHER' | 'STUDENT', UsageLimit>;
-
-export const getLimits = async (): Promise<Limits> => {
-    const response = await api.get<ApiResponse<Limits>>('/users/limits');
-    return response.data.data;
-};

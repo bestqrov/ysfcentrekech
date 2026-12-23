@@ -22,7 +22,8 @@ export class LimitError extends Error {
 
 const check = async (kind: LimitKind, used: number) => {
     const max = (await currentLimits())[kind];
-    if (used >= max) throw new LimitError(`Limite atteinte : maximum ${max} ${LABELS[kind]} pour votre abonnement`);
+    // Centres never see their plan or its limits: neutral message, the platform owner handles it
+    if (used >= max) throw new LimitError(`Impossible d'ajouter de nouveaux ${LABELS[kind]} pour le moment. Contactez-nous.`);
 };
 
 export const assertUserRoleLimit = async (role: string) => {
@@ -34,7 +35,7 @@ export const assertTeacherLimit = async () => check('TEACHER', await prisma.teac
 
 export const assertStudentLimit = async () => check('STUDENT', await prisma.student.count());
 
-// Current usage, shown to the admin
+// Current usage (for the future platform panel — not exposed to centres)
 export const getUsage = async () => {
     const [limits, ADMIN, SECRETARY, TEACHER, STUDENT] = await Promise.all([
         currentLimits(),

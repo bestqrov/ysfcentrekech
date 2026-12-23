@@ -9,7 +9,7 @@ import {
     updateSecretary,
 } from './users.service';
 import { sendSuccess, sendError } from '../../utils/response';
-import { errorMessage, getUsage } from '../../utils/limits';
+import { errorMessage } from '../../utils/limits';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -116,10 +116,3 @@ export const updateSecretaryController = async (req: Request, res: Response): Pr
 
 
 // Account limits and how many are used (admins, secretaries, teachers, students)
-export const getLimitsController = async (_req: Request, res: Response): Promise<void> => {
-    try {
-        sendSuccess(res, await getUsage(), 'Limits retrieved successfully', 200);
-    } catch (error: any) {
-        sendError(res, error.message, 'Failed to retrieve limits', 500);
-    }
-};
