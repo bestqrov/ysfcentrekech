@@ -73,6 +73,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
         { label: 'Inscrits & état', path: '/admin/formation-pro' },
         { label: 'Nouvelle inscription', path: '/admin/formation-pro/inscription' },
         { label: 'Nouvelle formation', path: '/admin/formation-pro/new' },
+        { label: 'Groupes de formation', path: '/admin/groups?type=FORMATION' },
       ]
     },
     { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents', activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]' },

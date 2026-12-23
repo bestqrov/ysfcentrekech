@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import {
     PlusCircle,
@@ -62,7 +62,9 @@ const GroupsContent = () => {
     const searchParams = useSearchParams();
     // Deterministic type from URL or null (view all/soutien default?)
     // If type=FORMATION, we lock the UI to Formation mode
-    const contextType = searchParams.get('type') as 'FORMATION' | 'SOUTIEN' | null;
+    // Two kinds of groups, chosen with the tabs at the top (?type=FORMATION for Formation Pro)
+    const contextType: 'FORMATION' | 'SOUTIEN' = searchParams.get('type') === 'FORMATION' ? 'FORMATION' : 'SOUTIEN';
+    const router = useRouter();
 
     const [groups, setGroups] = useState<Group[]>([]);
     const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -118,7 +120,7 @@ const GroupsContent = () => {
         try {
             setLoading(true);
             const [groupsData, teachersData, formationsData] = await Promise.all([
-                groupsService.getAll(contextType || undefined), // If contextType is null, maybe fetch all or default? 
+                groupsService.getAll(contextType),
                 teachersService.getAll(),
                 formationsService.getAll(),
             ]);
@@ -240,8 +242,18 @@ const GroupsContent = () => {
                     onClick={() => handleOpenModal(null)}
                     className={`bg-gradient-to-r ${headerGradient} text-white shadow-lg`}
                 >
-                    <PlusCircle size={18} className="mr-2" /> Nouveau Groupe
+                    <PlusCircle size={18} className="mr-2" /> {isFormationMode ? 'Nouveau groupe de formation' : 'Nouveau Groupe'}
                 </Button>
+            </div>
+
+            {/* Soutien / Formation Pro */}
+            <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1">
+                {([['SOUTIEN', 'Soutien scolaire'], ['FORMATION', 'Formation Pro']] as const).map(([t, label]) => (
+                    <button key={t} type="button" onClick={() => router.push(t === 'FORMATION' ? '/admin/groups?type=FORMATION' : '/admin/groups')}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold ${contextType === t ? (t === 'FORMATION' ? 'bg-purple-600 text-white' : 'bg-blue-600 text-white') : 'text-gray-600 hover:bg-gray-50'}`}>
+                        {label}
+                    </button>
+                ))}
             </div>
 
             {/* Groups Grid */}
