@@ -179,3 +179,157 @@ export async function printCards(cards: CardData[], school: CardSchool) {
     // wait for photos/logo to load before printing
     setTimeout(() => win.print(), 700);
 }
+
+
+// ===================================================================
+// Teacher cards (Personnel › Professeurs) — scanned at reception for the
+// teacher's check-in. Same size as student cards (CR80, portrait).
+// ===================================================================
+export interface TeacherCardData {
+    id: string;
+    name: string;
+    photo?: string | null;
+    subjects: string[];
+    phone?: string | null;
+    since?: string | null;
+    cardCode: string;
+    year: string;
+}
+
+export interface TeacherCardSchool extends CardSchool {
+    director?: string;
+    accent?: string | null; // main colour of the theme (#rrggbb)
+}
+
+const ICON = {
+    pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+};
+const icon = (k: keyof typeof ICON) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+
+const teacherFront = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
+    const c = school.accent || '#16a34a';
+    const since = t.since ? new Date(t.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '—';
+    const initials = t.name.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+    return `
+<div class="card tcard" style="--c:${c}">
+  <svg class="t-bg" viewBox="0 0 54 86" preserveAspectRatio="none">
+    <polygon points="0,0 54,0 54,19 0,31" fill="${c}"/>
+    <polygon points="0,31 54,19 54,21.6 0,33.6" fill="${NAVY}"/>
+    <polygon points="0,33.6 54,21.6 54,23.4 0,35.4" fill="${c}" opacity="0.35"/>
+    <polygon points="54,63 54,86 41,86" fill="${NAVY}"/>
+    <polygon points="54,58.5 54,61.6 39.2,86 36,86" fill="${c}"/>
+  </svg>
+  <div class="t-brand"><img src="${esc(logo)}" alt=""/><div><b>${esc(school.schoolName || 'YOUMED Académie Privée')}</b><span>Année ${esc(t.year)}</span></div></div>
+  <div class="t-photo">${t.photo ? `<img src="${esc(t.photo)}" alt=""/>` : `<b>${esc(initials)}</b>`}</div>
+  <div class="t-name">${esc(t.name)}</div>
+  <table class="info t-info">
+    <tr><th>Matières</th><td>${esc(t.subjects.join(', ') || '—')}</td></tr>
+    <tr><th>N° carte</th><td>${esc(t.cardCode)}</td></tr>
+    <tr><th>Depuis</th><td>${esc(since)}</td></tr>
+    ${t.phone ? `<tr><th>Tél.</th><td>${esc(t.phone)}</td></tr>` : ''}
+  </table>
+  <div class="t-qr">${qr}</div>
+  <div class="t-role">PROFESSEUR</div>
+</div>`;
+};
+
+const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
+    const c = school.accent || '#16a34a';
+    const address = [school.address, school.city].filter(Boolean).join(', ');
+    return `
+<div class="card tcard back" style="--c:${c}">
+  <svg class="t-bg" viewBox="0 0 54 86" preserveAspectRatio="none">
+    <polygon points="0,0 15,0 0,17" fill="${NAVY}"/>
+    <polygon points="18,0 20.8,0 0,21.6 0,18.8" fill="${c}"/>
+    <polygon points="54,86 54,64 34,86" fill="${NAVY}"/>
+    <polygon points="54,60.5 54,63.2 31.3,86 28.6,86" fill="${c}"/>
+  </svg>
+  <div class="t-bback"><img src="${esc(logo)}" alt=""/><b>${esc(school.schoolName || 'YOUMED Académie Privée')}</b></div>
+  <div class="t-terms">
+    <p class="t-h">Conditions d'utilisation</p>
+    <ul>
+      <li>Carte personnelle et non transmissible.</li>
+      <li>À présenter à chaque arrivée : elle enregistre la présence aux séances.</li>
+      <li>En cas de perte, prévenir l'administration.</li>
+    </ul>
+  </div>
+  <div class="t-sign"><span>${esc(school.director || '')}</span><i></i><small>Le Directeur</small></div>
+  <div class="t-contact">
+    ${address ? `<p>${icon('pin')}<span>${esc(address)}</span></p>` : ''}
+    ${school.email ? `<p>${icon('mail')}<span>${esc(school.email)}</span></p>` : ''}
+    ${school.phone ? `<p>${icon('phone')}<span>${esc(school.phone)}</span></p>` : ''}
+  </div>
+  <div class="t-qrb">${qr}</div>
+</div>`;
+};
+
+const TEACHER_CSS = `
+.tcard { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
+.t-bg { position: absolute; inset: 0; width: 54mm; height: 85.6mm; }
+.t-brand { position: absolute; top: 3mm; left: 3mm; right: 3mm; display: flex; align-items: center; gap: 1.6mm; color: #fff; }
+.t-brand img { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 1.6mm; padding: 0.4mm; flex-shrink: 0; }
+.t-brand b { display: block; font-size: 2.5mm; font-weight: 900; line-height: 1.1; }
+.t-brand span { display: block; font-size: 1.7mm; opacity: 0.9; margin-top: 0.3mm; }
+.t-photo { position: absolute; top: 13.5mm; left: 50%; transform: translateX(-50%); width: 25mm; height: 25mm; border-radius: 50%; background: #f3f4f6; border: 1.2mm solid #fff; box-shadow: 0 0 0 0.7mm var(--c); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.t-photo img { width: 100%; height: 100%; object-fit: cover; }
+.t-photo b { font-size: 9mm; color: var(--c); }
+.t-name { position: absolute; top: 41mm; left: 2.5mm; right: 2.5mm; text-align: center; font-weight: 900; font-size: 3.5mm; text-transform: uppercase; color: ${NAVY}; line-height: 1.1; }
+.t-info { top: 47mm; left: 3.5mm; width: 33mm; }
+.t-qr { position: absolute; right: 3mm; top: 47.5mm; width: 12mm; height: 12mm; }
+.t-qr svg, .t-qrb svg { width: 100%; height: 100%; display: block; }
+.t-role { position: absolute; left: 3.5mm; bottom: 4.5mm; font-size: 4.8mm; font-weight: 900; letter-spacing: 0.15mm; color: ${NAVY}; line-height: 1; }
+.t-bback { position: absolute; top: 4mm; right: 3.5mm; left: 14mm; display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 1mm; }
+.t-bback img { width: 10mm; height: 10mm; object-fit: contain; }
+.t-bback b { font-size: 2.6mm; font-weight: 900; color: ${NAVY}; line-height: 1.1; }
+.t-terms { position: absolute; top: 24mm; left: 3.5mm; right: 3.5mm; font-size: 1.85mm; color: #374151; line-height: 1.35; }
+.t-h { margin: 0 0 0.8mm; font-weight: 800; font-size: 2.2mm; color: ${NAVY}; }
+.t-terms ul { margin: 0; padding-left: 2.6mm; }
+.t-terms li { margin-bottom: 0.4mm; }
+.t-sign { position: absolute; top: 44mm; right: 4mm; width: 24mm; text-align: center; font-size: 1.8mm; color: #374151; }
+.t-sign span { display: block; font-weight: 700; min-height: 2.4mm; }
+.t-sign i { display: block; border-top: 0.25mm solid #9ca3af; margin: 2.8mm 0 0.5mm; }
+.t-contact { position: absolute; top: 54mm; left: 3.5mm; right: 4mm; font-size: 1.8mm; color: #1f2937; }
+.t-contact p { margin: 0 0 0.9mm; display: flex; align-items: flex-start; gap: 1.2mm; }
+.t-contact svg { width: 2.4mm; height: 2.4mm; flex-shrink: 0; color: var(--c); }
+.t-qrb { position: absolute; left: 4mm; bottom: 4mm; width: 13mm; height: 13mm; }
+`;
+
+const teacherDoc = (title: string, body: string) =>
+    `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}${TEACHER_CSS}</style></head><body>${body}</body></html>`;
+
+export async function buildTeacherCardPreviewHtml(card: TeacherCardData, school: TeacherCardSchool): Promise<string> {
+    const logo = school.logo || DEFAULT_LOGO_PATH;
+    const qr = await qrSvg(card.cardCode);
+    return teacherDoc('Carte professeur', `<div class="preview">${teacherFront(card, school, logo, qr)}${teacherBack(card, school, logo, qr)}</div>`);
+}
+
+// A4 sheets of 9: fronts, then backs mirrored row by row for duplex printing
+export async function buildTeacherCardsPrintHtml(cards: TeacherCardData[], school: TeacherCardSchool): Promise<string> {
+    const logo = absoluteAssetUrl(school.logo || DEFAULT_LOGO_PATH) || DEFAULT_LOGO_PATH;
+    cards = cards.map(c => ({ ...c, photo: absoluteAssetUrl(c.photo) }));
+    const qrs = await Promise.all(cards.map(c => qrSvg(c.cardCode)));
+    let body = '';
+    for (let i = 0; i < cards.length; i += 9) {
+        const chunk = cards.slice(i, i + 9), cq = qrs.slice(i, i + 9);
+        body += `<div class="sheet">${chunk.map((c, k) => teacherFront(c, school, logo, cq[k])).join('')}</div>`;
+        const rows: string[] = [];
+        for (let r = 0; r < chunk.length; r += 3) {
+            const row = chunk.slice(r, r + 3).map((c, k) => teacherBack(c, school, logo, cq[r + k]));
+            while (row.length < 3) row.push('<div></div>');
+            rows.push(...row.reverse());
+        }
+        body += `<div class="sheet">${rows.join('')}</div>`;
+    }
+    return teacherDoc(`Cartes professeurs (${cards.length})`, body);
+}
+
+export async function printTeacherCards(cards: TeacherCardData[], school: TeacherCardSchool) {
+    const win = window.open('', '_blank', 'width=1000,height=800');
+    if (!win) return;
+    win.document.write('<p style="font-family:sans-serif;padding:20px">Préparation des cartes…</p>');
+    const html = await buildTeacherCardsPrintHtml(cards, school);
+    win.document.open(); win.document.write(html); win.document.close(); win.focus();
+    setTimeout(() => win.print(), 700);
+}

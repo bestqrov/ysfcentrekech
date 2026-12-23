@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { checkIn, verifyQr, monthReport, localDate } from '../teacher-attendance/teacher-attendance.service';
 import { effectiveTeacherPermissions, sanitizeTeacherPermissions, TeacherPermission } from '../../utils/teacherPermissions';
 import { studentSessionCounts } from '../attendance/held-sessions';
 import { photoLinkOf } from '../../utils/photos';
@@ -105,6 +106,8 @@ teacherSpaceRouter.post('/scan', async (req: AuthRequest, res: Response) => {
         const r = await scanCard(code, { source: 'CLASS', byUserId: req.user?.id, byName: teacher.name, onlyGroupIds: groupIds });
         if (!r.found) { sendError(res, 'Carte inconnue', 'Not found', 404); return; }
         const inMyGroups = await prisma.group.count({ where: { id: { in: groupIds }, studentIds: { has: r.student.id } } });
+        // Marking a student present proves the teacher is in class
+        if (r.attendanceMarked) await checkIn(teacher.id, 'AUTO', teacher.name).catch(() => null);
         sendSuccess(res, {
             student: { id: r.student.id, name: r.student.name, surname: r.student.surname, photo: r.student.photo },
             session: r.session,
@@ -126,6 +129,7 @@ teacherSpaceRouter.post('/mark', async (req: AuthRequest, res: Response) => {
         const current = findCurrentSession([group]);
         if (!current) { sendError(res, "Pas de séance en cours pour ce groupe", 'No session', 400); return; }
         await markPresent(group.id, String(studentId), current.session, new Date(), !!present);
+        if (present) await checkIn(teacher.id, 'AUTO', teacher.name).catch(() => null);
         sendSuccess(res, { present: !!present });
     } catch (e: any) { fail(res, e, 'Failed to mark presence'); }
 });
@@ -158,6 +162,28 @@ teacherSpaceRouter.get('/dashboard', async (req: AuthRequest, res: Response) => 
             counts: { groups: groups.length, students: new Set(groups.flatMap(g => g.studentIds)).size, materials, exams },
         });
     } catch (e: any) { fail(res, e, 'Failed to load dashboard'); }
+});
+
+// ----- Teacher check-in (always available: it is an obligation, not an option) -----
+// POST /teacher-space/check-in { code } -> code = rotating QR shown at reception
+teacherSpaceRouter.post('/check-in', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        if (!verifyQr(String(req.body?.code || ''), req.user!.centreId!)) {
+            sendError(res, 'QR invalide ou expiré : scannez le code affiché à la réception', 'Invalid code', 400); return;
+        }
+        sendSuccess(res, await checkIn(teacher.id, 'QR', teacher.name));
+    } catch (e: any) { fail(res, e, 'Check-in failed'); }
+});
+
+// GET /teacher-space/my-attendance?month=YYYY-MM -> own sessions of the month with status
+teacherSpaceRouter.get('/my-attendance', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const month = /^\d{4}-\d{2}$/.test(String(req.query.month)) ? String(req.query.month) : localDate().slice(0, 7);
+        const report = await monthReport(month, new Date(), teacher.id);
+        sendSuccess(res, report.teachers[0] || { teacherId: teacher.id, teacher: teacher.name, scheduled: 0, attended: 0, late: 0, lateMinutes: 0, absent: 0, minutesTaught: 0, sessions: [] });
+    } catch (e: any) { fail(res, e, 'Failed'); }
 });
 
 // ----- Mes élèves: absences (this month + last) and average per group -----

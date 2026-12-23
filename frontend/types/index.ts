@@ -215,6 +215,7 @@ export interface Teacher {
     dob?: string;
     gender?: string;
     picture?: string;
+    photo?: string | null; // signed link (/api/photos/...) or a new data URL from the picker
     status: 'Active' | 'Inactive';
     socialMedia?: {
         linkedin?: string;

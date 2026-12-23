@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScanLine, Camera, CheckCircle2, AlertTriangle, XCircle, Info, Clock } from 'lucide-react';
+import { ScanLine, Camera, CheckCircle2, AlertTriangle, XCircle, Info, Clock, QrCode, UserCheck } from 'lucide-react';
 import api from '@/lib/api';
 import { startQrScanner } from '@/lib/qrScanner';
 import QrCameraView from './QrCameraView';
+import TeacherQrDisplay from './TeacherQrDisplay';
 
 interface ScanResult {
     student: { id: string; name: string; surname: string; photo?: string | null; schoolLevel?: string | null; parentPhone?: string | null };
@@ -15,6 +16,18 @@ interface ScanResult {
     nextSession?: null | { group: string; subject: string; day: string; startTime: string; endTime: string };
     attendanceMarked: boolean;
     alerts: { level: 'danger' | 'warning' | 'info'; text: string }[];
+}
+
+// Teacher card scanned (YP-…): his check-in for the session starting now
+interface TeacherScan {
+    kind: 'TEACHER';
+    teacher: { id: string; name: string; photo?: string | null };
+    recorded: boolean;
+    already?: boolean;
+    lateMinutes?: number;
+    checkInAt?: string;
+    session: null | { group: string; subject: string; room?: string | null; startTime: string; endTime: string };
+    next: null | { group: string; subject: string; startTime: string; endTime: string };
 }
 
 interface LogRow { id: string; at: string; student: string; payStatus: string; attendance: boolean; source: string; by?: string }
@@ -53,6 +66,8 @@ export default function PointageStation() {
     const [busy, setBusy] = useState(false);
     const [log, setLog] = useState<LogRow[]>([]);
     const [camera, setCamera] = useState(false);
+    const [teacherScan, setTeacherScan] = useState<TeacherScan | null>(null);
+    const [showTeacherQr, setShowTeacherQr] = useState(false);
     const [scanFlash, setScanFlash] = useState<null | { kind: 'ok' | 'warn' | 'error'; text: string }>(null);
     const flashTimer = useRef<ReturnType<typeof setTimeout>>();
     const showFlash = (kind: 'ok' | 'warn' | 'error', text: string) => {
@@ -84,7 +99,17 @@ export default function PointageStation() {
         setError('');
         try {
             const res = await api.post('/cards/scan', { code: value });
+            if (res.data.data?.kind === 'TEACHER') {
+                const t: TeacherScan = res.data.data;
+                setTeacherScan(t); setResult(null);
+                const late = (t.lateMinutes || 0) > 5;
+                showFlash(!t.recorded ? 'error' : late ? 'warn' : 'ok',
+                    !t.recorded ? `${t.teacher.name} · aucune séance maintenant` : `${t.teacher.name} · ${late ? `retard ${t.lateMinutes} min` : "à l'heure"}`);
+                beep(t.recorded ? (late ? [660, 660] : [880, 1320]) : [330, 220]);
+                return;
+            }
             const r: ScanResult = res.data.data;
+            setTeacherScan(null);
             setResult(r);
             // Summary on the camera frame itself (on a phone the full result is below the camera)
             const who = `${r.student.name} ${r.student.surname}`.trim();
@@ -95,7 +120,7 @@ export default function PointageStation() {
             beep(STATUS[r.payStatus].tone);
             loadLog();
         } catch (e: any) {
-            setResult(null);
+            setResult(null); setTeacherScan(null);
             showFlash('error', e?.response?.status === 404 ? 'Carte inconnue' : 'Erreur de lecture');
             setError(e?.response?.status === 404 ? `Carte inconnue : ${value}` : (e?.response?.data?.message || 'Erreur de lecture'));
             beep([200, 160]);
@@ -127,11 +152,16 @@ export default function PointageStation() {
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Pointage des cartes</h1>
                     <p className="text-gray-500 text-sm">Scannez la carte : statut de paiement, cours du moment et présence enregistrée automatiquement.</p>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                <button onClick={() => setShowTeacherQr(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border text-gray-700" title="QR à scanner par les professeurs à leur arrivée">
+                    <QrCode size={18} /> QR professeurs
+                </button>
                 {cameraSupported && (
                     <button onClick={() => setCamera(c => !c)} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold ${camera ? 'bg-gray-800 text-white' : 'bg-white border text-gray-700'}`}>
                         <Camera size={18} /> {camera ? 'Arrêter la caméra' : 'Scanner avec la caméra'}
                     </button>
                 )}
+                </div>
             </div>
 
             <form onSubmit={e => { e.preventDefault(); submit(code); }} className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-2xl border-2 border-dashed border-orange-300 p-4">
@@ -159,7 +189,38 @@ export default function PointageStation() {
                         </div>
                     )}
 
-                    {!error && !result && (
+                    {teacherScan && !error && (
+                        <div className="rounded-3xl overflow-hidden shadow-lg bg-white dark:bg-gray-800">
+                            <div className={`p-6 flex items-center gap-5 text-white bg-gradient-to-r ${!teacherScan.recorded ? 'from-slate-500 to-slate-700' : (teacherScan.lateMinutes || 0) > 5 ? 'from-amber-400 to-orange-500' : 'from-emerald-500 to-green-600'}`}>
+                                {teacherScan.teacher.photo
+                                    ? <img src={teacherScan.teacher.photo} alt="" className="w-24 h-24 rounded-2xl object-cover ring-4 ring-white/40" />
+                                    : <div className="w-24 h-24 rounded-2xl bg-white/20 flex items-center justify-center text-4xl font-black ring-4 ring-white/40">{teacherScan.teacher.name.charAt(0)}</div>}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-bold uppercase tracking-wider opacity-90 flex items-center gap-1.5"><UserCheck size={14} /> Professeur</p>
+                                    <p className="text-2xl font-black truncate">{teacherScan.teacher.name}</p>
+                                    <p className="text-lg font-extrabold">
+                                        {!teacherScan.recorded ? 'Aucune séance maintenant'
+                                            : (teacherScan.lateMinutes || 0) > 5 ? `En retard de ${teacherScan.lateMinutes} min` : "À l'heure"}
+                                    </p>
+                                    {teacherScan.recorded && teacherScan.checkInAt && (
+                                        <p className="text-sm opacity-95">Arrivée enregistrée à {new Date(teacherScan.checkInAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}{teacherScan.already ? ' (déjà pointé)' : ''}</p>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="p-6">
+                                {teacherScan.session ? (
+                                    <div className="rounded-2xl bg-blue-50 p-4">
+                                        <p className="font-bold text-gray-900">{teacherScan.session.subject} · {teacherScan.session.group}</p>
+                                        <p className="text-sm text-gray-600">{teacherScan.session.startTime}–{teacherScan.session.endTime}{teacherScan.session.room ? ` · ${teacherScan.session.room}` : ''}</p>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-gray-600">{teacherScan.next ? `Prochaine séance aujourd'hui : ${teacherScan.next.subject} à ${teacherScan.next.startTime}` : "Pas d'autre séance aujourd'hui."}</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {!error && !result && !teacherScan && (
                         <div className="rounded-3xl bg-white dark:bg-gray-800 border p-12 text-center text-gray-400">
                             <ScanLine size={56} className="mx-auto mb-3 text-gray-300" />
                             En attente d&apos;une carte…
@@ -242,6 +303,7 @@ export default function PointageStation() {
                     </div>
                 </div>
             </div>
+            {showTeacherQr && <TeacherQrDisplay onClose={() => setShowTeacherQr(false)} />}
         </div>
     );
 }

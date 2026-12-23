@@ -14,7 +14,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag } from 'lucide-react';
+import { ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -60,6 +60,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
     { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },
     { id: 'presence', label: 'Présence', icon: Calendar, path: '/admin/presence', activeColor: 'bg-[#334155]/50 border-[#F472B6]', iconColor: 'text-[#F472B6]' },
+    { id: 'presence-profs', label: 'Présence profs', icon: UserCheck, path: '/admin/presence-professeurs', activeColor: 'bg-[#334155]/50 border-[#4ADE80]', iconColor: 'text-[#4ADE80]' },
     { id: 'recus', label: 'Reçus', icon: Receipt, path: '/admin/finance/recu', activeColor: 'bg-[#334155]/50 border-[#2DD4BF]', iconColor: 'text-[#2DD4BF]' },
     // ---- Organisation ----
     { section: 'Organisation', id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/admin/emploi-du-temps', activeColor: 'bg-[#334155]/50 border-[#A78BFA]', iconColor: 'text-[#A78BFA]' },

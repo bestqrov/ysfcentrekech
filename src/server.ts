@@ -1,3 +1,8 @@
+// Session times (18:00…) are Moroccan local times and are compared with the
+// server clock: run in Morocco's time zone unless TZ is set explicitly
+// (Docker images default to UTC, one hour off).
+if (!process.env.TZ) process.env.TZ = 'Africa/Casablanca';
+
 import { repairRegistrationMonths } from './modules/tuitions/registration-payment';
 import app from './app';
 import { env } from './config/env';

@@ -1,11 +1,17 @@
 'use client';
 import TeacherAccessButton from '@/components/cards/TeacherAccessButton';
+import TeacherCardButton, { teacherCardSchool } from '@/components/cards/TeacherCardButton';
+import PhotoPicker from '@/components/cards/PhotoPicker';
+import { printTeacherCards } from '@/lib/printCards';
+import { useSchoolProfile } from '@/hooks/useSchoolProfile';
+import api from '@/lib/api';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Button from '@/components/Button';
 import {
+    CreditCard,
     PlusCircle,
     Edit,
     Trash2,
@@ -79,9 +85,11 @@ const TeachersContent = () => {
         paymentType: 'HOURLY' as 'HOURLY' | 'FIXED' | 'PERCENTAGE',
         commission: 0,
         specialties: [] as string[],
-        levels: [] as string[]
+        levels: [] as string[],
+        photo: null as string | null,
     };
     const [formData, setFormData] = useState(initialFormData);
+    const { profile: schoolProfile } = useSchoolProfile();
 
     useEffect(() => {
         fetchTeachers();
@@ -134,7 +142,8 @@ const TeachersContent = () => {
                 paymentType: (teacher.paymentType as any) || 'HOURLY',
                 commission: teacher.commission || 0,
                 specialties: teacher.specialties || [],
-                levels: teacher.levels || []
+                levels: teacher.levels || [],
+                photo: teacher.photo || null,
             });
         } else {
             setFormData(initialFormData);
@@ -213,13 +222,28 @@ const TeachersContent = () => {
                         {isFormationMode ? 'Gérez les experts de vos formations professionnelles' : 'Gérez votre équipe pédagogique'}
                     </p>
                 </div>
-                <Button
-                    onClick={() => handleOpenModal(null)}
-                    className={`${buttonClass} hover:opacity-90 transition-opacity`}
-                >
-                    <PlusCircle size={18} className="mr-2" />
-                    {isFormationMode ? 'Nouveau Formateur' : 'Nouveau Professeur'}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    {/* Print the cards of the teachers shown (A4, 9 per sheet, recto-verso) */}
+                    <button
+                        type="button"
+                        onClick={async () => {
+                            try {
+                                const res = await api.post('/cards/teachers', { ids: filteredTeachers.map(t => t.id) });
+                                await printTeacherCards(res.data?.data || [], teacherCardSchool(schoolProfile));
+                            } catch { alert('Impossible de préparer les cartes'); }
+                        }}
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm"
+                    >
+                        <CreditCard size={18} /> Cartes ({filteredTeachers.length})
+                    </button>
+                    <Button
+                        onClick={() => handleOpenModal(null)}
+                        className={`${buttonClass} hover:opacity-90 transition-opacity`}
+                    >
+                        <PlusCircle size={18} className="mr-2" />
+                        {isFormationMode ? 'Nouveau Formateur' : 'Nouveau Professeur'}
+                    </Button>
+                </div>
             </div>
 
             {/* Search */}
@@ -246,7 +270,7 @@ const TeachersContent = () => {
                             <div className="flex items-center gap-3">
                                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/20 bg-gradient-to-br ${['from-pink-500 to-rose-500', 'from-purple-500 to-indigo-500', 'from-cyan-500 to-blue-500', 'from-emerald-500 to-teal-500', 'from-amber-500 to-orange-500'][teacher.name.length % 5]
                                     }`}>
-                                    {teacher.name.charAt(0)}
+                                    {teacher.photo ? <img src={teacher.photo} alt="" className="w-full h-full object-cover rounded-xl" /> : teacher.name.charAt(0)}
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-lg text-gray-900 group-hover:text-blue-600 transition-colors">{teacher.name}</h3>
@@ -258,6 +282,7 @@ const TeachersContent = () => {
                             </div>
                             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <ShareProfileButton compact kind="teacher" id={teacher.id} name={teacher.name} phone={teacher.phone} />
+                                <TeacherCardButton teacherId={teacher.id} name={teacher.name} onPhotoChange={fetchTeachers} />
                                 <TeacherAccessButton teacherId={teacher.id} name={teacher.name} email={teacher.email} />
                                 <button onClick={() => handleOpenModal(teacher)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit size={16} /></button>
                                 <button onClick={() => handleDelete(teacher.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>
@@ -315,6 +340,9 @@ const TeachersContent = () => {
 
                         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="col-span-2">
+                                    <PhotoPicker value={formData.photo} onChange={photo => setFormData({ ...formData, photo })} label="Photo (carte professeur)" />
+                                </div>
                                 <div className="col-span-2">
                                     <label className="label font-bold text-blue-700 dark:text-yellow-400">Nom Complet *</label>
                                     <div className="relative">

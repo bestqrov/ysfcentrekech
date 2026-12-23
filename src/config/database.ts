@@ -7,8 +7,8 @@ import { preparePhotoWrite, rewritePhotos } from '../utils/photos';
 export const rootPrisma = new PrismaClient({
     // Logging every query slows the server and floods the logs: development only
     log: process.env.NODE_ENV === 'production' ? ['warn', 'error'] : ['query', 'info', 'warn', 'error'],
-    // Student photos (base64) are never loaded unless asked for explicitly — see src/utils/photos.ts
-    omit: { student: { photo: true } },
+    // Student / teacher photos (base64) are never loaded unless asked for explicitly — see src/utils/photos.ts
+    omit: { student: { photo: true }, teacher: { photo: true } },
 });
 
 // Operations whose `where` is limited to the current centre
@@ -30,13 +30,18 @@ const prisma = rootPrisma.$extends({
         $allModels: {
             async $allOperations({ model, operation, args, query }) {
                 const a: any = args ?? {};
-                if (model === 'Student') {
+                if (model === 'Student' || model === 'Teacher') {
                     if ('data' in a) a.data = Array.isArray(a.data) ? a.data.map(preparePhotoWrite) : preparePhotoWrite(a.data);
                     if (operation === 'upsert') { a.create = preparePhotoWrite(a.create); a.update = preparePhotoWrite(a.update); }
                 }
                 const centreId = currentCentreId();
                 if (!centreId || GLOBAL_MODELS.has(model)) return rewritePhotos(await query(a));
                 if (WHERE_OPS.has(operation)) a.where = { ...(a.where || {}), centreId };
+                // A record never changes centre: drop any centreId sent in an update
+                // (some services pass the request body straight through)
+                const strip = (d: any) => { if (d && typeof d === 'object' && 'centreId' in d) { const { centreId: _x, ...rest } = d; return rest; } return d; };
+                if (operation === 'update' || operation === 'updateMany') a.data = strip(a.data);
+                if (operation === 'upsert') a.update = strip(a.update);
                 if (operation === 'create') a.data = { ...(a.data || {}), centreId };
                 if (operation === 'createMany') {
                     a.data = (Array.isArray(a.data) ? a.data : [a.data]).map((d: any) => ({ ...d, centreId }));

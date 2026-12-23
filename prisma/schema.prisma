@@ -158,6 +158,28 @@ model Teacher {
 
   @@map("teachers")
   profileToken  String?  // secret part of the public profile link
+  photo         String?  // base64 — never sent in API responses, see src/utils/photos.ts
+  photoVersion  String?
+  cardCode      String?  // secret code in the teacher card's QR (YP-XXXX-XXXX)
+}
+
+// A teacher's presence at one scheduled session (teacher check-in)
+model TeacherAttendance {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId    String?  @db.ObjectId // owning centre (multi-centre), set automatically
+  teacherId   String   @db.ObjectId
+  groupId     String   @db.ObjectId
+  date        String   // YYYY-MM-DD (local day of the session)
+  startTime   String   // scheduled "HH:MM"
+  endTime     String
+  checkInAt   DateTime
+  lateMinutes Int      @default(0)
+  method      String   // CARD (reception scan) | QR (rotating code) | AUTO (marked a student) | MANUAL
+  byName      String?
+  createdAt   DateTime @default(now())
+
+  @@unique([teacherId, groupId, date, startTime])
+  @@map("teacher_attendance")
 }
 
 model Inscription {

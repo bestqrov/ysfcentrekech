@@ -10,6 +10,7 @@ export interface CreateTeacherData {
     dob?: Date | string;
     gender?: string;
     picture?: string;
+    photo?: string | null; // data URL from the photo picker; stored as a signed link (src/utils/photos.ts)
     status?: string;
     socialMedia?: any;
     hourlyRate?: number;

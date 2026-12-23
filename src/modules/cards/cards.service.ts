@@ -46,3 +46,33 @@ export const getCards = async (ids?: string[]) => {
     }
     return out;
 };
+
+// Teacher cards (Personnel › Professeurs): code YP-XXXX-XXXX scanned at reception
+export const getTeacherCards = async (ids?: string[]) => {
+    const teachers = await prisma.teacher.findMany({
+        where: ids && ids.length ? { id: { in: ids } } : { status: 'Active' },
+        include: { groups: { select: { subject: true, level: true } } },
+        orderBy: { name: 'asc' },
+    });
+    const year = academicYearLabel();
+    const out = [];
+    for (const t of teachers) {
+        let cardCode = t.cardCode;
+        if (!cardCode) {
+            cardCode = newCardCode('YP');
+            await prisma.teacher.update({ where: { id: t.id }, data: { cardCode } });
+        }
+        const subjects = Array.from(new Set([...(t.specialties || []), ...t.groups.map(g => g.subject).filter(Boolean) as string[]]));
+        out.push({
+            id: t.id,
+            name: t.name,
+            photo: photoLinkOf(t),
+            subjects,
+            phone: t.phone,
+            since: t.createdAt,
+            cardCode,
+            year,
+        });
+    }
+    return out;
+};

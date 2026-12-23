@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { env } from '../config/env';
 
-// Student photos are stored in the database (base64), but never travel inside
+// Student and teacher photos are stored in the database (base64), but never travel inside
 // API responses: a list of 1000 students would weigh ~50 MB. Responses carry a
 // signed link instead (/api/photos/...), served by our own server with a
 // long browser cache — the photos never leave our infrastructure (CNDP).
@@ -14,8 +14,9 @@ export const verifyPhotoSignature = (id: string, version: string, sig: string) =
     return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 };
 
+// Same link shape for students and teachers (the id tells which one)
 export const photoUrl = (id: string, version: string) =>
-    `/api/photos/student/${id}/${encodeURIComponent(version)}?k=${sign(id, version)}`;
+    `/api/photos/p/${id}/${encodeURIComponent(version)}?k=${sign(id, version)}`;
 
 export const photoVersionOf = (dataUrl: string) =>
     crypto.createHash('sha1').update(dataUrl).digest('hex').slice(0, 12);

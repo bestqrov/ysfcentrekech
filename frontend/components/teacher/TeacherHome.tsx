@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Users, BookOpen, ClipboardList, GraduationCap, Wallet, Bell } from 'lucide-react';
 import api from '@/lib/api';
 import { TSpace, fmtDate, monthLabel } from './types';
+import TeacherCheckIn from './TeacherCheckIn';
 
 export default function TeacherHome({ space, onGo, allowed = () => true }: { space: TSpace; onGo: (tab: string) => void; allowed?: (tab: string) => boolean }) {
     const [dash, setDash] = useState<any>(null);
@@ -25,6 +26,8 @@ export default function TeacherHome({ space, onGo, allowed = () => true }: { spa
                     </>
                 ) : <h1 className="text-xl font-bold mt-1">Pas de séance en cours</h1>}
             </section>
+
+            <TeacherCheckIn />
 
             <div className="grid grid-cols-2 gap-3">
                 {[

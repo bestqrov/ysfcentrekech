@@ -26,6 +26,7 @@ import cardsRoutes from './modules/cards/cards.routes';
 import { teacherSpaceRouter, teacherAccessRouter } from './modules/teacher-space/teacher-space.routes';
 import announcementsRoutes from './modules/learning/announcements.routes';
 import photosRoutes from './modules/photos/photos.routes';
+import teacherAttendanceRoutes from './modules/teacher-attendance/teacher-attendance.routes';
 
 const app: Application = express();
 
@@ -82,6 +83,7 @@ apiRouter.use('/teacher-space', teacherSpaceRouter);
 apiRouter.use('/teacher-access', teacherAccessRouter);
 apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/photos', photosRoutes);
+apiRouter.use('/teacher-attendance', teacherAttendanceRoutes);
 
 app.use('/api', apiRouter);
 app.use('/auth', authRoutes); // alias for legacy clients that call /auth/login
