@@ -262,62 +262,45 @@ const TeachersContent = () => {
                 </div>
             </div>
 
-            {/* Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {/* Grid: compact cards of equal height, actions in a bar at the bottom */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
                 {filteredTeachers.map(teacher => (
-                    <div key={teacher.id} className="group bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all duration-300">
-                        <div className="flex justify-between items-start mb-4">
-                            <div className="flex items-center gap-3">
-                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/20 bg-gradient-to-br ${['from-pink-500 to-rose-500', 'from-purple-500 to-indigo-500', 'from-cyan-500 to-blue-500', 'from-emerald-500 to-teal-500', 'from-amber-500 to-orange-500'][teacher.name.length % 5]
-                                    }`}>
-                                    {teacher.photo ? <img src={teacher.photo} alt="" className="w-full h-full object-cover rounded-xl" /> : teacher.name.charAt(0)}
+                    <div key={teacher.id} className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
+                        <div className="p-4 flex-1 space-y-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-white font-bold text-lg overflow-hidden bg-gradient-to-br ${['from-pink-500 to-rose-500', 'from-purple-500 to-indigo-500', 'from-cyan-500 to-blue-500', 'from-emerald-500 to-teal-500', 'from-amber-500 to-orange-500'][teacher.name.length % 5]}`}>
+                                    {teacher.photo ? <img src={teacher.photo} alt="" className="w-full h-full object-cover" /> : teacher.name.charAt(0).toUpperCase()}
                                 </div>
-                                <div>
-                                    <h3 className="font-bold text-lg text-gray-900 group-hover:text-blue-600 transition-colors">{teacher.name}</h3>
-                                    <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
-                                        <Mail size={12} className="text-orange-400" />
-                                        {teacher.email}
-                                    </div>
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-gray-900 truncate" title={teacher.name}>{teacher.name}</h3>
+                                    <p className="flex items-center gap-1.5 text-xs text-gray-500 min-w-0"><Mail size={12} className="text-orange-400 shrink-0" /><span className="truncate">{teacher.email || '—'}</span></p>
                                 </div>
                             </div>
-                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <ShareProfileButton compact kind="teacher" id={teacher.id} name={teacher.name} phone={teacher.phone} />
-                                <TeacherCardButton teacherId={teacher.id} name={teacher.name} onPhotoChange={fetchTeachers} />
-                                <TeacherAccessButton teacherId={teacher.id} name={teacher.name} email={teacher.email} />
-                                <button onClick={() => handleOpenModal(teacher)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit size={16} /></button>
-                                <button onClick={() => handleDelete(teacher.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>
-                            </div>
-                        </div>
-
-                        <div className="space-y-3 mb-4">
-                            <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 p-2 rounded-lg border border-gray-100">
-                                <Phone size={14} className="text-green-500" />
-                                <span>{teacher.phone || 'Non renseigné'}</span>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
+                            <p className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 px-2.5 py-1.5 rounded-lg border border-gray-100">
+                                <Phone size={13} className="text-green-500 shrink-0" /> <span className="truncate">{teacher.phone || 'Non renseigné'}</span>
+                            </p>
+                            <div className="flex flex-wrap gap-1.5 max-h-[52px] overflow-hidden">
                                 {teacher.specialties.map((s, idx) => (
-                                    <span key={s} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${['bg-blue-50 text-blue-700 border-blue-100', 'bg-purple-50 text-purple-700 border-purple-100', 'bg-rose-50 text-rose-700 border-rose-100', 'bg-amber-50 text-amber-700 border-amber-100'][idx % 4]
-                                        }`}>
+                                    <span key={s} className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border ${['bg-blue-50 text-blue-700 border-blue-100', 'bg-purple-50 text-purple-700 border-purple-100', 'bg-rose-50 text-rose-700 border-rose-100', 'bg-amber-50 text-amber-700 border-amber-100'][idx % 4]}`}>
                                         {isFormationMode && getSubjectIcon(s)}
                                         {s}
                                     </span>
                                 ))}
                             </div>
-                        </div>
-
-                        <div className="pt-4 border-t border-gray-100 flex justify-between items-center text-sm">
-                            <span className="flex items-center gap-1 text-gray-500">
-                                <User size={14} className="text-indigo-400" />
-                                {teacher._count?.groups || 0} Groupes
-                            </span>
-                            <div className="text-right">
-                                <p className={`font-bold ${isFormationMode ? 'text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600' : 'text-gray-900'}`}>
-                                    {teacher.paymentType === 'PERCENTAGE'
-                                        ? `${teacher.commission}% / Ins.`
-                                        : `${teacher.hourlyRate} MAD${teacher.paymentType === 'HOURLY' ? '/h' : ''}`}
-                                </p>
-                                <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">{teacher.paymentType}</p>
+                            <div className="flex items-center justify-between text-sm pt-2 border-t border-gray-100">
+                                <span className="flex items-center gap-1 text-gray-500"><User size={13} className="text-indigo-400" />{teacher._count?.groups || 0} groupe{(teacher._count?.groups || 0) > 1 ? 's' : ''}</span>
+                                <span className="text-right">
+                                    <b className="text-gray-900">{teacher.paymentType === 'PERCENTAGE' ? `${teacher.commission}% / Ins.` : `${teacher.hourlyRate} MAD${teacher.paymentType === 'HOURLY' ? '/h' : ''}`}</b>
+                                    <span className="block text-[10px] text-gray-400 uppercase tracking-wider font-semibold">{teacher.paymentType === 'PERCENTAGE' ? 'Pourcentage' : teacher.paymentType === 'HOURLY' ? 'Par heure' : 'Fixe'}</span>
+                                </span>
                             </div>
+                        </div>
+                        <div className="border-t border-gray-100 px-1.5 py-1 flex items-center justify-around">
+                            <ShareProfileButton compact kind="teacher" id={teacher.id} name={teacher.name} phone={teacher.phone} />
+                            <TeacherCardButton teacherId={teacher.id} name={teacher.name} onPhotoChange={fetchTeachers} />
+                            <TeacherAccessButton teacherId={teacher.id} name={teacher.name} email={teacher.email} />
+                            <button onClick={() => handleOpenModal(teacher)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={16} /></button>
+                            <button onClick={() => handleDelete(teacher.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={16} /></button>
                         </div>
                     </div>
                 ))}

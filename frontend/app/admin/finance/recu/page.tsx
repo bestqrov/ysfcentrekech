@@ -63,8 +63,11 @@ export default function RecuPage() {
     const [isLoadingStudents, setIsLoadingStudents] = useState(false);
     const [studentSearchSubTerm, setStudentSearchSubTerm] = useState('');
     const [showStudentDropdown, setShowStudentDropdown] = useState(false);
-    const [filterDate, setFilterDate] = useState('');
+    // Local day (not UTC) — the list opens on today's receipts
+    const localDay = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const [filterDate, setFilterDate] = useState(localDay());
     const [filterMonth, setFilterMonth] = useState('');
+    const [filterType, setFilterType] = useState<'all' | 'Soutien' | 'Formation' | 'Other'>('all');
 
     const initialFormState = {
         date: new Date().toISOString().substring(0, 10),
@@ -370,16 +373,23 @@ export default function RecuPage() {
     }, [allStudents, formData.receiptType, studentSearchSubTerm]);
 
     const filteredReceipts = useMemo(() => {
+        const q = searchTerm.trim().toLowerCase();
         return receipts.filter(r => {
-            const matchesSearch = r.issuedTo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                r.receiptNumber.toLowerCase().includes(searchTerm.toLowerCase());
-
-            const matchesDate = !filterDate || r.date === filterDate;
-            const matchesMonth = !filterMonth || r.date.startsWith(filterMonth);
-
-            return matchesSearch && matchesDate && matchesMonth;
+            const matchesSearch = !q || r.issuedTo.toLowerCase().includes(q) || r.receiptNumber.toLowerCase().includes(q);
+            // Searching a name / number looks through every date
+            const matchesDate = !!q || !filterDate || r.date === filterDate;
+            const matchesMonth = !!q || !filterMonth || r.date.startsWith(filterMonth);
+            const matchesType = filterType === 'all' || r.receiptType === filterType;
+            return matchesSearch && matchesDate && matchesMonth && matchesType;
         });
-    }, [receipts, searchTerm, filterDate, filterMonth]);
+    }, [receipts, searchTerm, filterDate, filterMonth, filterType]);
+    const filteredTotal = useMemo(() => filteredReceipts.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0), [filteredReceipts]);
+    const periodLabel = searchTerm.trim() ? `Résultats pour « ${searchTerm.trim()} » (toutes dates)`
+        : filterDate === localDay() ? "Reçus d'aujourd'hui"
+        : filterDate === localDay(-1) ? "Reçus d'hier"
+        : filterDate ? `Reçus du ${new Date(filterDate + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`
+        : filterMonth ? `Reçus de ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
+        : 'Tous les reçus';
 
     const organizedReceipts = useMemo(() => {
         const sorted = [...filteredReceipts].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -392,55 +402,31 @@ export default function RecuPage() {
     }, [filteredReceipts]);
 
     const renderReceiptCard = (receipt: Receipt) => (
-        <div key={receipt.id} className="bg-white rounded-xl shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 group">
-            <div className="p-5">
-                <div className="flex justify-between items-start mb-4">
-                    <div>
-                        <h3 className="font-bold text-lg text-green-600">{receipt.receiptNumber}</h3>
-                        <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
-                            <Calendar size={14} /> {new Date(receipt.date).toLocaleDateString('fr-FR')}
+        <div key={receipt.id} className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
+            <div className="p-4 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                        <h3 className="font-bold text-green-600 truncate">{receipt.receiptNumber}</h3>
+                        <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                            <Calendar size={12} /> {new Date(receipt.date).toLocaleDateString('fr-FR')}{receipt.time ? ` · ${receipt.time}` : ''}
                         </p>
                     </div>
-                    <div className="text-right">
-                        <div className="font-bold text-xl text-gray-800">{receipt.totalAmount.toFixed(2)} DH</div>
-                        <span className={`px-2 py-0.5 text-xs font-semibold rounded-full mt-1 inline-block ${receipt.receiptType === 'Soutien'
-                            ? 'bg-blue-100 text-blue-800'
-                            : receipt.receiptType === 'Formation'
-                                ? 'bg-green-100 text-green-800'
-                                : 'bg-purple-100 text-purple-800'
-                            }`}>
-                            {receipt.receiptType}
+                    <div className="text-right shrink-0">
+                        <div className="font-bold text-gray-800">{receipt.totalAmount.toFixed(2)} DH</div>
+                        <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full inline-block ${receipt.receiptType === 'Soutien' ? 'bg-blue-100 text-blue-800' : receipt.receiptType === 'Formation' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}>
+                            {receipt.receiptType === 'Soutien' ? 'Élève' : receipt.receiptType === 'Formation' ? 'Stagiaire' : 'Autre'}
                         </span>
                     </div>
                 </div>
-
-                <div className="pt-4 border-t border-gray-200 text-sm space-y-2">
-                    <p className="flex items-center gap-2 text-gray-700">
-                        <User size={14} /> <strong>Client:</strong> {receipt.issuedTo}
-                    </p>
-                    <p className="flex items-center gap-2 text-gray-700">
-                        <CreditCard size={14} /> {receipt.paymentMethod}
-                    </p>
+                <div className="mt-3 pt-3 border-t border-gray-100 text-sm space-y-1">
+                    <p className="flex items-center gap-2 text-gray-800 font-semibold min-w-0"><User size={14} className="shrink-0 text-gray-400" /><span className="truncate">{receipt.issuedTo}</span></p>
+                    <p className="flex items-center gap-2 text-gray-500 text-xs"><CreditCard size={13} className="shrink-0" /> {receipt.paymentMethod}</p>
                 </div>
             </div>
-
-            <div className="bg-gray-50 px-4 py-3 flex justify-end gap-2 transition-opacity opacity-0 group-hover:opacity-100">
-                <button
-                    onClick={() => setViewingReceipt(receipt)}
-                    className="p-2 text-green-600 hover:bg-green-100 rounded-full"
-                    title="Voir"
-                >
-                    <Eye size={18} />
-                </button>
-                <button
-                    onClick={() => handlePrint(receipt)}
-                    className="p-2 text-gray-600 hover:bg-gray-200 rounded-full"
-                    title="Imprimer"
-                >
-                    <Printer size={18} />
-                </button>
-                <button
-                    onClick={() => {
+            <div className="border-t border-gray-100 px-2 py-1.5 flex justify-around">
+                <button onClick={() => setViewingReceipt(receipt)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg" title="Voir"><Eye size={16} /></button>
+                <button onClick={() => handlePrint(receipt)} className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" title="Imprimer"><Printer size={16} /></button>
+                <button onClick={() => {
                         setEditingReceipt(receipt);
                         setFormData({
                             date: receipt.date,
@@ -457,19 +443,8 @@ export default function RecuPage() {
                             notes: receipt.notes || '',
                         });
                         setView('form');
-                    }}
-                    className="p-2 text-blue-600 hover:bg-blue-100 rounded-full"
-                    title="Modifier"
-                >
-                    <Edit size={18} />
-                </button>
-                <button
-                    onClick={() => handleDelete(receipt)}
-                    className="p-2 text-red-600 hover:bg-red-100 rounded-full"
-                    title="Supprimer"
-                >
-                    <Trash2 size={18} />
-                </button>
+                    }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={16} /></button>
+                <button onClick={() => handleDelete(receipt)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={16} /></button>
             </div>
         </div>
     );
@@ -491,51 +466,46 @@ export default function RecuPage() {
                 </Button>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4">
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                    <input
-                        type="text"
-                        placeholder="Rechercher par nom ou numéro..."
-                        value={searchTerm}
-                        onChange={e => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-300"
-                    />
+            <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-3">
+                <div className="flex flex-col md:flex-row gap-3">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                        <input
+                            type="text"
+                            placeholder="Rechercher un élève, un stagiaire ou un n° de reçu (toutes dates)…"
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                        />
+                    </div>
+                    <select value={filterType} onChange={e => setFilterType(e.target.value as any)} className="px-3 py-2 border-2 border-gray-200 rounded-lg text-sm">
+                        <option value="all">Tous les types</option>
+                        <option value="Soutien">Élèves (soutien)</option>
+                        <option value="Formation">Stagiaires (formation)</option>
+                        <option value="Other">Autres</option>
+                    </select>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {([["Aujourd'hui", () => { setFilterDate(localDay()); setFilterMonth(''); }, !searchTerm && filterDate === localDay()],
+                       ['Hier', () => { setFilterDate(localDay(-1)); setFilterMonth(''); }, !searchTerm && filterDate === localDay(-1)],
+                       ['Ce mois', () => { setFilterDate(''); setFilterMonth(localDay().slice(0, 7)); }, !searchTerm && !filterDate && filterMonth === localDay().slice(0, 7)],
+                       ['Tous', () => { setFilterDate(''); setFilterMonth(''); }, !searchTerm && !filterDate && !filterMonth]] as const).map(([label, act, on]) => (
+                        <button key={label} onClick={() => { setSearchTerm(''); act(); }} className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${on ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{label}</button>
+                    ))}
                     <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
-                        <input
-                            type="date"
-                            value={filterDate}
-                            onChange={e => { setFilterDate(e.target.value); setFilterMonth(''); }}
-                            className="pl-9 pr-3 py-2 border-2 border-gray-100 rounded-lg text-sm focus:border-blue-400 focus:outline-none transition-all"
-                        />
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+                        <input type="date" value={filterDate} onChange={e => { setSearchTerm(''); setFilterDate(e.target.value); setFilterMonth(''); }} className="pl-9 pr-3 py-1.5 border-2 border-gray-100 rounded-lg text-sm" title="Choisir une date" />
                     </div>
-                    <div className="relative">
-                        <input
-                            type="month"
-                            value={filterMonth}
-                            onChange={e => { setFilterMonth(e.target.value); setFilterDate(''); }}
-                            className="px-3 py-2 border-2 border-gray-100 rounded-lg text-sm focus:border-blue-400 focus:outline-none transition-all"
-                        />
-                    </div>
-                    {(searchTerm || filterDate || filterMonth) && (
-                        <button
-                            onClick={() => {
-                                setSearchTerm('');
-                                setFilterDate('');
-                                setFilterMonth('');
-                            }}
-                            className="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 text-sm font-medium transition-colors"
-                        >
-                            Reset
-                        </button>
-                    )}
+                    <input type="month" value={filterMonth} onChange={e => { setSearchTerm(''); setFilterMonth(e.target.value); setFilterDate(''); }} className="px-3 py-1.5 border-2 border-gray-100 rounded-lg text-sm" title="Choisir un mois" />
                 </div>
             </div>
 
-            <div className="space-y-12">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-bold text-gray-800">{periodLabel}</h2>
+                <p className="text-sm text-gray-600"><b>{filteredReceipts.length}</b> reçu{filteredReceipts.length > 1 ? 's' : ''} · Total <b className="text-green-700">{filteredTotal.toFixed(2)} DH</b></p>
+            </div>
+
+            <div className="space-y-8">
                 {/* Soutien Section */}
                 {organizedReceipts.Soutien.length > 0 && (
                     <div>
@@ -545,7 +515,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Soutien.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
                             {organizedReceipts.Soutien.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -560,7 +530,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Formation.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
                             {organizedReceipts.Formation.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -575,7 +545,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Other.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
                             {organizedReceipts.Other.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -584,7 +554,8 @@ export default function RecuPage() {
                 {filteredReceipts.length === 0 && (
                     <div className="text-center py-12">
                         <FileText size={64} className="mx-auto text-gray-300 mb-4" />
-                        <p className="text-gray-500 text-lg">Aucun reçu trouvé</p>
+                        <p className="text-gray-500 text-lg">{searchTerm.trim() ? 'Aucun reçu trouvé' : 'Aucun reçu pour cette période'}</p>
+                        {!searchTerm.trim() && filterDate && <p className="text-sm text-gray-400 mt-1">Utilisez « Tous », une autre date, ou cherchez un nom.</p>}
                     </div>
                 )}
             </div>
