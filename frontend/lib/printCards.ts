@@ -289,7 +289,6 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
   </div>
   <div class="t-sign">
     <small>Le Directeur</small>
-    <span>${esc(school.director || '')}</span>
     <i></i>
     <div class="t-qrs">${qr}</div>
   </div>
@@ -345,16 +344,16 @@ const TEACHER_CSS = `
 .t-terms ul { margin: 0; padding-left: 2.3mm; }
 .t-terms li { margin-bottom: 0.35mm; }
 .t-terms li::marker { color: #b08a2a; }
-.t-sign { position: absolute; top: 31.8mm; left: 6mm; width: 24mm; text-align: center; font-size: 1.7mm; color: #334155; }
+.t-sign { position: absolute; top: 31.4mm; left: 6mm; width: 24mm; text-align: center; font-size: 1.7mm; color: #334155; }
 .t-sign small { display: block; font-size: 1.55mm; font-weight: 800; letter-spacing: 0.2mm; text-transform: uppercase; color: #8a96a8; }
 .t-sign span { display: block; font-family: Georgia, serif; font-style: italic; font-size: 2.3mm; color: ${T_NAVY}; min-height: 3mm; margin-top: 0.6mm; }
-.t-sign i { display: block; height: 0.2mm; background: linear-gradient(90deg, transparent, #c49a2c, transparent); margin-top: 0.5mm; }
-.t-qrs { width: 12.5mm; height: 12.5mm; margin: 1.4mm auto 0; padding: 0.8mm; background: #fff; border-radius: 1mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
+.t-sign i { display: block; height: 0.2mm; background: linear-gradient(90deg, transparent, #c49a2c, transparent); margin-top: 0.8mm; }
+.t-qrs { width: 15.5mm; height: 15.5mm; margin: 1.6mm auto 0; padding: 0.8mm; background: #fff; border-radius: 1mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
 .t-qrs svg { width: 100%; height: 100%; display: block; }
-.t-contact { position: absolute; top: 56mm; left: 6.6mm; width: 30mm; padding-left: 1.6mm; border-left: 0.45mm solid #c49a2c; font-size: 1.7mm; color: #1f2937; }
+.t-contact { position: absolute; top: 55.6mm; left: 6.6mm; width: 30mm; padding-left: 1.6mm; border-left: 0.45mm solid #c49a2c; font-size: 1.7mm; color: #1f2937; }
 .t-contact p { margin: 0 0 0.9mm; display: flex; align-items: flex-start; gap: 1.1mm; line-height: 1.25; }
 .t-contact svg { width: 2.2mm; height: 2.2mm; flex-shrink: 0; color: #b08a2a; margin-top: 0.2mm; }
-.t-found { position: absolute; top: 69.2mm; left: 6.6mm; width: 33mm; font-size: 1.55mm; line-height: 1.35; color: #475569; }
+.t-found { position: absolute; top: 72.4mm; left: 6.6mm; width: 33mm; font-size: 1.55mm; line-height: 1.35; color: #475569; }
 .t-found b { color: ${T_NAVY}; }
 `;
 
