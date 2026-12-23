@@ -28,7 +28,7 @@ h1, h2, h3 { color: #1e3a5f; margin: 0; }
 
 /* Headings */
 .title { font-size: 19pt; padding-bottom: 3mm; border-bottom: 2.5px solid #0e7490; margin-bottom: 4mm; }
-.part { break-after: avoid; background: linear-gradient(135deg, #1e3a5f, #0e7490); color: #fff; border-radius: 10px; padding: 7mm 8mm; margin-bottom: 6mm; }
+.part { background: linear-gradient(135deg, #1e3a5f, #0e7490); color: #fff; border-radius: 10px; padding: 7mm 8mm; margin-bottom: 6mm; }
 .part h1 { color: #fff; font-size: 20pt; }
 .part p { margin: 2mm 0 0; opacity: 0.9; }
 .lead { color: #4b5563; margin: 0 0 4mm; }
@@ -99,7 +99,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
     <div><span class="num setup">5</span>القاعات (Salles)</div>
     <div><span class="num setup">6</span>الأساتذة: الحسابات والصلاحيات</div>
     <div><span class="num setup">7</span>التكوينات المهنية</div>
-    <div><span class="num setup">8</span>المجموعات وأوقات الحصص</div>
+    <div><span class="num setup">8</span>المجموعات وأوقات الحصص، والعطل</div>
     <div><span class="num">9</span>تسجيل التلاميذ (مع الصورة)</div>
     <div><span class="num">10</span>بطاقات التلاميذ</div>
     <div><span class="num">11</span>بطاقات الأساتذة</div>
@@ -144,7 +144,6 @@ th { background: #f1f5f9; color: #1e3a5f; }
         <li>من القائمة اضغط <span class="ui">Paramètres</span>، ثم تبويب <span class="ui">Profil École</span>.</li>
         <li>املأ: <span class="ui">Nom de l'école</span>، <span class="ui">Directeur</span>، <span class="ui">Adresse</span>، <span class="ui">Ville</span>، <span class="ui">Téléphone</span>، <span class="ui">Email</span>.</li>
         <li>لتغيير الشعار اضغط <span class="ui">Télécharger un logo</span> واختر الصورة (JPG أو PNG).</li>
-        <li>في قسم <span class="ui">Vacances &amp; jours fériés</span> أضف العطل بزر <span class="ui">Ajouter +</span>.</li>
         <li>اضغط <span class="ui">Enregistrer le profil</span>.</li>
       </ol>
       <div class="note tip"><b class="h">نصيحة</b>العنوان والهاتف يظهران في رأس بطاقات التلاميذ، والهاتف في جملة «Carte trouvée ?» أسفلها، واسم المدير على ظهر بطاقات الأساتذة. الحقل الفارغ لا يُطبع.</div>
@@ -251,6 +250,26 @@ th { background: #f1f5f9; color: #1e3a5f; }
         <li>احفظ. إذا تعارضت المجموعة مع أخرى (نفس القاعة أو نفس الأستاذ في نفس الوقت) يظهر تنبيه.</li>
       </ol>
       <div class="note warn"><b class="h">أوقات الحصص ضرورية</b>بها يُسجَّل حضور التلاميذ والأساتذة تلقائياً عند المسح، ويُبنى استعمال الزمن. صفحة <span class="ui">Emploi du temps</span> تعرض كل المجموعات وتكشف التعارضات.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">★</span><h2>العطل والأعياد <span class="new">جديد</span></h2><span class="nav">Organisation › Vacances &amp; fêtes</span></div>
+    <div class="step-body">
+      <p>تظهر في فضاء الأساتذة وفي صفحات التلاميذ والأولياء (الـ 90 يوماً القادمة)، كل نوع بلونه:</p>
+      <table>
+        <tr><th>النوع</th><th>أمثلة</th></tr>
+        <tr><td>🏖️ Vacances scolaires</td><td>عطلة منتصف السنة، عطلة الربيع…</td></tr>
+        <tr><td>🇲🇦 Fêtes nationales</td><td>المسيرة الخضراء، عيد الاستقلال، عيد العرش، عيد الوحدة…</td></tr>
+        <tr><td>🕌 Fêtes religieuses</td><td>عيد الفطر، عيد الأضحى، فاتح محرم، المولد النبوي</td></tr>
+      </table>
+      <ol>
+        <li><b>إذا كان عندك الجدول الرسمي</b> (من الوزارة أو المؤسسة): في <span class="ui">Calendrier officiel (document)</span> اضغط <span class="ui">Envoyer le calendrier</span> واختر ملف PDF أو صورة (5 ميغا كحد أقصى). يظهر كزر «Calendrier officiel des vacances» عند الأساتذة والأولياء.</li>
+        <li><b>إذا لم يكن عندك:</b> اضغط <span class="ui">Ajouter les fêtes nationales</span>: تُضاف الأعياد الوطنية الثابتة للسنة الدراسية تلقائياً.</li>
+        <li>لإضافة عطلة أو عيد: اختر النوع، واكتب الاسم وتاريخ البداية والنهاية (فارغ = يوم واحد)، ثم <span class="ui">Ajouter</span>.</li>
+        <li>اضغط <span class="ui">Enregistrer les dates</span>.</li>
+      </ol>
+      <div class="note tip"><b class="h">الأعياد الدينية</b>تتبع التقويم القمري: أضفها عندما يُعلن تاريخها.</div>
       <div class="note ok"><b class="h">جاهز!</b>انتهى الإعداد الأولي، وتستطيع البدء في تسجيل التلاميذ.</div>
     </div>
   </div>
@@ -392,7 +411,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
   <div class="part"><h1>الجزء الثالث: فضاء الأستاذ</h1><p>يدخل الأستاذ بالإيميل وكلمة السر اللذين أنشأهما المدير (الخطوة 6)، فيصل إلى فضائه المصمم للهاتف. يرى فقط التبويبات التي فتحها له المدير.</p></div>
   <table>
     <tr><th style="width:38mm">التبويب</th><th>ما فيه</th></tr>
-    <tr><td>🏠 Accueil</td><td>الحصة الحالية، و<b>Ma présence</b>: زر <span class="ui">Je suis arrivé</span> لتسجيل الوصول (يمسح QR الاستقبال) وملخص الشهر (الحصص، التأخيرات، الغيابات، الساعات)، والأرقام، والراتب (إن كان مفتوحاً)، وإشعارات الإدارة.</td></tr>
+    <tr><td>🏠 Accueil</td><td>الحصة الحالية، و<b>Ma présence</b>: زر <span class="ui">Je suis arrivé</span> لتسجيل الوصول (يمسح QR الاستقبال) وملخص الشهر (الحصص، التأخيرات، الغيابات، الساعات)، والأرقام، والراتب (إن كان مفتوحاً)، والعطل والأعياد مع الجدول الرسمي، وإشعارات الإدارة.</td></tr>
     <tr><td>✅ Présence</td><td>زر <span class="ui">Scanner les cartes</span> بكاميرا الهاتف داخل إطار المسح: كل بطاقة تُسجّل التلميذ حاضراً. بدون حصة الآن يظهر موعد الحصة القادمة. لمن نسي بطاقته: حاضر/غائب بجانب اسمه.</td></tr>
     <tr><td>🗓️ Emploi du temps <span class="new">جديد</span></td><td>حصص الأسبوع يوماً بيوم، اليوم أولاً، مع «En cours» ومجموع الساعات. ظاهر دائماً.</td></tr>
     <tr><td>👥 Mes élèves <span class="new">جديد</span></td><td>لكل مجموعة: غياب كل تلميذ (هذا الشهر والماضي)، معدّله على 20، معدّل القسم، ومن غاب 3 مرات أو أكثر. مع «Téléphones des parents»: رقم الولي وزر اتصال وWhatsApp.</td></tr>
@@ -410,13 +429,13 @@ th { background: #f1f5f9; color: #1e3a5f; }
 </section>
 
 <!-- ============ PART 4 ============ -->
-<section class="flow">
+<section class="page-break">
   <div class="part"><h1>الجزء الرابع: الأولياء، فضاء السكرتيرة، ونصائح</h1></div>
 
   <h3 class="sub">ما يراه الأولياء والتلاميذ (بدون حساب، عبر الرابط)</h3>
   <table>
     <tr><th style="width:38mm">الصفحة</th><th>المحتوى</th></tr>
-    <tr><td>صفحة التلميذ 🔗</td><td>الحصة القادمة، استعمال الزمن، الحضور، الأداءات شهراً بشهر، النقط ومعدّل القسم، الدروس، ملاحظات الأساتذة، الإشعارات والعطل.</td></tr>
+    <tr><td>صفحة التلميذ 🔗</td><td>الحصة القادمة، استعمال الزمن، الحضور، الأداءات شهراً بشهر، النقط ومعدّل القسم، الدروس، ملاحظات الأساتذة، الإشعارات، والعطل والأعياد بأنواعها مع الجدول الرسمي.</td></tr>
     <tr><td>صفحة الأسرة 👪</td><td>كل الإخوة في صفحة واحدة، مع مجموع ما يجب أداؤه، وتبويب لكل طفل.</td></tr>
   </table>
 
@@ -474,7 +493,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
     if (el.classList.contains('page-break')) { if (used > 1) shift += PAGE - used; return; }
     const h = el.getBoundingClientRect().height;
     let need;
-    if (el.classList.contains('part')) need = h + 45 * mm;                         // banner + start of next step
+    if (el.classList.contains('part')) need = h + 22 * mm;                         // banner + start of next step
     else if (el.classList.contains('step')) need = Math.min(h, el.querySelector('.step-head').getBoundingClientRect().height + 32 * mm);
     else if (el.tagName === 'H3') need = h + 18 * mm;
     else need = Math.min(h, 40 * mm);                                              // notes, tables: keep short ones whole
