@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دليل استعمال التطبيق — YOUMED Académie Privée</title>
+<!-- Source of frontend/public/guide/guide-youmed.pdf — see docs/guide/README.md to rebuild the PDF -->
+<style>
+@page { size: A4; margin: 14mm 13mm 16mm; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: #1f2937; font-size: 10.5pt; line-height: 1.75; }
+.ui, .nav, code { direction: ltr; unicode-bidi: isolate; }
+.ui { display: inline-block; font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-weight: 700; font-size: 9.5pt; color: #0e7490; background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 5px; padding: 0 6px; line-height: 1.6; }
+.page-break { break-before: page; }
+h1, h2, h3 { color: #1e3a5f; margin: 0; }
+
+/* Cover */
+.cover { height: 260mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.cover img { width: 62mm; margin-bottom: 14mm; }
+.cover h1 { font-size: 34pt; margin-bottom: 6mm; }
+.cover .sub { font-size: 15pt; color: #0e7490; }
+.cover hr { width: 110mm; border: 0; border-top: 2px solid #e0a82e; margin: 12mm 0 7mm; }
+.cover .for { color: #6b7280; font-size: 11pt; }
+.cover .ver { margin-top: 8mm; color: #9ca3af; font-size: 9pt; }
+
+/* Headings */
+.title { font-size: 19pt; padding-bottom: 3mm; border-bottom: 2.5px solid #0e7490; margin-bottom: 4mm; }
+.part { background: linear-gradient(135deg, #1e3a5f, #0e7490); color: #fff; border-radius: 10px; padding: 7mm 8mm; margin-bottom: 6mm; }
+.part h1 { color: #fff; font-size: 20pt; }
+.part p { margin: 2mm 0 0; opacity: 0.9; }
+.lead { color: #4b5563; margin: 0 0 4mm; }
+h3.sub { font-size: 12.5pt; margin: 4mm 0 2mm; display: flex; align-items: center; gap: 6px; }
+
+/* Step cards */
+.step { border: 1px solid #e5e7eb; border-radius: 10px; margin: 0 0 5mm; overflow: hidden; break-inside: avoid; }
+.step-head { background: #f1f5f9; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 4mm; padding: 3mm 4mm; }
+.num { width: 11mm; height: 11mm; border-radius: 50%; background: #1e3a5f; color: #fff; font-weight: 800; font-size: 13pt; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: "Segoe UI", Arial, sans-serif; }
+.num.setup { background: #e0a82e; }
+.step-head h2 { font-size: 14pt; flex: 1; }
+.nav { background: #1e3a5f; color: #fff; font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 9pt; font-weight: 700; padding: 1mm 3mm; border-radius: 5px; white-space: nowrap; }
+.new { background: #16a34a; color: #fff; font-size: 8pt; font-weight: 800; border-radius: 4px; padding: 0 5px; margin-inline-start: 6px; vertical-align: middle; }
+.step-body { padding: 3mm 5mm 1mm; }
+.step-body p { margin: 0 0 2.5mm; }
+ol, ul { margin: 0 0 3mm; padding-inline-start: 6mm; }
+li { margin-bottom: 1.4mm; }
+
+/* Notes */
+.note { border-radius: 8px; padding: 2.5mm 4mm; margin: 2mm 0 4mm; border-inline-start: 4px solid; break-inside: avoid; }
+.note b.h { display: block; margin-bottom: 0.5mm; }
+.tip { background: #eff6ff; border-color: #2563eb; }
+.warn { background: #fef6e4; border-color: #e0a82e; }
+.ok { background: #ecfdf5; border-color: #16a34a; }
+.priv { background: #fdf2f8; border-color: #db2777; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 10pt; break-inside: avoid; }
+th, td { border: 1px solid #e5e7eb; padding: 1.8mm 2.5mm; text-align: start; vertical-align: top; }
+th { background: #f1f5f9; color: #1e3a5f; }
+
+/* Order grid */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 4mm; margin: 4mm 0 2mm; }
+.grid div { border: 1px solid #e5e7eb; background: #f8fafc; border-radius: 8px; padding: 2mm 3mm; display: flex; align-items: center; gap: 3mm; font-weight: 700; color: #1e3a5f; }
+.grid .num { width: 8mm; height: 8mm; font-size: 10pt; }
+.legend { font-size: 9pt; color: #6b7280; margin-bottom: 4mm; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 4px; }
+.toc td:last-child { color: #6b7280; width: 40mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <img src="../../frontend/public/assets/youmed-logo.jpg" alt="YOUMED">
+  <h1>دليل استعمال التطبيق</h1>
+  <div class="sub">منصة تسيير <span dir="ltr">YOUMED Académie Privée</span></div>
+  <hr>
+  <div class="for">للمدير والسكرتيرة والأساتذة · خطوة بخطوة، بالترتيب الصحيح</div>
+  <div class="ver">الإصدار: دجنبر 2026</div>
+</section>
+
+<!-- ============ ORDER ============ -->
+<section class="page-break">
+  <h1 class="title">قبل البدء: الترتيب مهم</h1>
+  <p class="lead">بعض الصفحات تحتاج معلومات من صفحات أخرى. مثلاً لا يمكن حساب الواجب الشهري لتلميذ إذا لم يُحدَّد ثمن المادة. لذلك اتبع هذا الترتيب عند أول استعمال.</p>
+  <div class="grid">
+    <div><span class="num setup">1</span>معلومات المؤسسة والعطل</div>
+    <div><span class="num setup">2</span>الألوان والخط (Thème)</div>
+    <div><span class="num setup">3</span>الحسابات وصلاحيات السكرتيرة</div>
+    <div><span class="num setup">4</span>المواد والأثمنة (Prix)</div>
+    <div><span class="num setup">5</span>القاعات (Salles)</div>
+    <div><span class="num setup">6</span>الأساتذة: الحسابات والصلاحيات</div>
+    <div><span class="num setup">7</span>التكوينات المهنية</div>
+    <div><span class="num setup">8</span>المجموعات وأوقات الحصص</div>
+    <div><span class="num">9</span>تسجيل التلاميذ (مع الصورة)</div>
+    <div><span class="num">10</span>بطاقات التلاميذ</div>
+    <div><span class="num">11</span>بطاقات الأساتذة</div>
+    <div><span class="num">12</span>المسح عند الدخول والحضور</div>
+    <div><span class="num">13</span>حضور الأساتذة</div>
+    <div><span class="num">14</span>الواجبات الشهرية</div>
+    <div><span class="num">15</span>المالية: المداخيل والرواتب</div>
+    <div><span class="num">16</span>الوصولات والوثائق</div>
+    <div><span class="num">17</span>الإشعارات وروابط الأولياء</div>
+  </div>
+  <p class="legend"><span class="dot" style="background:#e0a82e"></span>إعداد يتم مرة واحدة (يقوم به المدير) &nbsp;&nbsp; <span class="dot" style="background:#1e3a5f"></span>عمل يومي</p>
+
+  <h3 class="sub">تسجيل الدخول</h3>
+  <ol>
+    <li>افتح رابط التطبيق في المتصفح (يُفضَّل Google Chrome).</li>
+    <li>أدخل <b>الإيميل الكامل</b> (مثلاً <span dir="ltr">admin@youmed.com</span>) وكلمة السر، ثم اضغط <span class="ui">Accéder au portail</span>.</li>
+    <li>كل شخص يدخل تلقائياً إلى فضائه: المدير، أو السكرتيرة، أو الأستاذ.</li>
+  </ol>
+  <div class="note warn"><b class="h">تنبيه</b>بعد 10 محاولات دخول خاطئة يُقفَل الدخول لمدة 15 دقيقة. انتظر ثم أعد المحاولة.</div>
+
+  <h3 class="sub">القائمة الجانبية</h3>
+  <p>القائمة مرتبة حسب الاستعمال في أربعة أقسام بعناوين ذهبية: <span class="ui">AU QUOTIDIEN</span> (كل يوم)، <span class="ui">ORGANISATION</span>، <span class="ui">FINANCE</span>، و<span class="ui">ADMINISTRATION</span> (يُضبط مرة واحدة). اضغط على عنوان قسم لطيّه أو فتحه؛ التطبيق يتذكر اختيارك.</p>
+
+  <h3 class="sub">محتوى الدليل</h3>
+  <table class="toc">
+    <tr><td>الجزء الأول: الإعداد الأولي (الخطوات 1 إلى 8)</td><td>للمدير</td></tr>
+    <tr><td>الجزء الثاني: العمل اليومي (الخطوات 9 إلى 17)</td><td>للمدير والسكرتيرة</td></tr>
+    <tr><td>الجزء الثالث: فضاء الأستاذ</td><td>للأساتذة</td></tr>
+    <tr><td>الجزء الرابع: الأولياء، فضاء السكرتيرة، ونصائح وحلول للمشاكل</td><td>للجميع</td></tr>
+  </table>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section class="page-break">
+  <div class="part"><h1>الجزء الأول: الإعداد الأولي</h1><p>يقوم به المدير مرة واحدة فقط عند بداية استعمال التطبيق، أو عند تغيير معلومة.</p></div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">1</span><h2>معلومات المؤسسة والعطل</h2><span class="nav">Paramètres › Profil École</span></div>
+    <div class="step-body">
+      <p>هذه المعلومات تُطبع على كل الوصولات والبطاقات والوثائق، ويراها الجميع على أي حاسوب.</p>
+      <ol>
+        <li>من القائمة اضغط <span class="ui">Paramètres</span>، ثم تبويب <span class="ui">Profil École</span>.</li>
+        <li>املأ: <span class="ui">Nom de l'école</span>، <span class="ui">Directeur</span>، <span class="ui">Adresse</span>، <span class="ui">Ville</span>، <span class="ui">Téléphone</span>، <span class="ui">Email</span>.</li>
+        <li>لتغيير الشعار اضغط <span class="ui">Télécharger un logo</span> واختر الصورة (JPG أو PNG).</li>
+        <li>في قسم <span class="ui">Vacances &amp; jours fériés</span> أضف العطل بزر <span class="ui">Ajouter +</span>.</li>
+        <li>اضغط <span class="ui">Enregistrer le profil</span>.</li>
+      </ol>
+      <div class="note tip"><b class="h">نصيحة</b>العنوان والهاتف يظهران في رأس بطاقات التلاميذ، والهاتف في جملة «Carte trouvée ?» أسفلها، واسم المدير على ظهر بطاقات الأساتذة. الحقل الفارغ لا يُطبع.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">2</span><h2>الألوان والخط <span class="new">جديد</span></h2><span class="nav">Paramètres › Thème</span></div>
+    <div class="step-body">
+      <ol>
+        <li><b>Couleur principale</b>: لون الأزرار والروابط والعناصر النشطة في كل التطبيق (9 ألوان جاهزة أو <span class="ui">Autre…</span>).</li>
+        <li><b>Couleur du menu</b>: لون القائمة الجانبية. على لون فاتح يصير النص داكناً تلقائياً.</li>
+        <li><b>Police</b>: الخط لكل التطبيق، منها <b>Cairo</b> و<b>Tajawal</b> اللذان يدعمان العربية.</li>
+        <li><b>Mode d'affichage</b>: فاتح أو داكن (لكل جهاز، كل مستخدم يختار وضعه).</li>
+        <li>التغيير يظهر مباشرة؛ اضغط <span class="ui">Enregistrer le thème</span> لحفظه لكل حسابات المركز. <span class="ui">Couleurs d'origine</span> يرجع الشكل الأصلي.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">3</span><h2>الحسابات وصلاحيات السكرتيرة</h2><span class="nav">Administration › Personnel</span></div>
+    <div class="step-body">
+      <h3 class="sub">أ. إضافة مستخدم (مدير أو سكرتيرة)</h3>
+      <ol>
+        <li>اذهب إلى <span class="ui">Personnel › Utilisateurs</span> واضغط <span class="ui">Nouvel Utilisateur</span>.</li>
+        <li>املأ الاسم والإيميل (هو المعرّف) وكلمة السر، واختر الدور، ثم احفظ.</li>
+      </ol>
+      <h3 class="sub">ب. صلاحيات السكرتيرة</h3>
+      <ol>
+        <li>في <span class="ui">Personnel › Secrétaires</span> افتح حساب السكرتيرة.</li>
+        <li>في قسم <span class="ui">Permissions</span> أشّر على الأقسام التي تشتغل فيها: Pointage، Emploi du temps، Inscriptions، Mensualités، Élèves، Formation Pro، Reçus.</li>
+        <li>احفظ. القسم غير المؤشّر لا يظهر في قائمتها ويرفضه الخادم.</li>
+      </ol>
+      <div class="note warn"><b class="h">مهم</b>غيّر كلمات السر الافتراضية فوراً، واختر كلمات قوية (8 أحرف على الأقل، فيها أرقام ورموز). لا تشارك حساب المدير.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">4</span><h2>المواد والأثمنة</h2><span class="nav">Finance › Prix</span></div>
+    <div class="step-body">
+      <p>أهم خطوة: منها يحسب التطبيق ثمن التسجيل والواجب الشهري لكل تلميذ.</p>
+      <ol>
+        <li><b>الدعم المدرسي:</b> في قسم <span class="ui">Soutien Scolaire</span> اضغط <span class="ui">Ajouter une matière</span>، اختر المستوى واكتب المادة وعدد الساعات والثمن الشهري. كرّر لكل مادة في كل مستوى.</li>
+        <li><b>التكوين المهني:</b> في قسم <span class="ui">Formations Professionnelles</span> اضغط <span class="ui">Ajouter une formation</span> واكتب الاسم والمدة والثمن.</li>
+      </ol>
+      <div class="note warn"><b class="h">لماذا الآن؟</b>مادة بدون ثمن تظهر في الواجبات الشهرية «Prix non configuré» ولا يمكن حساب ما على التلميذ.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">5</span><h2>القاعات</h2><span class="nav">Administration › Salles</span></div>
+    <div class="step-body">
+      <ol>
+        <li>اضغط <span class="ui">Nouvelle Salle</span>، واكتب الاسم (مثلاً Salle 101) والسعة والنوع.</li>
+        <li>اختر الحالة <span class="ui">Active</span> أو <span class="ui">Maintenance</span>، ثم <span class="ui">Enregistrer</span>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">6</span><h2>الأساتذة: الحسابات والصلاحيات</h2><span class="nav">Personnel › Professeurs</span></div>
+    <div class="step-body">
+      <ol>
+        <li>اضغط <span class="ui">Nouveau Professeur</span>: أضف <b>الصورة</b> (تُطبع على بطاقته)، والاسم، والهاتف، وCIN، والإيميل.</li>
+        <li>في <span class="ui">Information Financière</span> اختر نوع الأداء: بالساعة، أو أجر ثابت، أو نسبة مئوية.</li>
+        <li>اختر المستويات أو التكوينات التي يدرّسها، ثم <span class="ui">Enregistrer</span>.</li>
+        <li><b>حساب الأستاذ:</b> اضغط زر المفتاح 🔑 بجانب الأستاذ، واكتب إيميلاً وكلمة سر (6 أحرف على الأقل).</li>
+        <li><b>الصلاحيات</b> في نفس النافذة: أشّر على ما يفتح له، ثم <span class="ui">Créer l'accès</span> أو <span class="ui">Mettre à jour</span>.</li>
+      </ol>
+      <table>
+        <tr><th>الصلاحية</th><th>ماذا تفتح</th><th>افتراضياً</th></tr>
+        <tr><td>Présence</td><td>مسح البطاقات والمناداة</td><td>✅</td></tr>
+        <tr><td>Mes élèves</td><td>الغياب والمعدّل لكل تلميذ</td><td>✅</td></tr>
+        <tr><td>Téléphones des parents 🛡️</td><td>أرقام الأولياء وزر WhatsApp</td><td>❌</td></tr>
+        <tr><td>Cours</td><td>مشاركة الملفات والروابط</td><td>✅</td></tr>
+        <tr><td>Contrôles et notes</td><td>الفروض والنقط</td><td>✅</td></tr>
+        <tr><td>Remarques</td><td>ملاحظات تظهر للأولياء</td><td>✅</td></tr>
+        <tr><td>Mon salaire</td><td>الراتب المستلم والباقي</td><td>✅</td></tr>
+      </table>
+      <div class="note priv"><b class="h">الخصوصية</b>الأستاذ يرى مجموعاته وتلاميذه فقط، ولا يرى أبداً أداءات التلاميذ ولا المبالغ. أرقام الأولياء معطيات شخصية: افتحها فقط لمن يحتاجها.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">7</span><h2>التكوينات المهنية</h2><span class="nav">Organisation › Formation Pro</span></div>
+    <div class="step-body">
+      <ol>
+        <li>اضغط <span class="ui">Nouvelle formation</span>، واكتب الاسم والمدة والثمن ووصفاً قصيراً.</li>
+        <li>احفظ. ستظهر في <span class="ui">Inscrits &amp; état</span>.</li>
+      </ol>
+      <p>إذا لم يكن المركز يقدّم تكويناً مهنياً، تجاوز هذه الخطوة.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num setup">8</span><h2>المجموعات وأوقات الحصص</h2><span class="nav">Organisation › Groupes</span></div>
+    <div class="step-body">
+      <p>المجموعة = مستوى + مادة + أستاذ + قاعة + أوقات. منها تُبنى لوائح الحضور، والواجبات الشهرية، واستعمال الزمن، وحضور الأساتذة.</p>
+      <ol>
+        <li>اضغط <span class="ui">Nouveau Groupe</span> واكتب اسماً واضحاً (مثلاً «رياضيات 2 إعدادي – أ»).</li>
+        <li>اختر المستوى والمادة (من لائحة Prix)، أو التكوين.</li>
+        <li>اختر الأستاذ والقاعة.</li>
+        <li>في <span class="ui">Emploi du temps</span> اضغط <span class="ui">Ajouter une séance +</span> لكل حصة: اليوم، ساعة البداية والنهاية.</li>
+        <li>احفظ. إذا تعارضت المجموعة مع أخرى (نفس القاعة أو نفس الأستاذ في نفس الوقت) يظهر تنبيه.</li>
+      </ol>
+      <div class="note warn"><b class="h">أوقات الحصص ضرورية</b>بها يُسجَّل حضور التلاميذ والأساتذة تلقائياً عند المسح، ويُبنى استعمال الزمن. صفحة <span class="ui">Emploi du temps</span> تعرض كل المجموعات وتكشف التعارضات.</div>
+      <div class="note ok"><b class="h">جاهز!</b>انتهى الإعداد الأولي، وتستطيع البدء في تسجيل التلاميذ.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="page-break">
+  <div class="part"><h1>الجزء الثاني: العمل اليومي</h1><p>هذه العمليات تتكرر كل يوم أو كل شهر، ويقوم بأغلبها المدير والسكرتيرة.</p></div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">9</span><h2>تسجيل تلميذ</h2><span class="nav">Au quotidien › Nouvelle inscription</span></div>
+    <div class="step-body">
+      <ol>
+        <li>أضف صورة التلميذ بزر <span class="ui">Ajouter une photo</span> (ملف أو كاميرا الهاتف): تُطبع على بطاقته.</li>
+        <li>املأ المعلومات الشخصية ومعلومات ولي الأمر (رقم الهاتف إجباري)، و<b>المؤسسة التي يدرس فيها</b> (تظهر على بطاقته).</li>
+        <li>اختر <span class="ui">Niveau scolaire</span> أولاً، ثم المواد في <span class="ui">Les Cours de Soutien</span>. المجموع يُحسب تلقائياً.</li>
+        <li>اضغط <span class="ui">Enregistrer l'inscription</span> ثم <span class="ui">Imprimer</span>. المبلغ المؤدى يشمل التسجيل وأول شهر.</li>
+        <li>في نافذة النجاح، زر <span class="ui">Profil</span> يرسل رابط صفحة التلميذ للأولياء عبر WhatsApp.</li>
+      </ol>
+      <h3 class="sub">إدخال التلميذ إلى مجموعته <span class="nav">Au quotidien › Élèves</span></h3>
+      <p>ابحث عن التلميذ، ثم <span class="ui">Assigner au groupe</span> واختر المجموعة.</p>
+      <div class="note warn"><b class="h">لا تنسَ هذه الخطوة</b>التلميذ خارج المجموعات لا يظهر في الحضور ولا في الواجبات حسب المجموعة.</div>
+      <p><b>التكوين المهني:</b> من <span class="ui">Formation Pro › Nouvelle inscription</span>.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">10</span><h2>بطاقات التلاميذ والمتدربين</h2><span class="nav">Élèves › Carte élève</span></div>
+    <div class="step-body">
+      <p>بطاقة بلون المستوى (أخضر للابتدائي، أزرق للإعدادي، بنفسجي للثانوي، برتقالي للمتدربين). في الأعلى اسم المؤسسة وعنوانها وهاتفها؛ وفيها الصورة، والمواد، والمؤسسة التي يدرس فيها التلميذ، ورمز QR، وفي الأسفل «Carte trouvée ? Merci d'appeler l'académie».</p>
+      <ol>
+        <li>في لائحة التلاميذ اضغط زر البطاقة بجانب التلميذ: تظهر بوجهيها، ويمكن إضافة الصورة، ثم <span class="ui">Imprimer la carte</span>.</li>
+        <li>لطبع عدة بطاقات: اختر الفلتر ثم اضغط <span class="ui">Cartes (N)</span>: 9 بطاقات في كل ورقة A4.</li>
+        <li>اطبع على الوجهين (الصفحة الأولى للأمام والثانية للخلف، مرتبة لتتطابق)، أو أرسل الملف لمطبعة PVC.</li>
+      </ol>
+      <div class="note tip"><b class="h">رمز QR آمن</b>يحمل رقماً سرياً فقط (مثل <span dir="ltr">YM-7K3P-9QX2</span>). من يجد بطاقة ضائعة لا يرى أي معلومة.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">11</span><h2>بطاقات الأساتذة <span class="new">جديد</span></h2><span class="nav">Personnel › Professeurs</span></div>
+    <div class="step-body">
+      <p>بطاقة خاصة بالأساتذة، بالأزرق الداكن داخل إطار ذهبي: الصورة، ولوحة «smart card» (رقم البطاقة <span dir="ltr">YP-…</span>، الاسم، المواد، تاريخ البداية)، وكلمة PROFESSEUR. في الخلف: الشروط، والمدير، ورمز QR، ومعلومات الاتصال، ورسالة لمن يجدها.</p>
+      <ol>
+        <li>زر البطاقة 💳 بجانب الأستاذ: معاينة الوجهين، وإضافة الصورة، ثم <span class="ui">Imprimer la carte</span>.</li>
+        <li>زر <span class="ui">Cartes (N)</span> أعلى الصفحة يطبع بطاقات كل الأساتذة المعروضين (9 في A4، وجهان).</li>
+      </ol>
+      <div class="note tip"><b class="h">للطبع</b>الخلفية الداكنة تستهلك حبراً كثيراً: الأفضل الطبع عند مطبعة على PVC أو ورق مقوّى لامع.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">12</span><h2>المسح عند الدخول والحضور</h2><span class="nav">Au quotidien › Pointage (cartes)</span></div>
+    <div class="step-body">
+      <ol>
+        <li>افتح <span class="ui">Pointage (cartes)</span> في حاسوب الاستقبال ووصّل قارئ QR (USB). الخانة جاهزة دائماً.</li>
+        <li><b>بطاقة تلميذ:</b> تظهر النتيجة مع صوت: 🟢 À JOUR، 🟠 PAIEMENT PARTIEL، 🔴 NON PAYÉ، مع المبلغ الباقي والأشهر غير المؤداة. إذا كانت له حصة الآن (أو خلال 45 دقيقة) يُسجَّل حاضراً تلقائياً؛ وإلا يظهر موعد حصته القادمة.</li>
+        <li><b>بطاقة أستاذ:</b> يُسجَّل وصوله إلى حصته: «À l'heure» أو «En retard de … min» (الخطوة 13).</li>
+        <li><b>بالكاميرا:</b> زر <span class="ui">Scanner avec la caméra</span>. ضع رمز QR داخل الإطار: يتلوّن أخضر أو برتقالي أو أحمر، ويظهر فوقه الاسم والحالة والمبلغ.</li>
+        <li><b>QR professeurs:</b> الزر يعرض على شاشة كاملة رمزاً يتغيّر كل 30 ثانية، يمسحه الأساتذة من هواتفهم (الجزء الثالث). اتركه مفتوحاً على شاشة الاستقبال وقت دخول الأساتذة.</li>
+      </ol>
+      <h3 class="sub">ورقة الحضور <span class="nav">Au quotidien › Présence</span></h3>
+      <p>اختر المجموعة: تظهر الورقة الشهرية مع ما سُجّل بالمسح. يمكن التعديل يدوياً وإضافة ملاحظة، ثم <span class="ui">Enregistrer</span> و<span class="ui">Imprimer</span>.</p>
+      <div class="note ok"><b class="h">الغياب</b>الحصص التي لم يُسجَّل فيها أي تلميذ (عطلة، حصة لم تُعقد) لا تُحسب غياباً.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">13</span><h2>حضور الأساتذة <span class="new">جديد</span></h2><span class="nav">Au quotidien › Présence profs</span></div>
+    <div class="step-body">
+      <p>يُسجَّل وصول الأستاذ إلى كل حصة من حصصه (من 45 دقيقة قبل البداية إلى نهايتها) بأربع طرق:</p>
+      <table>
+        <tr><th>الطريقة</th><th>كيف</th></tr>
+        <tr><td>البطاقة</td><td>الاستقبال يمسح بطاقة الأستاذ في Pointage</td></tr>
+        <tr><td>QR المتغيّر</td><td>الأستاذ يضغط «Je suis arrivé» في هاتفه ويمسح «QR professeurs»</td></tr>
+        <tr><td>تلقائياً</td><td>عندما يسجّل الأستاذ حضور تلميذ</td></tr>
+        <tr><td>يدوياً</td><td>المدير من هذه الصفحة: «Marquer présent»</td></tr>
+      </table>
+      <ol>
+        <li><span class="ui">Aujourd'hui</span>: كل حصص اليوم مع الحالة: À l'heure، En retard (+5 دقائق)، Pas encore arrivé، Absent (لا أحد بعد 15 دقيقة)، À venir. زر <span class="ui">Annuler</span> يحذف تسجيلاً خاطئاً.</li>
+        <li><span class="ui">Rapport du mois</span>: لكل أستاذ الحصص المبرمجة، والحضور، والتأخيرات (بالدقائق)، والغيابات، و<b>الساعات المُدرَّسة</b>، ونسبة المواظبة. زر <span class="ui">Imprimer</span>. اضغط السهم لتفاصيل الحصص.</li>
+      </ol>
+      <div class="note tip"><b class="h">ساعة الخادم</b>الصفحة تعرض «Heure du serveur». يجب أن تطابق ساعتك؛ إذا كان فيها فرق أخبر المسؤول التقني. الحساب يبدأ من أول تسجيل وصول في المركز.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">14</span><h2>الواجبات الشهرية</h2><span class="nav">Au quotidien › Mensualités</span></div>
+    <div class="step-body">
+      <ol>
+        <li>اضغط <span class="ui">Nouveau Paiement</span> وابحث عن التلميذ، أو اختره من المجموعة.</li>
+        <li>تظهر الأشهر غير المؤداة: علّم الأشهر، اكتب <span class="ui">Montant reçu</span> واختر طريقة الأداء.</li>
+        <li>اضغط <span class="ui">Payer ces mois</span>، ثم <span class="ui">Imprimer</span> للوصل.</li>
+      </ol>
+      <div class="note tip"><b class="h">أداء جزئي</b>يوزَّع المبلغ على الأشهر المعلّمة من الأقدم إلى الأحدث.</div>
+      <p><span class="ui">Vue par Groupe</span>: حالة كل تلميذ (Payé، Partiel، Impayé). <span class="ui">Historique</span>: كل الأداءات السابقة.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">15</span><h2>المالية</h2><span class="nav">Finance</span></div>
+    <div class="step-body">
+      <table>
+        <tr><th>الصفحة</th><th>الاستعمال</th></tr>
+        <tr><td><span class="ui">État du soutien</span></td><td>نظرة عامة على نشاط الدعم المدرسي ومداخيله.</td></tr>
+        <tr><td><span class="ui">Transactions</span></td><td><span class="ui">Nouvelle Transaction</span>: مدخول أو مصروف (كراء، كهرباء…). أعلى الصفحة: Revenus وDépenses وSolde.</td></tr>
+        <tr><td><span class="ui">Salaires</span></td><td>في بداية الشهر <span class="ui">Générer Salaires</span>، راجع المبالغ بـ <span class="ui">Modifier</span>، ثم <span class="ui">Marquer comme payé</span> عند التسليم.</td></tr>
+        <tr><td><span class="ui">Prix</span></td><td>أثمنة المواد والتكوينات (الخطوة 4).</td></tr>
+      </table>
+      <div class="note tip"><b class="h">الأساتذة بالساعة</b>تقرير «Présence profs» يعطي الساعات المُدرَّسة فعلاً لكل أستاذ: استعمله لمراجعة الرواتب.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">16</span><h2>الوصولات والوثائق</h2><span class="nav">Reçus · Documents</span></div>
+    <div class="step-body">
+      <ol>
+        <li><span class="ui">Reçus</span>: كل الوصولات في تبويبات (Soutien Scolaire، Formation Pro، Autres). ابحث بالاسم أو الرقم، ثم Voir أو Imprimer أو Modifier.</li>
+        <li>لوصل يدوي (مثل بيع كتب): <span class="ui">Nouveau Reçu</span>، أضف الأسطر، ثم <span class="ui">Enregistrer le Reçu</span>. كل الوصولات تُطبع A5.</li>
+        <li><span class="ui">Documents</span>: اختر التلميذ لطبع Fiche de renseignements وFiche de suivi.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><span class="num">17</span><h2>الإشعارات وروابط الأولياء</h2><span class="nav">Notifications · 🔗</span></div>
+    <div class="step-body">
+      <ol>
+        <li><span class="ui">Notifications</span>: اكتب العنوان والرسالة، واختر لمن (الجميع، الأولياء، الأساتذة، أو مجموعة)، ثم <span class="ui">Envoyer</span>.</li>
+        <li>زر 🔗 بجانب التلميذ يعطي رابط صفحته (استعمال الزمن، الحضور، الأداءات، النقط، الدروس، الملاحظات). أرسله بـ WhatsApp.</li>
+        <li><span class="ui">Générer le lien famille</span>: رابط واحد لكل الإخوة. <span class="ui">Générer un nouveau lien</span> يوقف الرابط القديم.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="page-break">
+  <div class="part"><h1>الجزء الثالث: فضاء الأستاذ</h1><p>يدخل الأستاذ بالإيميل وكلمة السر اللذين أنشأهما المدير (الخطوة 6)، فيصل إلى فضائه المصمم للهاتف. يرى فقط التبويبات التي فتحها له المدير.</p></div>
+  <table>
+    <tr><th style="width:38mm">التبويب</th><th>ما فيه</th></tr>
+    <tr><td>🏠 Accueil</td><td>الحصة الحالية، و<b>Ma présence</b>: زر <span class="ui">Je suis arrivé</span> لتسجيل الوصول (يمسح QR الاستقبال) وملخص الشهر (الحصص، التأخيرات، الغيابات، الساعات)، والأرقام، والراتب (إن كان مفتوحاً)، وإشعارات الإدارة.</td></tr>
+    <tr><td>✅ Présence</td><td>زر <span class="ui">Scanner les cartes</span> بكاميرا الهاتف داخل إطار المسح: كل بطاقة تُسجّل التلميذ حاضراً. بدون حصة الآن يظهر موعد الحصة القادمة. لمن نسي بطاقته: حاضر/غائب بجانب اسمه.</td></tr>
+    <tr><td>🗓️ Emploi du temps <span class="new">جديد</span></td><td>حصص الأسبوع يوماً بيوم، اليوم أولاً، مع «En cours» ومجموع الساعات. ظاهر دائماً.</td></tr>
+    <tr><td>👥 Mes élèves <span class="new">جديد</span></td><td>لكل مجموعة: غياب كل تلميذ (هذا الشهر والماضي)، معدّله على 20، معدّل القسم، ومن غاب 3 مرات أو أكثر. مع «Téléphones des parents»: رقم الولي وزر اتصال وWhatsApp.</td></tr>
+    <tr><td>📚 Cours</td><td>مشاركة درس مع مجموعة: ملف (حتى 5 ميغا) أو رابط. يظهر في صفحات التلاميذ.</td></tr>
+    <tr><td>📝 Contrôles</td><td>إنشاء فرض، ثم إدخال النقط والتعليقات. معدّل القسم يُحسب تلقائياً.</td></tr>
+    <tr><td>💬 Remarques</td><td>ملاحظة عن تلميذ (إيجابية، عادية، للمتابعة) تظهر للأولياء.</td></tr>
+  </table>
+  <h3 class="sub">تسجيل الوصول إلى الحصة</h3>
+  <ol>
+    <li>عند الوصول: قدّم بطاقتك للاستقبال ليمسحها، <b>أو</b> افتح <span class="ui">Accueil › Je suis arrivé</span> وامسح الرمز المعروض على شاشة الاستقبال.</li>
+    <li>عندما تسجّل حضور تلاميذك، يُسجَّل حضورك أنت أيضاً تلقائياً.</li>
+    <li>بعد 5 دقائق من بداية الحصة يُعتبر الوصول تأخراً.</li>
+  </ol>
+  <div class="note priv"><b class="h">ما لا يراه الأستاذ</b>أداءات التلاميذ والمبالغ، والإعدادات، والمستخدمون، والمالية، وأقسام فضائه التي لم يفتحها المدير.</div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="page-break">
+  <div class="part"><h1>الجزء الرابع: الأولياء، فضاء السكرتيرة، ونصائح</h1></div>
+
+  <h3 class="sub">ما يراه الأولياء والتلاميذ (بدون حساب، عبر الرابط)</h3>
+  <table>
+    <tr><th style="width:38mm">الصفحة</th><th>المحتوى</th></tr>
+    <tr><td>صفحة التلميذ 🔗</td><td>الحصة القادمة، استعمال الزمن، الحضور، الأداءات شهراً بشهر، النقط ومعدّل القسم، الدروس، ملاحظات الأساتذة، الإشعارات والعطل.</td></tr>
+    <tr><td>صفحة الأسرة 👪</td><td>كل الإخوة في صفحة واحدة، مع مجموع ما يجب أداؤه، وتبويب لكل طفل.</td></tr>
+  </table>
+
+  <h3 class="sub">ما تستطيع السكرتيرة فعله</h3>
+  <p>حسب الصلاحيات التي يفتحها المدير (الخطوة 3): Pointage (تلاميذ وأساتذة، وQR professeurs)، Mensualités، Nouvelle inscription، Élèves (البطاقات وروابط الأولياء)، Reçus، Formation Pro، Emploi du temps. الأثمنة والرواتب والمصاريف والإعدادات والمستخدمون للمدير فقط.</p>
+
+  <h3 class="sub">العمل اليومي باختصار</h3>
+  <table>
+    <tr><th style="width:40mm">متى؟</th><th>ماذا تفعل؟</th></tr>
+    <tr><td>تلميذ جديد</td><td>التسجيل مع الصورة، طبع الوصل، إدخاله إلى مجموعته، طبع بطاقته، إرسال رابط الأولياء.</td></tr>
+    <tr><td>دخول التلاميذ</td><td>مسح البطاقات في Pointage: الحضور يُسجَّل تلقائياً.</td></tr>
+    <tr><td>دخول الأساتذة</td><td>مسح بطاقاتهم، أو ترك «QR professeurs» مفتوحاً على الشاشة.</td></tr>
+    <tr><td>أداء واجب شهري</td><td>Mensualités › Nouveau Paiement، ثم طبع الوصل.</td></tr>
+    <tr><td>أي مصروف</td><td>تسجيله في Transactions.</td></tr>
+    <tr><td>نهاية / بداية الشهر</td><td>تقرير Présence profs، ثم Générer Salaires، ومراجعة Vue par Groupe لمعرفة من لم يؤدِّ.</td></tr>
+  </table>
+
+  <h3 class="sub">مشاكل شائعة وحلولها</h3>
+  <table>
+    <tr><th style="width:52mm">المشكلة</th><th>الحل</th></tr>
+    <tr><td>«Prix non configuré»</td><td>المادة ليس لها ثمن. أضفه في Finance › Prix لنفس المستوى والمادة.</td></tr>
+    <tr><td>التلميذ لا يظهر في الحضور</td><td>لم يُدخَل إلى مجموعة: Assigner au groupe في صفحة Élèves.</td></tr>
+    <tr><td>المواد لا تظهر عند التسجيل</td><td>اختر Niveau scolaire أولاً، وتأكد أن لهذا المستوى مواد في Prix.</td></tr>
+    <tr><td>معلومات خاطئة على الوصل أو البطاقة</td><td>صحّحها في Paramètres › Profil École ثم Enregistrer le profil.</td></tr>
+    <tr><td>«Carte inconnue»</td><td>البطاقة قديمة أو الرمز خاطئ. أعد طبعها من زر البطاقة.</td></tr>
+    <tr><td>الحضور لا يُسجَّل عند المسح</td><td>المجموعة بدون أوقات حصص، أو لا حصة الآن (يظهر موعد الحصة القادمة). أضف الأوقات في Groupes.</td></tr>
+    <tr><td>الأستاذ: «Aucune séance maintenant»</td><td>ليست له حصة الآن أو خلال 45 دقيقة. تحقّق من أوقات مجموعاته.</td></tr>
+    <tr><td>«QR invalide ou expiré»</td><td>الرمز يتغيّر كل 30 ثانية: امسح الرمز المعروض الآن على شاشة الاستقبال، لا صورة قديمة له.</td></tr>
+    <tr><td>«Cette section n'est pas ouverte…»</td><td>المدير لم يفتح هذا القسم: نافذة 🔑 (أستاذ) أو Personnel › Secrétaires (سكرتيرة).</td></tr>
+    <tr><td>ساعة الخادم غير صحيحة</td><td>التأخيرات والغيابات ستكون خاطئة: أخبر المسؤول التقني ليصحّح المنطقة الزمنية.</td></tr>
+    <tr><td>الكاميرا لا تشتغل في الهاتف</td><td>اسمح للمتصفح باستعمال الكاميرا، أو اكتب رمز البطاقة يدوياً.</td></tr>
+    <tr><td>نسيت السكرتيرة أو الأستاذ كلمة السر</td><td>المدير يغيّرها من Personnel (Utilisateurs أو 🔑).</td></tr>
+    <tr><td>«Too many attempts»</td><td>10 محاولات دخول خاطئة. انتظر 15 دقيقة.</td></tr>
+  </table>
+  <div class="note ok"><b class="h">معلومات محفوظة على الخادم</b>كل ما تسجله يُحفظ مباشرة. يمكنك العمل من أي حاسوب أو هاتف بنفس الحساب، ولن تضيع المعلومات إذا أغلقت المتصفح.</div>
+  <div class="note warn"><b class="h">الأمان</b>لا تكتب كلمات السر على ورق قرب الحاسوب، واضغط Déconnexion عند مغادرة المكتب.</div>
+</section>
+
+</body>
+</html>
