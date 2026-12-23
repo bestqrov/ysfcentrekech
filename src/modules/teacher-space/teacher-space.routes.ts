@@ -1,4 +1,6 @@
 import { Router, Response } from 'express';
+import { effectiveTeacherPermissions, sanitizeTeacherPermissions, TeacherPermission } from '../../utils/teacherPermissions';
+import { studentSessionCounts } from '../attendance/held-sessions';
 import { photoLinkOf } from '../../utils/photos';
 import prisma from '../../config/database';
 import { authMiddleware, AuthRequest } from '../../middlewares/auth.middleware';
@@ -15,6 +17,26 @@ import {
 export const teacherSpaceRouter = Router();
 teacherSpaceRouter.use(authMiddleware);
 teacherSpaceRouter.use(roleMiddleware('TEACHER'));
+
+// Sections the admin opened for this teacher (read on each request, so a change
+// applies right away). Routes of a closed section answer 403.
+const permissionsOf = async (userId: string) =>
+    effectiveTeacherPermissions((await prisma.user.findUnique({ where: { id: userId }, select: { permissions: true } }))?.permissions);
+const SECTION_OF_PATH: [RegExp, TeacherPermission][] = [
+    [/^\/(scan|mark)\b/, 'presence'],
+    [/^\/students\b/, 'eleves'],
+    [/^\/materials\b/, 'cours'],
+    [/^\/exams\b/, 'controles'],
+    [/^\/remarks\b/, 'remarques'],
+];
+teacherSpaceRouter.use(async (req: AuthRequest, res: Response, next) => {
+    const section = SECTION_OF_PATH.find(([re]) => re.test(req.path))?.[1];
+    if (!section) { next(); return; }
+    try {
+        if ((await permissionsOf(req.user!.id)).includes(section)) { next(); return; }
+        sendError(res, "Cette section n'est pas ouverte pour votre compte", 'Forbidden', 403);
+    } catch (e: any) { sendError(res, e.message, 'Failed', 500); }
+});
 
 const teacherOf = async (req: AuthRequest) => {
     const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { teacherId: true } });
@@ -47,6 +69,7 @@ teacherSpaceRouter.get('/me', async (req: AuthRequest, res: Response) => {
         const current = findCurrentSession(groups);
         const isPresent = current ? await sessionPresence(current.group.id, current.session) : null;
         sendSuccess(res, {
+            permissions: await permissionsOf(req.user!.id),
             teacher: { id: teacher.id, name: teacher.name, profileToken: teacher.profileToken },
             current: current ? {
                 groupId: current.group.id,
@@ -122,8 +145,9 @@ teacherSpaceRouter.get('/dashboard', async (req: AuthRequest, res: Response) => 
         const teacher = await teacherOf(req);
         const groups = await myGroups(teacher.id);
         const ids = groups.map(g => g.id);
+        const perms = await permissionsOf(req.user!.id);
         const [salary, announcements, materials, exams] = await Promise.all([
-            teacherSalary(teacher.id),
+            perms.includes('salaire') ? teacherSalary(teacher.id) : null,
             listAnnouncements('TEACHERS', ids),
             prisma.courseMaterial.count({ where: { groupId: { in: ids } } }),
             prisma.exam.count({ where: { groupId: { in: ids } } }),
@@ -134,6 +158,52 @@ teacherSpaceRouter.get('/dashboard', async (req: AuthRequest, res: Response) => 
             counts: { groups: groups.length, students: new Set(groups.flatMap(g => g.studentIds)).size, materials, exams },
         });
     } catch (e: any) { fail(res, e, 'Failed to load dashboard'); }
+});
+
+// ----- Mes élèves: absences (this month + last) and average per group -----
+teacherSpaceRouter.get('/students', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const contacts = (await permissionsOf(req.user!.id)).includes('contacts');
+        const groups = await prisma.group.findMany({
+            where: { teacherId: teacher.id },
+            include: { students: { select: { id: true, name: true, surname: true, photoVersion: true, active: true, parentName: true, parentPhone: true, phone: true } }, formation: { select: { name: true } } },
+            orderBy: { name: 'asc' },
+        });
+        const ids = groups.map(g => g.id);
+        const now = new Date();
+        const months = [now.toISOString().slice(0, 7), new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString().slice(0, 7)];
+        const [sheets, exams] = await Promise.all([
+            prisma.groupAttendance.findMany({ where: { groupId: { in: ids }, month: { in: months } } }),
+            prisma.exam.findMany({ where: { groupId: { in: ids } }, select: { groupId: true, maxScore: true, grades: true } }),
+        ]);
+        sendSuccess(res, groups.map(g => ({
+            id: g.id,
+            name: g.name,
+            subject: g.type === 'FORMATION' ? g.formation?.name || g.name : g.subject || g.name,
+            students: g.students.map(st => {
+                const counts = sheets.filter(sh => sh.groupId === g.id)
+                    .map(sh => studentSessionCounts(sh.records, st.id))
+                    .reduce((a, c) => ({ present: a.present + c.present, absent: a.absent + c.absent }), { present: 0, absent: 0 });
+                const scores = exams.filter(e => e.groupId === g.id)
+                    .map(e => ({ score: (e.grades as any)?.[st.id]?.score, max: e.maxScore }))
+                    .filter(x => typeof x.score === 'number')
+                    .map(x => (x.score / (x.max || 20)) * 20);
+                return {
+                    id: st.id,
+                    name: st.name,
+                    surname: st.surname === '.' ? '' : st.surname,
+                    photo: photoLinkOf(st),
+                    active: st.active,
+                    present: counts.present,
+                    absences: counts.absent,
+                    average: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
+                    graded: scores.length,
+                    ...(contacts ? { parentName: st.parentName, parentPhone: st.parentPhone || st.phone } : {}),
+                };
+            }),
+        })));
+    } catch (e: any) { fail(res, e, 'Failed to load students'); }
 });
 
 // ----- Course materials -----
@@ -234,15 +304,15 @@ export const teacherAccessRouter = Router();
 teacherAccessRouter.use(authMiddleware);
 teacherAccessRouter.use(roleMiddleware('ADMIN'));
 
-// GET /teacher-access/:teacherId -> { email } | null
+// GET /teacher-access/:teacherId -> { email, permissions } | null
 teacherAccessRouter.get('/:teacherId', async (req: AuthRequest, res: Response) => {
     try {
-        const user = await prisma.user.findFirst({ where: { role: 'TEACHER', teacherId: req.params.teacherId }, select: { email: true } });
-        sendSuccess(res, user);
+        const user = await prisma.user.findFirst({ where: { role: 'TEACHER', teacherId: req.params.teacherId }, select: { email: true, permissions: true } });
+        sendSuccess(res, user ? { email: user.email, permissions: effectiveTeacherPermissions(user.permissions) } : null);
     } catch (e: any) { fail(res, e, 'Failed'); }
 });
 
-// PUT /teacher-access/:teacherId { email, password? } -> create or update the login
+// PUT /teacher-access/:teacherId { email, password?, permissions? } -> create or update the login
 teacherAccessRouter.put('/:teacherId', async (req: AuthRequest, res: Response) => {
     try {
         const teacher = await prisma.teacher.findUnique({ where: { id: req.params.teacherId } });
@@ -257,10 +327,14 @@ teacherAccessRouter.put('/:teacherId', async (req: AuthRequest, res: Response) =
         if (existing && password && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
         const data: any = { email, name: teacher.name };
         if (password) data.password = await hashPassword(password);
+        if (req.body?.permissions !== undefined) {
+            try { data.permissions = sanitizeTeacherPermissions(req.body.permissions); }
+            catch (err: any) { sendError(res, err.message, 'Validation error', 400); return; }
+        }
         const user = existing
             ? await prisma.user.update({ where: { id: existing.id }, data })
             : await prisma.user.create({ data: { ...data, role: 'TEACHER', teacherId: teacher.id } });
-        sendSuccess(res, { email: user.email }, existing ? 'Accès mis à jour' : 'Accès créé');
+        sendSuccess(res, { email: user.email, permissions: effectiveTeacherPermissions(user.permissions) }, existing ? 'Accès mis à jour' : 'Accès créé');
     } catch (e: any) { fail(res, e, 'Failed to save access'); }
 });
 

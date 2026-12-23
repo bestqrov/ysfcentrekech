@@ -5,7 +5,7 @@ import { Users, BookOpen, ClipboardList, GraduationCap, Wallet, Bell } from 'luc
 import api from '@/lib/api';
 import { TSpace, fmtDate, monthLabel } from './types';
 
-export default function TeacherHome({ space, onGo }: { space: TSpace; onGo: (tab: string) => void }) {
+export default function TeacherHome({ space, onGo, allowed = () => true }: { space: TSpace; onGo: (tab: string) => void; allowed?: (tab: string) => boolean }) {
     const [dash, setDash] = useState<any>(null);
     useEffect(() => { api.get('/teacher-space/dashboard').then(r => setDash(r.data.data)).catch(() => { }); }, []);
     const c = space.current;
@@ -19,21 +19,21 @@ export default function TeacherHome({ space, onGo }: { space: TSpace; onGo: (tab
                     <>
                         <h1 className="text-2xl font-black mt-1">{c.subject}</h1>
                         <p className="text-sm opacity-90">{c.group} · {c.startTime}–{c.endTime}{c.room ? ` · ${c.room}` : ''}</p>
-                        <button onClick={() => onGo('presence')} className="mt-3 inline-flex items-center gap-2 bg-white/20 rounded-full px-4 py-1.5 text-sm font-semibold">
+                        {allowed('presence') && <button onClick={() => onGo('presence')} className="mt-3 inline-flex items-center gap-2 bg-white/20 rounded-full px-4 py-1.5 text-sm font-semibold">
                             <Users size={16} /> {cg?.students.filter(s => s.present).length || 0} / {cg?.students.length || 0} présents — faire l&apos;appel
-                        </button>
+                        </button>}
                     </>
                 ) : <h1 className="text-xl font-bold mt-1">Pas de séance en cours</h1>}
             </section>
 
             <div className="grid grid-cols-2 gap-3">
                 {[
-                    { icon: Users, label: 'Groupes', v: dash?.counts.groups ?? space.groups.length, tab: 'presence' },
-                    { icon: GraduationCap, label: 'Élèves', v: dash?.counts.students ?? '—', tab: 'presence' },
+                    { icon: Users, label: 'Groupes', v: dash?.counts.groups ?? space.groups.length, tab: 'emploi' },
+                    { icon: GraduationCap, label: 'Élèves', v: dash?.counts.students ?? '—', tab: allowed('eleves') ? 'eleves' : 'presence' },
                     { icon: BookOpen, label: 'Cours partagés', v: dash?.counts.materials ?? '—', tab: 'cours' },
                     { icon: ClipboardList, label: 'Contrôles', v: dash?.counts.exams ?? '—', tab: 'controles' },
                 ].map(x => (
-                    <button key={x.label} onClick={() => onGo(x.tab)} className="rounded-2xl bg-white border p-4 text-left">
+                    <button key={x.label} onClick={() => allowed(x.tab) && onGo(x.tab)} className="rounded-2xl bg-white border p-4 text-left">
                         <x.icon className="text-sky-600 mb-2" size={22} />
                         <p className="text-2xl font-black text-gray-900">{x.v}</p>
                         <p className="text-xs font-semibold text-gray-500">{x.label}</p>
@@ -41,7 +41,8 @@ export default function TeacherHome({ space, onGo }: { space: TSpace; onGo: (tab
                 ))}
             </div>
 
-            <section className="rounded-3xl bg-white border p-4">
+            {/* Salary: hidden when the admin closed "Mon salaire" (dashboard returns salary: null) */}
+            {(!dash || dash.salary) && <section className="rounded-3xl bg-white border p-4">
                 <p className="font-bold text-gray-900 flex items-center gap-2 mb-3"><Wallet size={18} className="text-emerald-600" /> Mon salaire (année scolaire)</p>
                 {!dash ? <p className="text-sm text-gray-400">Chargement…</p> : (
                     <>
@@ -64,7 +65,7 @@ export default function TeacherHome({ space, onGo }: { space: TSpace; onGo: (tab
                         )}
                     </>
                 )}
-            </section>
+            </section>}
 
             <section className="rounded-3xl bg-white border p-4">
                 <p className="font-bold text-gray-900 flex items-center gap-2 mb-3"><Bell size={18} className="text-sky-600" /> Notifications de l&apos;administration</p>

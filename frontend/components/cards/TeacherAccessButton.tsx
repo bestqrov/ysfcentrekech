@@ -2,13 +2,16 @@
 
 import { createPortal } from 'react-dom';
 import { useState } from 'react';
-import { KeyRound, X, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { KeyRound, X, Eye, EyeOff, Loader2, ShieldAlert } from 'lucide-react';
 import api from '@/lib/api';
+import { TEACHER_SECTIONS, DEFAULT_TEACHER_PERMISSIONS } from '@/lib/teacherPermissions';
 
-// Admin: create / update / remove the login of a teacher (role TEACHER)
+// Admin: create / update / remove the login of a teacher (role TEACHER) and
+// choose which sections of the teacher space he can use
 export default function TeacherAccessButton({ teacherId, name, email: defaultEmail }: { teacherId: string; name: string; email?: string | null }) {
     const [open, setOpen] = useState(false);
-    const [account, setAccount] = useState<{ email: string } | null>(null);
+    const [account, setAccount] = useState<{ email: string; permissions?: string[] } | null>(null);
+    const [permissions, setPermissions] = useState<string[]>(DEFAULT_TEACHER_PERMISSIONS);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [show, setShow] = useState(false);
@@ -21,16 +24,17 @@ export default function TeacherAccessButton({ teacherId, name, email: defaultEma
             const acc = (await api.get(`/teacher-access/${teacherId}`)).data.data;
             setAccount(acc);
             setEmail(acc?.email || defaultEmail || '');
-        } catch { setAccount(null); setEmail(defaultEmail || ''); }
+            setPermissions(acc?.permissions || DEFAULT_TEACHER_PERMISSIONS);
+        } catch { setAccount(null); setEmail(defaultEmail || ''); setPermissions(DEFAULT_TEACHER_PERMISSIONS); }
     };
 
     const save = async () => {
         setBusy(true); setMsg(null);
         try {
-            const res = await api.put(`/teacher-access/${teacherId}`, { email, password });
+            const res = await api.put(`/teacher-access/${teacherId}`, { email, password, permissions });
             setAccount(res.data.data);
             setPassword('');
-            setMsg({ ok: true, text: account ? 'Accès mis à jour' : 'Accès créé : le professeur peut se connecter' });
+            setMsg({ ok: true, text: account ? 'Accès et permissions mis à jour' : 'Accès créé : le professeur peut se connecter' });
         } catch (e: any) {
             setMsg({ ok: false, text: e?.response?.data?.error || "Échec de l'enregistrement" });
         } finally { setBusy(false); }
@@ -49,13 +53,13 @@ export default function TeacherAccessButton({ teacherId, name, email: defaultEma
             <button type="button" onClick={openModal} title="Accès professeur (connexion)" className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg"><KeyRound size={16} /></button>
             {open && typeof document !== 'undefined' && createPortal(
                 <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-2">
                             <h3 className="text-lg font-bold text-gray-900">Accès de {name}</h3>
                             <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
                         </div>
                         <p className="text-sm text-gray-500 mb-4">
-                            Le professeur se connecte avec cet email pour scanner les cartes et marquer la présence de ses groupes. Il ne voit pas les paiements.
+                            Le professeur se connecte avec cet email à son espace (ses groupes uniquement). Il ne voit jamais les paiements des élèves.
                         </p>
                         <p className={`text-xs font-semibold mb-3 ${account ? 'text-green-700' : 'text-gray-500'}`}>{account ? `✓ Accès actif (${account.email})` : 'Aucun accès pour le moment'}</p>
                         <div className="space-y-3">
@@ -68,6 +72,33 @@ export default function TeacherAccessButton({ teacherId, name, email: defaultEma
                                     <button type="button" onClick={() => setShow(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
                                 </div>
                             </label>
+                        </div>
+
+                        {/* Sections of the teacher space */}
+                        <div className="mt-5">
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-sm font-bold text-gray-800">Permissions</p>
+                                <div className="flex gap-3 text-xs">
+                                    <button type="button" onClick={() => setPermissions(TEACHER_SECTIONS.map(s => s.key))} className="text-amber-700 hover:underline">Tout cocher</button>
+                                    <button type="button" onClick={() => setPermissions([])} className="text-gray-500 hover:underline">Tout décocher</button>
+                                </div>
+                            </div>
+                            <p className="text-xs text-gray-500 mb-2">Accueil, emploi du temps et notifications sont toujours visibles.</p>
+                            <div className="space-y-1.5">
+                                {TEACHER_SECTIONS.map(sec => {
+                                    const checked = permissions.includes(sec.key);
+                                    return (
+                                        <label key={sec.key} className={`flex items-start gap-3 rounded-xl border p-2.5 cursor-pointer ${checked ? 'border-amber-300 bg-amber-50/60' : 'border-gray-200'}`}>
+                                            <input type="checkbox" className="mt-1 accent-amber-500" checked={checked}
+                                                onChange={() => setPermissions(p => checked ? p.filter(k => k !== sec.key) : [...p, sec.key])} />
+                                            <span>
+                                                <span className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">{sec.label}{sec.sensitive && <ShieldAlert size={14} className="text-red-500" />}</span>
+                                                <span className="block text-xs text-gray-500">{sec.description}</span>
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
                         </div>
                         {msg && <p className={`mt-3 text-sm ${msg.ok ? 'text-green-700' : 'text-red-600'}`}>{msg.text}</p>}
                         <div className="mt-5 flex items-center justify-between gap-2">
