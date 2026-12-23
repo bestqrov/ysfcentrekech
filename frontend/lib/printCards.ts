@@ -208,45 +208,54 @@ const ICON = {
 };
 const icon = (k: keyof typeof ICON) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
+// Premium navy & gold design, deliberately unlike the student cards (white with
+// coloured waves): double gold frame, corner ornaments, gold-ringed photo,
+// gold-foil "PROFESSEUR", serif name. QR on a white tile so it always scans.
+const GOLD_DEFS = `<defs>
+  <linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#a77a12"/><stop offset="0.25" stop-color="#f3d77a"/><stop offset="0.5" stop-color="#c49a2c"/>
+    <stop offset="0.75" stop-color="#f8e7a1"/><stop offset="1" stop-color="#9c7010"/>
+  </linearGradient></defs>`;
+const corner = (x: number, y: number, sx: number, sy: number) =>
+    `<path d="M${x} ${y + 5 * sy} L${x} ${y} L${x + 5 * sx} ${y}" fill="none" stroke="url(#tg)" stroke-width="0.45"/>
+     <rect x="${x + 1.2 * sx - 0.55}" y="${y + 1.2 * sy - 0.55}" width="1.1" height="1.1" transform="rotate(45 ${x + 1.2 * sx} ${y + 1.2 * sy})" fill="url(#tg)"/>`;
+const goldFrame = () => `
+  <svg class="t-frame" viewBox="0 0 54 86" preserveAspectRatio="none">${GOLD_DEFS}
+    <rect x="1.6" y="1.6" width="50.8" height="82.8" rx="2.2" fill="none" stroke="url(#tg)" stroke-width="0.7"/>
+    <rect x="2.9" y="2.9" width="48.2" height="80.2" rx="1.4" fill="none" stroke="url(#tg)" stroke-width="0.18" opacity="0.9"/>
+    ${corner(4.2, 4.2, 1, 1)}${corner(49.8, 4.2, -1, 1)}${corner(4.2, 81.8, 1, -1)}${corner(49.8, 81.8, -1, -1)}
+  </svg>`;
+const divider = (top: string) => `<div class="t-div" style="top:${top}"><i></i><b></b><i></i></div>`;
+
 const teacherFront = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
-    const c = school.accent || '#16a34a';
-    const since = t.since ? new Date(t.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '—';
+    const since = t.since ? new Date(t.since).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : '—';
     const initials = t.name.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
     return `
-<div class="card tcard" style="--c:${c}">
-  <svg class="t-bg" viewBox="0 0 54 86" preserveAspectRatio="none">
-    <polygon points="0,0 54,0 54,19 0,31" fill="${c}"/>
-    <polygon points="0,31 54,19 54,21.6 0,33.6" fill="${NAVY}"/>
-    <polygon points="0,33.6 54,21.6 54,23.4 0,35.4" fill="${c}" opacity="0.35"/>
-    <polygon points="54,63 54,86 41,86" fill="${NAVY}"/>
-    <polygon points="54,58.5 54,61.6 39.2,86 36,86" fill="${c}"/>
-  </svg>
-  <div class="t-brand"><img src="${esc(logo)}" alt=""/><div><b>${esc(school.schoolName || 'YOUMED Académie Privée')}</b><span>Année ${esc(t.year)}</span></div></div>
-  <div class="t-photo">${t.photo ? `<img src="${esc(t.photo)}" alt=""/>` : `<b>${esc(initials)}</b>`}</div>
+<div class="card tcard">
+  ${goldFrame()}
+  <div class="t-head"><img src="${esc(logo)}" alt=""/><span>${esc(school.schoolName || 'YOUMED Académie Privée')}</span></div>
+  <div class="t-photo"><div>${t.photo ? `<img src="${esc(t.photo)}" alt=""/>` : `<b>${esc(initials)}</b>`}</div></div>
   <div class="t-name">${esc(t.name)}</div>
-  <table class="info t-info">
-    <tr><th>Matières</th><td>${esc(t.subjects.join(', ') || '—')}</td></tr>
-    <tr><th>N° carte</th><td>${esc(t.cardCode)}</td></tr>
-    <tr><th>Depuis</th><td>${esc(since)}</td></tr>
-    ${t.phone ? `<tr><th>Tél.</th><td>${esc(t.phone)}</td></tr>` : ''}
-  </table>
+  <div class="t-role"><i></i><span>PROFESSEUR</span><i></i></div>
+  <div class="t-subj">${esc(t.subjects.join(' · ') || '')}</div>
+  <div class="t-meta">
+    <div><small>N° carte</small><span>${esc(t.cardCode)}</span></div>
+    <div><small>Depuis</small><span>${esc(since)}</span></div>
+    ${t.phone ? `<div class="full"><small>Tél.</small><span>${esc(t.phone)}</span></div>` : ''}
+  </div>
   <div class="t-qr">${qr}</div>
-  <div class="t-role">PROFESSEUR</div>
+  ${divider('75mm')}
+  <div class="t-year">ANNÉE SCOLAIRE ${esc(t.year)}</div>
 </div>`;
 };
 
 const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
-    const c = school.accent || '#16a34a';
     const address = [school.address, school.city].filter(Boolean).join(', ');
     return `
-<div class="card tcard back" style="--c:${c}">
-  <svg class="t-bg" viewBox="0 0 54 86" preserveAspectRatio="none">
-    <polygon points="0,0 15,0 0,17" fill="${NAVY}"/>
-    <polygon points="18,0 20.8,0 0,21.6 0,18.8" fill="${c}"/>
-    <polygon points="54,86 54,64 34,86" fill="${NAVY}"/>
-    <polygon points="54,60.5 54,63.2 31.3,86 28.6,86" fill="${c}"/>
-  </svg>
-  <div class="t-bback"><img src="${esc(logo)}" alt=""/><b>${esc(school.schoolName || 'YOUMED Académie Privée')}</b></div>
+<div class="card tcard back">
+  ${goldFrame()}
+  <div class="t-bhead"><img src="${esc(logo)}" alt=""/><span>${esc(school.schoolName || 'YOUMED Académie Privée')}</span></div>
+  ${divider('19.6mm')}
   <div class="t-terms">
     <p class="t-h">Conditions d'utilisation</p>
     <ul>
@@ -262,38 +271,59 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
     ${school.phone ? `<p>${icon('phone')}<span>${esc(school.phone)}</span></p>` : ''}
   </div>
   <div class="t-qrb">${qr}</div>
+  <div class="t-found">${school.phone ? `Carte trouvée ? Merci d'appeler le <b>${esc(school.phone)}</b>` : "Carte trouvée ? Merci de la rapporter à l'établissement."}</div>
 </div>`;
 };
 
 const TEACHER_CSS = `
-.tcard { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
-.t-bg { position: absolute; inset: 0; width: 54mm; height: 85.6mm; }
-.t-brand { position: absolute; top: 3mm; left: 3mm; right: 3mm; display: flex; align-items: center; gap: 1.6mm; color: #fff; }
-.t-brand img { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 1.6mm; padding: 0.4mm; flex-shrink: 0; }
-.t-brand b { display: block; font-size: 2.5mm; font-weight: 900; line-height: 1.1; }
-.t-brand span { display: block; font-size: 1.7mm; opacity: 0.9; margin-top: 0.3mm; }
-.t-photo { position: absolute; top: 13.5mm; left: 50%; transform: translateX(-50%); width: 25mm; height: 25mm; border-radius: 50%; background: #f3f4f6; border: 1.2mm solid #fff; box-shadow: 0 0 0 0.7mm var(--c); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.tcard { color: #e8edf5; background:
+  repeating-linear-gradient(135deg, rgb(255 255 255 / 0.025) 0 0.35mm, transparent 0.35mm 1.6mm),
+  radial-gradient(circle at 50% 28%, #1d3354 0%, #0f1e35 55%, #0a1426 100%); box-shadow: none; }
+.t-frame { position: absolute; inset: 0; width: 54mm; height: 85.6mm; }
+.t-gold { background: linear-gradient(135deg, #a77a12, #f3d77a 30%, #c49a2c 55%, #f8e7a1 75%, #9c7010); }
+.t-head { position: absolute; top: 4.8mm; left: 6mm; right: 6mm; display: flex; flex-direction: column; align-items: center; gap: 0.9mm; }
+.t-head img { width: 5.6mm; height: 5.6mm; object-fit: contain; background: #fff; border-radius: 50%; padding: 0.5mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
+.t-head span { font-size: 1.85mm; font-weight: 700; letter-spacing: 0.32mm; text-transform: uppercase; color: #f4f1e8; text-align: center; line-height: 1.15; }
+.t-div { position: absolute; left: 14mm; right: 14mm; display: flex; align-items: center; gap: 0.8mm; }
+.t-div i { flex: 1; height: 0.18mm; background: linear-gradient(90deg, transparent, #d9b65c); }
+.t-div i:last-child { background: linear-gradient(90deg, #d9b65c, transparent); }
+.t-div b { width: 1mm; height: 1mm; transform: rotate(45deg); background: #e7c873; }
+.t-photo { position: absolute; top: 15.6mm; left: 50%; transform: translateX(-50%); width: 22.5mm; height: 22.5mm; border-radius: 50%; padding: 0.75mm;
+  background: linear-gradient(135deg, #a77a12, #f3d77a 30%, #c49a2c 55%, #f8e7a1 75%, #9c7010); box-shadow: 0 0.6mm 1.6mm rgb(0 0 0 / 0.45); }
+.t-photo > div { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #22385a; border: 0.5mm solid #0f1e35; display: flex; align-items: center; justify-content: center; }
 .t-photo img { width: 100%; height: 100%; object-fit: cover; }
-.t-photo b { font-size: 9mm; color: var(--c); }
-.t-name { position: absolute; top: 41mm; left: 2.5mm; right: 2.5mm; text-align: center; font-weight: 900; font-size: 3.5mm; text-transform: uppercase; color: ${NAVY}; line-height: 1.1; }
-.t-info { top: 47mm; left: 3.5mm; width: 33mm; }
-.t-qr { position: absolute; right: 3mm; top: 47.5mm; width: 12mm; height: 12mm; }
+.t-photo b { font-family: Georgia, 'Times New Roman', serif; font-size: 8.5mm; color: #e7c873; font-weight: 400; }
+.t-name { position: absolute; top: 40.6mm; left: 4mm; right: 4mm; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 3.7mm; color: #ffffff; line-height: 1.1; letter-spacing: 0.1mm; }
+.t-role { position: absolute; top: 46.2mm; left: 6mm; right: 6mm; display: flex; align-items: center; gap: 1.2mm; }
+.t-role i { flex: 1; height: 0.18mm; background: #c9a649; opacity: 0.8; }
+.t-role span { font-size: 2.55mm; font-weight: 900; letter-spacing: 0.75mm; padding-left: 0.75mm;
+  background: linear-gradient(135deg, #b8862a, #f6dc85 35%, #c99d33 60%, #fbeaa8 80%, #a87914); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.t-subj { position: absolute; top: 50.4mm; left: 5mm; right: 5mm; text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 2.05mm; color: #e3c878; line-height: 1.2; }
+.t-meta { position: absolute; top: 57.6mm; left: 6.2mm; width: 26mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 1.6mm; }
+.t-meta .full { grid-column: span 2; }
+.t-meta small { display: block; font-size: 1.45mm; text-transform: uppercase; letter-spacing: 0.15mm; color: #c9a649; font-weight: 700; }
+.t-meta span { display: block; font-size: 1.95mm; color: #f1f4f9; font-weight: 600; white-space: nowrap; }
+.t-qr { position: absolute; right: 6.2mm; top: 56.4mm; width: 14mm; height: 14mm; padding: 0.9mm; background: #fff; border-radius: 1.2mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
 .t-qr svg, .t-qrb svg { width: 100%; height: 100%; display: block; }
-.t-role { position: absolute; left: 3.5mm; bottom: 4.5mm; font-size: 4.8mm; font-weight: 900; letter-spacing: 0.15mm; color: ${NAVY}; line-height: 1; }
-.t-bback { position: absolute; top: 4mm; right: 3.5mm; left: 14mm; display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 1mm; }
-.t-bback img { width: 10mm; height: 10mm; object-fit: contain; }
-.t-bback b { font-size: 2.6mm; font-weight: 900; color: ${NAVY}; line-height: 1.1; }
-.t-terms { position: absolute; top: 24mm; left: 3.5mm; right: 3.5mm; font-size: 1.85mm; color: #374151; line-height: 1.35; }
-.t-h { margin: 0 0 0.8mm; font-weight: 800; font-size: 2.2mm; color: ${NAVY}; }
-.t-terms ul { margin: 0; padding-left: 2.6mm; }
-.t-terms li { margin-bottom: 0.4mm; }
-.t-sign { position: absolute; top: 44mm; right: 4mm; width: 24mm; text-align: center; font-size: 1.8mm; color: #374151; }
-.t-sign span { display: block; font-weight: 700; min-height: 2.4mm; }
-.t-sign i { display: block; border-top: 0.25mm solid #9ca3af; margin: 2.8mm 0 0.5mm; }
-.t-contact { position: absolute; top: 54mm; left: 3.5mm; right: 4mm; font-size: 1.8mm; color: #1f2937; }
+.t-year { position: absolute; bottom: 6.2mm; left: 0; right: 0; text-align: center; font-size: 1.6mm; letter-spacing: 0.4mm; color: #c9a649; font-weight: 700; }
+.t-bhead { position: absolute; top: 5.4mm; left: 6mm; right: 6mm; display: flex; flex-direction: column; align-items: center; gap: 1mm; }
+.t-bhead img { width: 8.5mm; height: 8.5mm; object-fit: contain; background: #fff; border-radius: 50%; padding: 0.6mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
+.t-bhead span { font-size: 2mm; font-weight: 700; letter-spacing: 0.3mm; text-transform: uppercase; color: #f4f1e8; text-align: center; }
+.t-terms { position: absolute; top: 22.6mm; left: 6.2mm; right: 6.2mm; font-size: 1.8mm; color: #d9e0ea; line-height: 1.38; }
+.t-h { margin: 0 0 0.8mm; font-size: 1.85mm; font-weight: 800; letter-spacing: 0.3mm; text-transform: uppercase; color: #e3c878; }
+.t-terms ul { margin: 0; padding-left: 2.4mm; }
+.t-terms li { margin-bottom: 0.35mm; }
+.t-terms li::marker { color: #d9b65c; }
+.t-sign { position: absolute; top: 40.6mm; right: 6.2mm; width: 22mm; text-align: center; font-size: 1.75mm; color: #d9e0ea; }
+.t-sign span { display: block; font-family: Georgia, serif; font-style: italic; font-size: 2.1mm; color: #fff; min-height: 2.6mm; }
+.t-sign i { display: block; height: 0.2mm; background: linear-gradient(90deg, transparent, #d9b65c, transparent); margin: 2.6mm 0 0.5mm; }
+.t-sign small { color: #c9a649; letter-spacing: 0.15mm; text-transform: uppercase; font-size: 1.45mm; font-weight: 700; }
+.t-contact { position: absolute; top: 51.4mm; left: 6.2mm; right: 6.2mm; font-size: 1.75mm; color: #e8edf5; }
 .t-contact p { margin: 0 0 0.9mm; display: flex; align-items: flex-start; gap: 1.2mm; }
-.t-contact svg { width: 2.4mm; height: 2.4mm; flex-shrink: 0; color: var(--c); }
-.t-qrb { position: absolute; left: 4mm; bottom: 4mm; width: 13mm; height: 13mm; }
+.t-contact svg { width: 2.3mm; height: 2.3mm; flex-shrink: 0; color: #e3c878; }
+.t-qrb { position: absolute; left: 50%; transform: translateX(-50%); top: 61mm; width: 13mm; height: 13mm; padding: 0.9mm; background: #fff; border-radius: 1.2mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
+.t-found { position: absolute; bottom: 5.4mm; left: 5mm; right: 5mm; text-align: center; font-size: 1.5mm; color: #c7cfdb; }
+.t-found b { color: #e3c878; }
 `;
 
 const teacherDoc = (title: string, body: string) =>
