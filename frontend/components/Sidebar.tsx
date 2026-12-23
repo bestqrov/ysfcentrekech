@@ -270,7 +270,8 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     <>
       <button
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        className="md:hidden fixed top-4 left-4 z-50 p-3 rounded-xl bg-[#1e293b] text-white shadow-lg border border-[#334155]"
+        className="app-sidebar-toggle md:hidden fixed top-4 left-4 z-50 p-3 rounded-xl text-white shadow-lg border border-[#334155]"
+        style={{ background: 'var(--sb-bg)' }}
         aria-label="Toggle menu"
       >
         {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -284,14 +285,15 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       )}
 
       <aside className={`
-        fixed md:static inset-y-0 left-0 z-40 shrink-0
+        app-sidebar fixed md:static inset-y-0 left-0 z-40 shrink-0
         w-72 text-slate-300
         flex flex-col border-r border-[#334155]/50 shadow-2xl
         transition-transform duration-300 ease-spring
         ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}
         style={{
-          background: 'radial-gradient(circle at 0% 0%, #2e3b4e 0%, #1e293b 100%)'
+          // Menu colour from Paramètres › Thème (defaults in globals.css)
+          background: 'radial-gradient(circle at 0% 0%, var(--sb-bg-2) 0%, var(--sb-bg) 100%)'
         }}
       >
         <div className="p-4">

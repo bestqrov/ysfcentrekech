@@ -12,6 +12,7 @@ export interface UpdateSettingsData {
     phone?: string | null;
     email?: string | null;
     holidays?: { label: string; start: string; end: string }[];
+    theme?: { primary: string | null; sidebar: string | null; font: string | null };
 }
 
 const DEFAULT_SCHOOL_NAME = 'YOUMED Académie Privée';
@@ -51,6 +52,7 @@ export const getPublicProfile = async (): Promise<any> => {
         email: s.email,
         academicYear: s.academicYear,
         holidays: Array.isArray(s.holidays) ? s.holidays : [],
+        theme: s.theme || null,
     };
 };
 

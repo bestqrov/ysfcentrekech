@@ -217,6 +217,7 @@ model Settings {
   phone        String?
   email        String?
   holidays     Json?    // [{ label, start: "YYYY-MM-DD", end: "YYYY-MM-DD" }]
+  theme        Json?    // { primary, sidebar, font } — appearance chosen in Paramètres › Thème
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

@@ -43,6 +43,16 @@ export const update = async (req: Request, res: Response): Promise<void> => {
                 .map((h: any) => ({ label: h.label.trim(), start: h.start, end: h.end || h.start }))
                 .sort((a: any, b: any) => a.start.localeCompare(b.start));
         }
+        // Appearance: colours as #rrggbb, font from the list offered in the app
+        if (body.theme && typeof body.theme === 'object') {
+            const HEX = /^#[0-9a-fA-F]{6}$/;
+            const FONT = /^[a-z0-9-]{1,30}$/;
+            updateData.theme = {
+                primary: HEX.test(body.theme.primary) ? body.theme.primary.toLowerCase() : null,
+                sidebar: HEX.test(body.theme.sidebar) ? body.theme.sidebar.toLowerCase() : null,
+                font: FONT.test(body.theme.font) ? body.theme.font : null,
+            };
+        }
         for (const field of TEXT_FIELDS) {
             if (body[field] !== undefined) {
                 updateData[field] = typeof body[field] === 'string' ? body[field].trim() || null : null;

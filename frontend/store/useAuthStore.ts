@@ -31,6 +31,9 @@ type AuthState = {
 // Old pages kept some lists in the browser. When another centre logs in on the
 // same computer, drop them so nothing from the previous centre shows up.
 const LEGACY_LOCAL_KEYS = ['receipts', 'groups', 'professors', 'salary-payments', 'monthly-attendance', 'rooms'];
+const refreshSchoolProfile = () => {
+    import('../hooks/useSchoolProfile').then(m => m.fetchSchoolProfile(true)).catch(() => { });
+};
 const rememberCentre = (centreId?: string | null) => {
     if (typeof window === 'undefined' || !centreId) return;
     const previous = localStorage.getItem('centreId');
@@ -91,6 +94,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             rememberCentre(centre?.id);
             setAccessToken(token);
             set({ user: user, centre, accessToken: token });
+            refreshSchoolProfile();
             return { success: true };
         } catch (err: any) {
             console.error('Login error details:', err);
@@ -107,6 +111,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             rememberCentre(centre?.id);
             setAccessToken(token);
             set({ user, centre, accessToken: token });
+            refreshSchoolProfile();
             return { success: true };
         } catch (err: any) {
             return { success: false, message: err.response?.data?.error || err.response?.data?.message || 'Erreur réseau' };

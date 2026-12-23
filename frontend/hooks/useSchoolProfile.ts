@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import { getDefaultLogo } from '@/lib/branding';
+import type { AppTheme } from '@/lib/theme';
 
 export interface SchoolProfile {
     schoolName: string;
@@ -11,6 +12,7 @@ export interface SchoolProfile {
     city?: string;
     phone?: string;
     email?: string;
+    theme?: AppTheme | null;
 }
 
 export const SCHOOL_PROFILE_KEY = 'school-profile';
@@ -26,6 +28,7 @@ export const normalizeProfile = (raw: any): SchoolProfile => ({
     city: raw?.city || '',
     phone: raw?.phone || '',
     email: raw?.email || '',
+    theme: raw?.theme || null,
 });
 
 export const readCachedProfile = (): SchoolProfile => {

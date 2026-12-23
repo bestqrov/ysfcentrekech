@@ -1,3 +1,5 @@
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
     content: [
@@ -8,19 +10,15 @@ module.exports = {
     darkMode: 'class',
     theme: {
         extend: {
+            // Palettes driven by CSS variables (defaults in globals.css), so the
+            // main colour can be changed in Paramètres › Thème — see lib/theme.ts
             colors: {
-                primary: {
-                    50: '#eff6ff',
-                    100: '#dbeafe',
-                    200: '#bfdbfe',
-                    300: '#93c5fd',
-                    400: '#60a5fa',
-                    500: '#3b82f6',
-                    600: '#2563eb',
-                    700: '#1d4ed8',
-                    800: '#1e40af',
-                    900: '#1e3a8a',
-                },
+                primary: Object.fromEntries(SHADES.map(k => [k, `rgb(var(--c-primary-${k}) / <alpha-value>)`])),
+                blue: Object.fromEntries(SHADES.map(k => [k, `rgb(var(--c-blue-${k}) / <alpha-value>)`])),
+                indigo: Object.fromEntries(SHADES.map(k => [k, `rgb(var(--c-indigo-${k}) / <alpha-value>)`])),
+            },
+            fontFamily: {
+                sans: ['var(--app-font)'],
             },
         },
     },
