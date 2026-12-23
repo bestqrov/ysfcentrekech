@@ -3,6 +3,9 @@ import { loginUser } from './auth.service';
 import { sendSuccess, sendError } from '../utils/response';
 import { createUser } from '../modules/users/users.service';
 import { effectivePermissions } from '../utils/secretaryPermissions';
+import { signupCentre, SignupError, centreSummary } from '../modules/centres/centres.service';
+import { loginUser as loginAfterSignup } from './auth.service';
+import { AuthRequest } from '../middlewares/auth.middleware';
 
 export const login = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -101,5 +104,30 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
         );
     } catch (error: any) {
         sendError(res, error.message, 'Failed to fetch user profile', 500);
+    }
+};
+
+// POST /auth/signup — a new centre starts a free trial with its admin account,
+// and is logged in straight away
+export const signup = async (req: Request, res: Response): Promise<void> => {
+    try {
+        await signupCentre(req.body || {});
+        const result = await loginAfterSignup({ email: String(req.body.email), password: String(req.body.password) });
+        sendSuccess(res, result, 'Centre created', 201);
+    } catch (error: any) {
+        if (error instanceof SignupError) { sendError(res, error.message, 'Signup failed', 400); return; }
+        console.error('Signup error:', error);
+        sendError(res, 'Inscription impossible, réessayez', 'Signup failed', 500);
+    }
+};
+
+// GET /auth/centre — the current centre: plan, trial days left, limits
+export const getCentreInfo = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const summary = req.user?.centreId ? await centreSummary(req.user.centreId) : null;
+        if (!summary) { sendError(res, 'Centre introuvable', 'Not found', 404); return; }
+        sendSuccess(res, summary);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed', 500);
     }
 };

@@ -1,4 +1,5 @@
-import prisma from '../../config/database';
+import prisma, { rootPrisma } from '../../config/database';
+import { currentCentreId, runForCentre } from '../../config/tenant';
 
 export interface UpdateSettingsData {
     schoolName?: string;
@@ -33,7 +34,12 @@ export const getSettings = async () => {
 };
 
 // Public school profile (shown on login page, receipts, documents...).
-export const getPublicProfile = async () => {
+export const getPublicProfile = async (): Promise<any> => {
+    // Not logged in (login page): show the first centre, the platform's own school
+    if (!currentCentreId()) {
+        const first = await rootPrisma.centre.findFirst({ orderBy: { createdAt: 'asc' }, select: { id: true } });
+        if (first) return runForCentre(first.id, getPublicProfile);
+    }
     const s = await getSettings();
     return {
         schoolName: s.schoolName,

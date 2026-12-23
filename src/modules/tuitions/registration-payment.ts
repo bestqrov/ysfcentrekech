@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { runForCentre } from '../../config/tenant';
 
 // At registration the form collects the registration fee + the first month of the
 // chosen subjects in one payment ("Paiement à l'inscription"). The part above the fee
@@ -48,13 +49,17 @@ export const repairRegistrationMonths = async () => {
     const payments = await prisma.payment.findMany({ where: { note: "Paiement à l'inscription" } });
     let repaired = 0;
     for (const p of payments) {
-        const student = await prisma.student.findUnique({
-            where: { id: p.studentId },
-            include: { inscriptions: { where: { type: 'SOUTIEN' }, orderBy: { date: 'asc' }, take: 1 } },
+        if (!p.centreId) continue;
+        // Run inside the payment's centre so new tuition rows get its centreId
+        const credited = await runForCentre(p.centreId, async () => {
+            const student = await prisma.student.findUnique({
+                where: { id: p.studentId },
+                include: { inscriptions: { where: { type: 'SOUTIEN' }, orderBy: { date: 'asc' }, take: 1 } },
+            });
+            if (!student) return 0;
+            const fee = student.inscriptions[0]?.amount || 0;
+            return creditRegistrationMonth(prisma, student.id, student.subjects as any, fee, p.amount, p.date);
         });
-        if (!student) continue;
-        const fee = student.inscriptions[0]?.amount || 0;
-        const credited = await creditRegistrationMonth(prisma, student.id, student.subjects as any, fee, p.amount, p.date);
         if (credited > 0) repaired++;
     }
     if (repaired) console.log(`🔧 Registration month credited for ${repaired} student(s)`);

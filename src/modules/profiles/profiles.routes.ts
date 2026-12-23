@@ -3,6 +3,8 @@ import rateLimit from 'express-rate-limit';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
+import { rootPrisma } from '../../config/database';
+import { tenantStorage } from '../../config/tenant';
 import { ensureStudentToken, ensureTeacherToken, getStudentProfile, getTeacherProfile, ensureFamilyToken, getFamilyProfile, getStudentMaterialFile } from './profiles.service';
 
 // ---- Admin / secretary: get (or regenerate) a profile link token ----
@@ -31,6 +33,21 @@ profileLinksRouter.post('/family/:studentId', async (req: Request, res: Response
 // ---- Public (no login): profile pages opened from the shared link ----
 export const publicProfilesRouter = Router();
 publicProfilesRouter.use(rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
+
+// Multi-centre: the link token tells which centre the page belongs to; the
+// rest of the request (settings, groups, payments…) is limited to that centre.
+publicProfilesRouter.param('token', async (req: Request, res: Response, next, token: string) => {
+    try {
+        const kind = req.path.split('/')[1];
+        const t = String(token);
+        const owner = kind === 'student' ? await rootPrisma.student.findFirst({ where: { profileToken: t }, select: { centreId: true } })
+            : kind === 'teacher' ? await rootPrisma.teacher.findFirst({ where: { profileToken: t }, select: { centreId: true } })
+            : kind === 'family' ? await rootPrisma.student.findFirst({ where: { familyToken: t }, select: { centreId: true } })
+            : null;
+        if (!owner?.centreId) { sendError(res, 'Profil introuvable', 'Not found', 404); return; }
+        tenantStorage.run({ centreId: owner.centreId }, () => next());
+    } catch (e: any) { sendError(res, e.message, 'Failed to load profile', 500); }
+});
 
 publicProfilesRouter.get('/student/:token', async (req: Request, res: Response) => {
     try {

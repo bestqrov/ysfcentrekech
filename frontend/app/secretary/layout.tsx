@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { Sidebar } from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
+import CentreBanner from '@/components/CentreBanner';
 import { Lock } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
 import { sectionForPath, hasPermission } from '@/lib/secretaryPermissions';
@@ -26,6 +27,7 @@ export default function SecretaryLayout({
                     <TopBar />
                     <main className="flex-1 overflow-y-auto pt-16">
                         <div className="container mx-auto p-8">
+                            <CentreBanner />
                             {blocked ? (
                                 <div className="max-w-lg mx-auto mt-16 bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-sm">
                                     <Lock className="mx-auto mb-4 text-gray-400" size={40} />

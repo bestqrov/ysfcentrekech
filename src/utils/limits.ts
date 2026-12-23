@@ -1,14 +1,15 @@
 import prisma from '../config/database';
+import { currentCentreId } from '../config/tenant';
+import { getCentre, limitsOf, PLAN_LIMITS, LimitKind } from '../modules/centres/centres.service';
 
-// Account limits of the school plan
-export const LIMITS = {
-    ADMIN: 3,
-    SECRETARY: 3,
-    TEACHER: 50,
-    STUDENT: 1000,
-} as const;
+// Account limits of the current centre's plan (counts are scoped to the centre)
+const currentLimits = async () => {
+    const id = currentCentreId();
+    const centre = id ? await getCentre(id) : null;
+    return centre ? limitsOf(centre) : PLAN_LIMITS.PRO;
+};
 
-const LABELS: Record<keyof typeof LIMITS, string> = {
+const LABELS: Record<LimitKind, string> = {
     ADMIN: 'administrateurs',
     SECRETARY: 'secrétaires',
     TEACHER: 'professeurs',
@@ -19,36 +20,34 @@ export class LimitError extends Error {
     isLimit = true;
 }
 
-const fail = (kind: keyof typeof LIMITS) => {
-    throw new LimitError(`Limite atteinte : maximum ${LIMITS[kind]} ${LABELS[kind]}`);
+const check = async (kind: LimitKind, used: number) => {
+    const max = (await currentLimits())[kind];
+    if (used >= max) throw new LimitError(`Limite atteinte : maximum ${max} ${LABELS[kind]} pour votre abonnement`);
 };
 
 export const assertUserRoleLimit = async (role: string) => {
     if (role !== 'ADMIN' && role !== 'SECRETARY') return;
-    if ((await prisma.user.count({ where: { role } })) >= LIMITS[role]) fail(role);
+    await check(role, await prisma.user.count({ where: { role } }));
 };
 
-export const assertTeacherLimit = async () => {
-    if ((await prisma.teacher.count()) >= LIMITS.TEACHER) fail('TEACHER');
-};
+export const assertTeacherLimit = async () => check('TEACHER', await prisma.teacher.count());
 
-export const assertStudentLimit = async () => {
-    if ((await prisma.student.count()) >= LIMITS.STUDENT) fail('STUDENT');
-};
+export const assertStudentLimit = async () => check('STUDENT', await prisma.student.count());
 
 // Current usage, shown to the admin
 export const getUsage = async () => {
-    const [ADMIN, SECRETARY, TEACHER, STUDENT] = await Promise.all([
+    const [limits, ADMIN, SECRETARY, TEACHER, STUDENT] = await Promise.all([
+        currentLimits(),
         prisma.user.count({ where: { role: 'ADMIN' } }),
         prisma.user.count({ where: { role: 'SECRETARY' } }),
         prisma.teacher.count(),
         prisma.student.count(),
     ]);
     return {
-        ADMIN: { used: ADMIN, max: LIMITS.ADMIN },
-        SECRETARY: { used: SECRETARY, max: LIMITS.SECRETARY },
-        TEACHER: { used: TEACHER, max: LIMITS.TEACHER },
-        STUDENT: { used: STUDENT, max: LIMITS.STUDENT },
+        ADMIN: { used: ADMIN, max: limits.ADMIN },
+        SECRETARY: { used: SECRETARY, max: limits.SECRETARY },
+        TEACHER: { used: TEACHER, max: limits.TEACHER },
+        STUDENT: { used: STUDENT, max: limits.STUDENT },
     };
 };
 

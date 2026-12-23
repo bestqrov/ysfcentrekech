@@ -1,4 +1,5 @@
 import prisma from '../config/database';
+import { centreSummary } from '../modules/centres/centres.service';
 import { comparePassword } from '../utils/bcrypt';
 import { generateToken } from '../utils/jwt';
 import { effectivePermissions } from '../utils/secretaryPermissions';
@@ -44,5 +45,6 @@ export const loginUser = async (data: LoginData) => {
             role: user.role,
             ...(user.role === 'SECRETARY' ? { permissions: effectivePermissions(user.permissions) } : {}),
         },
+        centre: user.centreId ? await centreSummary(user.centreId) : null,
     };
 };

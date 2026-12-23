@@ -128,6 +128,11 @@ export default function LoginPage() {
                                 </Button>
                             </div>
                         </form>
+
+                        <p className="mt-6 text-center text-sm text-slate-500">
+                            Nouveau centre ?{' '}
+                            <a href="/inscription" className="font-bold text-indigo-600 hover:underline">Créer un compte — essai gratuit 30 jours</a>
+                        </p>
                     </div>
 
                     {/* Bottom Section: Footer/Hint (Stays at bottom) */}

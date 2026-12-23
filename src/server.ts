@@ -2,12 +2,15 @@ import { repairRegistrationMonths } from './modules/tuitions/registration-paymen
 import app from './app';
 import { env } from './config/env';
 import prisma from './config/database';
+import { ensureDefaultCentre } from './modules/centres/centres.service';
 
 const startServer = async () => {
     try {
         // Test database connection
         await prisma.$connect();
         console.log('✅ Database connected successfully');
+        // Multi-centre: attach records created before (or outside) the app to a centre
+        await ensureDefaultCentre();
         repairRegistrationMonths().catch(err => console.error('Registration repair failed:', err));
 
         // Start server

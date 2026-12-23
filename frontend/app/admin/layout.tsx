@@ -5,6 +5,7 @@ import { RequireRole } from '@/components/auth/RequireRole';
 import { Sidebar } from '@/components/Sidebar';
 
 import TopBar from '@/components/TopBar';
+import CentreBanner from '@/components/CentreBanner';
 
 export default function AdminLayout({
     children,
@@ -21,6 +22,7 @@ export default function AdminLayout({
                     <TopBar />
                     <main className="flex-1 overflow-y-auto pt-16">
                         <div className="container mx-auto p-8">
+                            <CentreBanner />
                             {children}
                         </div>
                     </main>

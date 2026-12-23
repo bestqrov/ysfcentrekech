@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { login, registerAdmin, getMe } from './auth.controller';
+import { login, registerAdmin, getMe, signup, getCentreInfo } from './auth.controller';
 import { authMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -19,5 +19,16 @@ const authLimiter = rateLimit({
 router.post('/login', authLimiter, login);
 router.post('/register-admin', authLimiter, registerAdmin);
 router.get('/me', authMiddleware, getMe);
+
+// Centre sign-up: every attempt counts (5 per hour per IP) to stop mass sign-ups
+const signupLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Trop de tentatives, réessayez plus tard.' },
+});
+router.post('/signup', signupLimiter, signup);
+router.get('/centre', authMiddleware, getCentreInfo);
 
 export default router;

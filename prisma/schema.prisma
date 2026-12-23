@@ -22,8 +22,26 @@ enum InscriptionType {
   FORMATION
 }
 
+// A school / centre using the app. Every other record carries its centreId and
+// is scoped to it automatically (see src/config/tenant.ts).
+model Centre {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  status      String    @default("TRIAL") // TRIAL | ACTIVE | SUSPENDED
+  plan        String    @default("TRIAL") // TRIAL | STARTER | PRO
+  trialEndsAt DateTime?
+  limits      Json?     // { ADMIN, SECRETARY, TEACHER, STUDENT } — overrides the plan defaults
+  phone       String?
+  city        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("centres")
+}
+
 model User {
   id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   email         String   @unique
   password      String
   role          UserRole
@@ -44,6 +62,7 @@ model User {
 
 model Student {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   name          String
   surname       String
   phone         String?
@@ -81,6 +100,7 @@ model Student {
 
 model Group {
   id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   name          String
   type          InscriptionType @default(SOUTIEN) 
   
@@ -111,6 +131,7 @@ model Group {
 
 model Teacher {
   id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   name          String
   email         String?
   phone         String?
@@ -139,6 +160,7 @@ model Teacher {
 
 model Inscription {
   id        String          @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   studentId String @db.ObjectId
   student   Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
   type      InscriptionType
@@ -154,6 +176,7 @@ model Inscription {
 
 model Payment {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   studentId String @db.ObjectId
   student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   amount    Float
@@ -168,6 +191,7 @@ model Payment {
 
 model Attendance {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   studentId String @db.ObjectId
   student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   date      DateTime
@@ -180,6 +204,7 @@ model Attendance {
 
 model Settings {
   id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   schoolName   String
   logo         String?
   academicYear String
@@ -198,6 +223,7 @@ model Settings {
 
 model Formation {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   name        String
   duration    String
   price       Float
@@ -218,6 +244,7 @@ enum TransactionType {
 
 model Transaction {
   id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   type        TransactionType
   amount      Float
   category    String
@@ -237,6 +264,7 @@ enum SalaryStatus {
 
 model SalaryPayment {
   id               String       @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   personnelId      String
   personnelType    String // TEACHER, SECRETARY
   personnelName    String
@@ -256,6 +284,7 @@ model SalaryPayment {
 
 model Pricing {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   category    String   // SOUTIEN, FORMATION
   level       String   // LYCÉE, COLLÈGE, etc.
   subject     String   // MATHS, PHYSIQUE, etc.
@@ -276,6 +305,7 @@ enum TuitionStatus {
 
 model MonthlyTuition {
   id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   studentId    String        @db.ObjectId
   student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   groupId      String?       // plain reference (informational only, no Prisma relation)
@@ -297,6 +327,7 @@ model MonthlyTuition {
 
 model Room {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   name       String
   capacity   Int      @default(0)
   type       String   @default("Classroom") // Classroom, Lab, Library, Auditorium
@@ -312,6 +343,7 @@ model Room {
 // records = { [studentId]: { week1: { s1, s2 }, ..., week5: { s1, s2 }, observation } }
 model GroupAttendance {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   groupId   String   @db.ObjectId
   month     String   // YYYY-MM
   records   Json
@@ -325,6 +357,7 @@ model GroupAttendance {
 // Card scans (Pointage at the entrance or by a teacher in class)
 model ScanLog {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   studentId  String   @db.ObjectId
   scannedAt  DateTime @default(now())
   byUserId   String?  @db.ObjectId
@@ -342,6 +375,7 @@ model ScanLog {
 // Course material shared by a teacher with a group: a file (stored base64) or a link
 model CourseMaterial {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   groupId     String   @db.ObjectId
   teacherId   String?  @db.ObjectId
   authorName  String?
@@ -363,6 +397,7 @@ model CourseMaterial {
 // grades = { [studentId]: { score: number | null, comment?: string } }
 model Exam {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   groupId    String   @db.ObjectId
   teacherId  String?  @db.ObjectId
   title      String
@@ -379,6 +414,7 @@ model Exam {
 // Teacher remark about a student (visible on the student / parents pages)
 model Remark {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   studentId  String   @db.ObjectId
   groupId    String?  @db.ObjectId
   teacherId  String?  @db.ObjectId
@@ -394,6 +430,7 @@ model Remark {
 // Notification from the administration
 model Announcement {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   title      String
   message    String
   audience   String   @default("ALL") // ALL | TEACHERS | PARENTS

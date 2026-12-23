@@ -5,6 +5,7 @@ import { getAccessToken, setAccessToken, clearTokens } from "../store/useAuthSto
 const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000" });
 
 let isRefreshing = false;
+let lastSubscriptionAlert = 0;
 let failedQueue: any[] = [];
 
 const processQueue = (error: any, token: string | null = null) => {
@@ -25,6 +26,15 @@ api.interceptors.response.use(
     (res) => res,
     async (err) => {
         const originalRequest = err.config;
+        // 402: trial ended / centre suspended — changes are refused, say why once
+        if (err.response?.status === 402 && typeof window !== 'undefined') {
+            const now = Date.now();
+            if (now - lastSubscriptionAlert > 10_000) {
+                lastSubscriptionAlert = now;
+                window.alert(err.response.data?.error || 'Abonnement requis pour modifier les données.');
+            }
+            return Promise.reject(err);
+        }
         if (err.response && err.response.status === 401 && !originalRequest._retry) {
             if (isRefreshing) {
                 return new Promise(function (resolve, reject) {

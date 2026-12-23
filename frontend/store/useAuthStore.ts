@@ -2,15 +2,42 @@
 import { create } from 'zustand';
 import { User } from '../types';
 
+// The centre (school) of the logged-in account: plan, trial days left, limits
+export type CentreInfo = {
+    id: string;
+    name: string;
+    status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED';
+    plan: string;
+    trialEndsAt?: string | null;
+    daysLeft: number | null;
+    limits: Record<string, number>;
+    access: { ok: boolean; reason: string };
+};
+
+export type SignupInput = { centreName: string; name: string; email: string; password: string; phone?: string; city?: string };
+
 type AuthState = {
     user: User | null;
+    centre: CentreInfo | null;
     accessToken: string | null;
     loading: boolean;
     setUser: (u: User | null) => void;
     setAccessToken: (t: string | null) => void;
     login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
+    signup: (input: SignupInput) => Promise<{ success: boolean; message?: string }>;
     logout: () => void;
     getMe: () => Promise<void>;
+    loadCentre: () => Promise<void>;
+};
+
+// Old pages kept some lists in the browser. When another centre logs in on the
+// same computer, drop them so nothing from the previous centre shows up.
+const LEGACY_LOCAL_KEYS = ['receipts', 'groups', 'professors', 'salary-payments', 'monthly-attendance', 'rooms'];
+const rememberCentre = (centreId?: string | null) => {
+    if (typeof window === 'undefined' || !centreId) return;
+    const previous = localStorage.getItem('centreId');
+    if (previous && previous !== centreId) LEGACY_LOCAL_KEYS.forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('centreId', centreId);
 };
 
 let _accessToken: string | null = null;
@@ -37,6 +64,7 @@ if (typeof window !== 'undefined') {
 
 export const useAuthStore = create<AuthState>((set, get) => ({
     user: null,
+    centre: null,
     accessToken: _accessToken,
     // If a token is already stored, we still need to verify it via getMe()
     // before we know whether the user is authenticated — start in a loading
@@ -61,8 +89,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             const token = data.data?.token || data.accessToken;
             const user = data.data?.user || data.user;
 
+            const centre = data.data?.centre || null;
+            rememberCentre(centre?.id);
             setAccessToken(token);
-            set({ user: user, accessToken: token });
+            set({ user: user, centre, accessToken: token });
             return { success: true };
         } catch (err: any) {
             console.error('Login error details:', err);
@@ -70,9 +100,31 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             return { success: false, message: msg };
         } finally { set({ loading: false }); }
     },
+    signup: async (input) => {
+        try {
+            set({ loading: true });
+            const { default: api } = await import('../lib/api');
+            const res = await api.post('/auth/signup', input);
+            const { token, user, centre } = res.data.data;
+            rememberCentre(centre?.id);
+            setAccessToken(token);
+            set({ user, centre, accessToken: token });
+            return { success: true };
+        } catch (err: any) {
+            return { success: false, message: err.response?.data?.error || err.response?.data?.message || 'Erreur réseau' };
+        } finally { set({ loading: false }); }
+    },
+    loadCentre: async () => {
+        try {
+            const { default: api } = await import('../lib/api');
+            const centre = (await api.get('/auth/centre')).data.data;
+            rememberCentre(centre?.id);
+            set({ centre });
+        } catch { /* banner simply not shown */ }
+    },
     logout: () => {
         clearTokens();
-        set({ user: null, accessToken: null });
+        set({ user: null, centre: null, accessToken: null });
         if (typeof window !== 'undefined') {
             window.location.href = '/login';
         }
@@ -83,6 +135,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             const res = await api.get('/auth/me');
             if (res.data.success) {
                 set({ user: res.data.data });
+                get().loadCentre();
             }
         } catch (err) {
             console.error('Failed to fetch user profile:', err);
