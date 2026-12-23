@@ -48,8 +48,8 @@ const tajawalAr = localFont({
 const fontVariables = [inter, poppins, montserrat, nunito, roboto, cairo, cairoAr, tajawal, tajawalAr].map(f => f.variable).join(' ');
 
 export const metadata: Metadata = {
-    title: 'YouMed',
-    description: 'Système de gestion scolaire',
+    title: 'ArwaEduc — Plateforme de gestion scolaire',
+    description: 'ArwaEduc : inscriptions, mensualités, cartes QR, présence, espace professeurs et parents.',
 };
 
 export default function RootLayout({

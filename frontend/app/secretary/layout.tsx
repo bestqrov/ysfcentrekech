@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import PlatformFooter from '@/components/PlatformFooter';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { Sidebar } from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
@@ -37,6 +38,7 @@ export default function SecretaryLayout({
                                     </p>
                                 </div>
                             ) : children}
+                            <PlatformFooter className="mt-10" />
                         </div>
                     </main>
                 </div>

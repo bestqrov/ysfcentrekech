@@ -1,6 +1,7 @@
 'use client';
 
 import { RequireRole } from '@/components/auth/RequireRole';
+import PlatformFooter from '@/components/PlatformFooter';
 import useAuthStore from '@/store/useAuthStore';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { LogOut } from 'lucide-react';
@@ -26,6 +27,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
                     </div>
                 </header>
                 <main className="max-w-3xl mx-auto px-4 py-5">{children}</main>
+                <PlatformFooter />
             </div>
         </RequireRole>
     );

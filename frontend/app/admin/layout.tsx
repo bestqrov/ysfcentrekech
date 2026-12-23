@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import PlatformFooter from '@/components/PlatformFooter';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { Sidebar } from '@/components/Sidebar';
 
@@ -24,6 +25,7 @@ export default function AdminLayout({
                         <div className="container mx-auto p-8">
                             <CentreBanner />
                             {children}
+                            <PlatformFooter className="mt-10" />
                         </div>
                     </main>
                 </div>
