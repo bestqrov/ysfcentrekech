@@ -27,6 +27,23 @@ export const findCurrentSession = (groups: any[], now = new Date()) => {
     return null;
 };
 
+// Next session (after now) among the given groups, looking up to one week ahead
+export const findNextSession = (groups: any[], now = new Date()) => {
+    const todayIdx = (now.getDay() + 6) % 7;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    let best: null | { group: any; slot: Slot; inMin: number } = null;
+    for (const g of groups) {
+        for (const s of slotsOf(g)) {
+            const d = DAYS.indexOf(s.day);
+            if (d < 0) continue;
+            let inMin = ((d - todayIdx + 7) % 7) * 1440 + toMin(s.startTime) - nowMin;
+            if (inMin <= 0) inMin += 7 * 1440;
+            if (!best || inMin < best.inMin) best = { group: g, slot: s, inMin };
+        }
+    }
+    return best;
+};
+
 // Mark the student present for this session in the group's monthly Présence sheet
 export const markPresent = async (groupId: string, studentId: string, session: 's1' | 's2', now = new Date(), present = true) => {
     const month = now.toISOString().slice(0, 7);
@@ -75,6 +92,7 @@ export const scanCard = async (rawCode: string, opts: ScanOptions) => {
     const unpaidMonths = Array.from(new Set(unpaid.map(u => u.month))).sort();
 
     const current = findCurrentSession(groups, now);
+    const next = current ? null : findNextSession(groups, now);
     let attendance: null | { month: string; week: string; session: string } = null;
     if (current) attendance = await markPresent(current.group.id, student.id, current.session, now);
 
@@ -118,6 +136,13 @@ export const scanCard = async (rawCode: string, opts: ScanOptions) => {
             teacher: current.group.teacher?.name || null,
             startTime: current.slot.startTime,
             endTime: current.slot.endTime,
+        } : null,
+        nextSession: next ? {
+            group: next.group.name,
+            subject: next.group.type === 'FORMATION' ? next.group.formation?.name || next.group.name : next.group.subject || next.group.name,
+            day: next.inMin < 1440 && next.slot.day === DAYS[(now.getDay() + 6) % 7] ? "Aujourd'hui" : next.slot.day,
+            startTime: next.slot.startTime,
+            endTime: next.slot.endTime,
         } : null,
         attendanceMarked: !!attendance,
         alerts,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScanLine, Camera, CheckCircle2, AlertTriangle, XCircle, Info, Clock } from 'lucide-react';
 import api from '@/lib/api';
 import { startQrScanner } from '@/lib/qrScanner';
+import QrCameraView from './QrCameraView';
 
 interface ScanResult {
     student: { id: string; name: string; surname: string; photo?: string | null; schoolLevel?: string | null; parentPhone?: string | null };
@@ -11,6 +12,7 @@ interface ScanResult {
     totalDue: number;
     unpaidMonths: string[];
     session: null | { group: string; subject: string; room?: string | null; teacher?: string | null; startTime: string; endTime: string };
+    nextSession?: null | { group: string; subject: string; day: string; startTime: string; endTime: string };
     attendanceMarked: boolean;
     alerts: { level: 'danger' | 'warning' | 'info'; text: string }[];
 }
@@ -51,6 +53,13 @@ export default function PointageStation() {
     const [busy, setBusy] = useState(false);
     const [log, setLog] = useState<LogRow[]>([]);
     const [camera, setCamera] = useState(false);
+    const [scanFlash, setScanFlash] = useState<null | { kind: 'ok' | 'warn' | 'error'; text: string }>(null);
+    const flashTimer = useRef<ReturnType<typeof setTimeout>>();
+    const showFlash = (kind: 'ok' | 'warn' | 'error', text: string) => {
+        setScanFlash({ kind, text });
+        clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setScanFlash(null), 3000);
+    };
     const cameraSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
     const loadLog = useCallback(() => {
@@ -77,10 +86,17 @@ export default function PointageStation() {
             const res = await api.post('/cards/scan', { code: value });
             const r: ScanResult = res.data.data;
             setResult(r);
+            // Summary on the camera frame itself (on a phone the full result is below the camera)
+            const who = `${r.student.name} ${r.student.surname}`.trim();
+            showFlash(
+                r.payStatus === 'PAID' ? 'ok' : r.payStatus === 'PARTIAL' ? 'warn' : 'error',
+                `${who} · ${STATUS[r.payStatus].label}${r.totalDue > 0 ? ` · ${r.totalDue} DH` : ''}`,
+            );
             beep(STATUS[r.payStatus].tone);
             loadLog();
         } catch (e: any) {
             setResult(null);
+            showFlash('error', e?.response?.status === 404 ? 'Carte inconnue' : 'Erreur de lecture');
             setError(e?.response?.status === 404 ? `Carte inconnue : ${value}` : (e?.response?.data?.message || 'Erreur de lecture'));
             beep([200, 160]);
         } finally {
@@ -132,7 +148,7 @@ export default function PointageStation() {
                 {busy && <div className="w-6 h-6 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin" />}
             </form>
 
-            {camera && <video ref={videoRef} className="w-full max-w-md rounded-2xl bg-black mx-auto" muted playsInline />}
+            {camera && <QrCameraView videoRef={videoRef} flash={scanFlash?.kind} message={scanFlash?.text} className="max-w-md mx-auto" />}
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <div className="xl:col-span-2">
@@ -173,7 +189,14 @@ export default function PointageStation() {
                                             <p className="text-sm text-gray-600">{result.session.startTime}–{result.session.endTime}{result.session.room ? ` · ${result.session.room}` : ''}{result.session.teacher ? ` · ${result.session.teacher}` : ''}</p>
                                             {result.attendanceMarked && <p className="mt-2 text-sm font-semibold text-green-700 flex items-center gap-1"><CheckCircle2 size={16} /> Présence enregistrée</p>}
                                         </div>
-                                    ) : <p className="text-sm text-gray-500">Aucun cours en ce moment.</p>}
+                                    ) : (
+                                        <div>
+                                            <p className="text-sm text-gray-500">Aucun cours en ce moment.</p>
+                                            {result.nextSession && (
+                                                <p className="mt-1 text-sm text-gray-700"><span className="font-semibold">Prochain cours :</span> {result.nextSession.subject} — {result.nextSession.day} {result.nextSession.startTime}–{result.nextSession.endTime}</p>
+                                            )}
+                                        </div>
+                                    )}
                                     {result.unpaidMonths.length > 0 && (
                                         <div className="mt-4">
                                             <p className="text-xs font-bold text-gray-400 uppercase mb-2">Mois non réglés</p>

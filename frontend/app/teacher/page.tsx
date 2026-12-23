@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, XCircle, Users, Clock, ScanLine, ExternalLink } from 'lucide-react';
 import api from '@/lib/api';
 import { startQrScanner } from '@/lib/qrScanner';
+import QrCameraView from '@/components/cards/QrCameraView';
 import TeacherHome from '@/components/teacher/TeacherHome';
 import TeacherCourses from '@/components/teacher/TeacherCourses';
 import TeacherExams from '@/components/teacher/TeacherExams';
@@ -66,7 +67,11 @@ export default function TeacherSpacePage() {
             const name = `${r.student.name} ${r.student.surname}`.trim();
             if (r.attendanceMarked) setFlash({ ok: true, text: `${name} — présent ✓`, photo: r.student.photo });
             else if (!r.inMyGroups) setFlash({ ok: false, text: `${name} n'est pas dans vos groupes`, photo: r.student.photo });
-            else setFlash({ ok: false, text: `${name} — pas de séance en cours`, photo: r.student.photo });
+            else setFlash({
+                ok: false,
+                text: `${name} — pas de séance en cours` + (r.nextSession ? ` · prochaine : ${r.nextSession.day} ${r.nextSession.startTime} (${r.nextSession.subject})` : ''),
+                photo: r.student.photo,
+            });
             beep(!!r.attendanceMarked);
             load();
         } catch (e: any) {
@@ -74,7 +79,7 @@ export default function TeacherSpacePage() {
             beep(false);
         }
         setCode('');
-        setTimeout(() => setFlash(null), 3500);
+        setTimeout(() => setFlash(null), 5000);
     };
 
     const scanRef = useRef(scan);
@@ -141,7 +146,7 @@ export default function TeacherSpacePage() {
                         <Camera size={20} /> {camera ? 'Arrêter' : 'Scanner les cartes'}
                     </button>
                 </div>
-                {camera && <video ref={videoRef} className="w-full rounded-2xl bg-black aspect-square object-cover" muted playsInline />}
+                {camera && <QrCameraView videoRef={videoRef} flash={flash ? (flash.ok ? 'ok' : 'error') : null} message={flash?.text} />}
                 <form onSubmit={e => { e.preventDefault(); scan(code); }} className="flex items-center gap-2 border rounded-xl px-3">
                     <ScanLine size={18} className="text-gray-400" />
                     <input value={code} onChange={e => setCode(e.target.value)} placeholder="Ou saisir le code YM-XXXX-XXXX" className="flex-1 py-2.5 outline-none text-sm" autoComplete="off" />

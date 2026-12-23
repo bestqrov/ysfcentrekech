@@ -84,6 +84,7 @@ teacherSpaceRouter.post('/scan', async (req: AuthRequest, res: Response) => {
         sendSuccess(res, {
             student: { id: r.student.id, name: r.student.name, surname: r.student.surname, photo: r.student.photo },
             session: r.session,
+            nextSession: r.nextSession,
             attendanceMarked: r.attendanceMarked,
             inMyGroups: inMyGroups > 0,
             alerts: r.alerts.filter(a => !/payer|inactif/i.test(a.text)),
