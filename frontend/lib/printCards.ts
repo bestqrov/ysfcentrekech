@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { absoluteAssetUrl, DEFAULT_LOGO_PATH } from './branding';
+import { PLATFORM_NAME } from './platform';
 
 export interface CardData {
     id: string;
@@ -96,6 +97,7 @@ const back = (c: CardData, school: CardSchool, logo: string, qr: string) => {
   <p class="terms"><b>Conditions d'utilisation :</b> carte personnelle, à présenter à l'entrée de l'établissement. En cas de perte, prévenir l'administration.</p>
   <div class="qr-big">${qr}</div>
   ${bottomWave(main)}
+  <div class="powered">Propulsé par <b>${PLATFORM_NAME}</b></div>
 </div>`;
 };
 
@@ -122,6 +124,8 @@ body { margin: 0; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: 
 .info th { text-align: left; font-weight: 700; padding: 0.45mm 1mm 0.45mm 0; white-space: nowrap; border-bottom: 0.2mm solid #e5e7eb; }
 .info td { padding: 0.45mm 0 0.45mm 1mm; border-left: 0.3mm solid var(--c, #f0a46c); border-bottom: 0.2mm solid #e5e7eb; word-break: break-word; }
 .card:not(.back) .wave-bottom { height: 12.5mm; } /* taller footer on the front so the found-card line sits in the colour band */
+.powered { position: absolute; left: 0; right: 0; bottom: 1.1mm; text-align: center; color: #fff; font-size: 1.5mm; font-weight: 600; letter-spacing: 0.1mm; opacity: 0.95; }
+.powered b { font-weight: 900; }
 .found { position: absolute; left: 2mm; right: 2mm; bottom: 0.9mm; text-align: center; color: #fff; font-size: 1.6mm; font-weight: 600; line-height: 1.15; }
 .found b { font-weight: 800; }
 .qr { position: absolute; right: 3mm; bottom: 13.5mm; width: 13mm; height: 13mm; }
@@ -298,6 +302,7 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
     ${school.email ? `<p>${icon('mail')}<span>${esc(school.email)}</span></p>` : ''}
   </div>
   <div class="t-found"><b>Carte trouvée ?</b> Merci de contacter l'administration${school.phone ? ` au ${esc(school.phone)}` : ''} ou de la renvoyer par la poste à l'adresse ci-dessus.</div>
+  <div class="t-powered">Propulsé par <b>Arwa<span>Educ</span></b></div>
 </div>`;
 };
 
@@ -355,6 +360,9 @@ const TEACHER_CSS = `
 .t-contact svg { width: 2.2mm; height: 2.2mm; flex-shrink: 0; color: #b08a2a; margin-top: 0.2mm; }
 .t-found { position: absolute; top: 72.4mm; left: 6.6mm; width: 33mm; font-size: 1.55mm; line-height: 1.35; color: #475569; }
 .t-found b { color: ${T_NAVY}; }
+.t-powered { position: absolute; left: 6.6mm; bottom: 4.2mm; font-size: 1.5mm; color: #94a3b8; letter-spacing: 0.1mm; }
+.t-powered b { font-weight: 900; color: ${T_NAVY}; }
+.t-powered b span { color: #b08a2a; }
 `;
 
 const teacherDoc = (title: string, body: string) =>
