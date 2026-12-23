@@ -227,8 +227,18 @@ const goldFrame = () => `
     <rect x="2.45" y="2.45" width="49.1" height="81.1" rx="1.6" fill="none" stroke="url(#tg)" stroke-width="0.2"/>
   </svg>`;
 
+// Smart-card details: gold contact chip and contactless symbol
+const CHIP = `<svg class="t-chip" viewBox="0 0 30 22"><defs><linearGradient id="tchip" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#b98a22"/><stop offset="0.35" stop-color="#f5dc8a"/><stop offset="0.6" stop-color="#cfa53e"/><stop offset="1" stop-color="#a87a12"/></linearGradient></defs>
+  <rect x="0.5" y="0.5" width="29" height="21" rx="4" fill="url(#tchip)" stroke="#8a6410" stroke-width="0.6"/>
+  <path d="M0.5 7.5H9.5M0.5 14.5H9.5M20.5 7.5H29.5M20.5 14.5H29.5M9.5 0.5V21.5M20.5 0.5V21.5M9.5 11H20.5" stroke="#8a6410" stroke-width="0.7" fill="none"/>
+  <rect x="12" y="5" width="6" height="12" rx="1.5" fill="none" stroke="#8a6410" stroke-width="0.7"/></svg>`;
+const CONTACTLESS = `<svg class="t-nfc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+  <path d="M8.5 7.5a6 6 0 0 1 0 9"/><path d="M12 5a9.5 9.5 0 0 1 0 14"/><path d="M15.5 2.5a13 13 0 0 1 0 19"/><path d="M5 10a2.5 2.5 0 0 1 0 4"/></svg>`;
+
 const teacherFront = (t: TeacherCardData, school: TeacherCardSchool, logo: string, qr: string) => {
-    const since = t.since ? new Date(t.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '—';
+    const d = t.since ? new Date(t.since) : null;
+    const sinceShort = d ? `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '—';
     const initials = t.name.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
     return `
 <div class="card tcard">
@@ -242,12 +252,16 @@ const teacherFront = (t: TeacherCardData, school: TeacherCardSchool, logo: strin
   <div class="t-school"><b>${esc(school.schoolName || 'YOUMED Académie Privée')}</b><span>Année scolaire ${esc(t.year)}</span></div>
   <div class="t-logo"><img src="${esc(logo)}" alt=""/></div>
   <div class="t-photo"><div>${t.photo ? `<img src="${esc(t.photo)}" alt=""/>` : `<b>${esc(initials)}</b>`}</div></div>
-  <table class="t-table">
-    <tr><th>Nom</th><td>${esc(t.name)}</td></tr>
-    <tr><th>Matières</th><td>${esc(t.subjects.join(', ') || '—')}</td></tr>
-    <tr><th>N° carte</th><td>${esc(t.cardCode)}</td></tr>
-    <tr><th>Depuis</th><td>${esc(since)}</td></tr>
-  </table>
+  <div class="t-panel">
+    <div class="t-row1">
+      ${CHIP}
+      <div class="t-num"><small>N° carte</small><span>${esc(t.cardCode.replace(/-/g, ' '))}</span></div>
+      ${CONTACTLESS}
+    </div>
+    <div class="t-pname">${esc(t.name)}</div>
+    <div class="t-tags">${t.subjects.slice(0, 4).map(x => `<span>${esc(x)}</span>`).join('') || '<span>—</span>'}</div>
+    <div class="t-row3"><small>Membre<br/>depuis</small><b>${esc(sinceShort)}</b><span class="t-status"><i></i>ACTIVE</span></div>
+  </div>
   <div class="t-role">PROFESSEUR</div>
   <div class="t-qr">${qr}</div>
 </div>`;
@@ -286,7 +300,7 @@ const teacherBack = (t: TeacherCardData, school: TeacherCardSchool, logo: string
 const TEACHER_CSS = `
 .tcard { background: #fff; box-shadow: none; }
 .t-bg, .t-frame { position: absolute; inset: 0; width: 54mm; height: 85.6mm; }
-.t-school { position: absolute; top: 4.6mm; right: 4.4mm; left: 17mm; text-align: right; color: #fff; }
+.t-school { position: absolute; top: 4.6mm; right: 4mm; left: 17mm; text-align: center; color: #fff; }
 .t-school b { display: block; font-size: 3.1mm; font-weight: 900; line-height: 1.08; letter-spacing: 0.05mm; }
 .t-school span { display: block; margin-top: 0.7mm; font-size: 1.75mm; color: #ecd9a6; letter-spacing: 0.1mm; }
 .t-logo { position: absolute; top: 20.5mm; right: 5mm; width: 9.5mm; height: 9.5mm; border-radius: 50%; background: #fff; padding: 0.7mm; box-shadow: 0 0 0 0.35mm #d8b45a; }
@@ -296,11 +310,23 @@ const TEACHER_CSS = `
 .t-photo > div { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 1mm solid #fff; background: #e9eef5; display: flex; align-items: center; justify-content: center; }
 .t-photo img { width: 100%; height: 100%; object-fit: cover; }
 .t-photo b { font-size: 9.5mm; font-weight: 900; color: ${T_NAVY}; }
-.t-table { position: absolute; top: 51.5mm; left: 4.2mm; width: 45.6mm; border-collapse: collapse; background: #fff; font-size: 2.05mm; color: #1f2937; box-shadow: 0 0 0 0.25mm #cbd5e1; }
-.t-table th, .t-table td { border: 0.2mm solid #cbd5e1; padding: 0.75mm 1.3mm; text-align: left; vertical-align: top; }
-.t-table th { width: 14mm; font-weight: 600; color: #475569; background: #f8fafc; white-space: nowrap; }
-.t-table td { font-weight: 600; color: ${T_NAVY}; word-break: break-word; }
-.t-role { position: absolute; left: 4.6mm; bottom: 4.8mm; font-family: Impact, 'Haettenschweiler', 'Arial Narrow Bold', 'Arial Black', sans-serif; font-size: 5.5mm; line-height: 1; letter-spacing: 0.1mm; color: ${T_CHAR}; }
+.t-panel { position: absolute; top: 49.3mm; left: 4.2mm; width: 45.6mm; height: 18.4mm; border-radius: 1.8mm; padding: 1.5mm 2mm; box-sizing: border-box;
+  background: radial-gradient(circle, rgb(27 51 88 / 0.09) 0.18mm, transparent 0.22mm) 0 0 / 1.3mm 1.3mm, linear-gradient(135deg, #ffffff, #f2f5fa);
+  box-shadow: 0 0 0 0.25mm #d6dde8, 0 0.5mm 1.4mm rgb(15 30 53 / 0.18); }
+.t-row1 { display: flex; align-items: center; gap: 1.8mm; }
+.t-chip { width: 7.2mm; height: 5.3mm; flex-shrink: 0; }
+.t-num { flex: 1; min-width: 0; }
+.t-num small, .t-row3 small { display: block; font-size: 1.3mm; text-transform: uppercase; letter-spacing: 0.15mm; color: #8a96a8; font-weight: 700; line-height: 1.1; }
+.t-num span { display: block; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 2.75mm; font-weight: 700; letter-spacing: 0.32mm; color: ${T_NAVY}; white-space: nowrap; }
+.t-nfc { width: 3.6mm; height: 3.6mm; color: #b08a2a; flex-shrink: 0; }
+.t-pname { margin-top: 1.1mm; font-size: 2.6mm; font-weight: 800; color: #111827; text-transform: uppercase; letter-spacing: 0.12mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-tags { margin-top: 0.8mm; display: flex; flex-wrap: wrap; gap: 0.7mm; max-height: 3.2mm; overflow: hidden; }
+.t-tags span { font-size: 1.55mm; font-weight: 700; color: ${T_NAVY}; background: #e8eef7; border: 0.18mm solid #c7d3e6; border-radius: 0.9mm; padding: 0.25mm 0.9mm; }
+.t-row3 { position: absolute; left: 2mm; right: 2mm; bottom: 1.3mm; display: flex; align-items: center; gap: 1mm; }
+.t-row3 b { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 2.1mm; color: #111827; letter-spacing: 0.15mm; }
+.t-status { margin-left: auto; display: flex; align-items: center; gap: 0.6mm; font-size: 1.5mm; font-weight: 800; letter-spacing: 0.2mm; color: #15803d; }
+.t-status i { width: 1.3mm; height: 1.3mm; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0.35mm rgb(34 197 94 / 0.25); }
+.t-role { position: absolute; left: 4.6mm; bottom: 7.2mm; font-family: Impact, 'Haettenschweiler', 'Arial Narrow Bold', 'Arial Black', sans-serif; font-size: 5.5mm; line-height: 1; letter-spacing: 0.1mm; color: ${T_CHAR}; }
 .t-qr { position: absolute; right: 4.2mm; bottom: 4.2mm; width: 11.5mm; height: 11.5mm; padding: 0.8mm; background: #fff; border-radius: 1mm; box-shadow: 0 0 0 0.3mm #d8b45a; }
 .t-qr svg, .t-qrb svg { width: 100%; height: 100%; display: block; }
 .t-vert { position: absolute; top: 5mm; right: 4.6mm; width: 8mm; height: 44mm; display: flex; flex-direction: column; justify-content: flex-start; }
