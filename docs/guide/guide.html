@@ -7,10 +7,11 @@
 <style>
 @page { size: A4; margin: 14mm 13mm 16mm; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font-family: "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: #1f2937; font-size: 10.5pt; line-height: 1.75; }
+body { margin: 0; font-family: "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: #1f2937; font-size: 10.5pt; line-height: 1.7; }
 .ui, .nav, code { direction: ltr; unicode-bidi: isolate; }
 .ui { display: inline-block; font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-weight: 700; font-size: 9.5pt; color: #0e7490; background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 5px; padding: 0 6px; line-height: 1.6; }
 .page-break { break-before: page; }
+.flow { margin-top: 6mm; }
 h1, h2, h3 { color: #1e3a5f; margin: 0; }
 
 /* Cover */
@@ -24,14 +25,19 @@ h1, h2, h3 { color: #1e3a5f; margin: 0; }
 
 /* Headings */
 .title { font-size: 19pt; padding-bottom: 3mm; border-bottom: 2.5px solid #0e7490; margin-bottom: 4mm; }
-.part { background: linear-gradient(135deg, #1e3a5f, #0e7490); color: #fff; border-radius: 10px; padding: 7mm 8mm; margin-bottom: 6mm; }
+.part { break-after: avoid; background: linear-gradient(135deg, #1e3a5f, #0e7490); color: #fff; border-radius: 10px; padding: 7mm 8mm; margin-bottom: 6mm; }
 .part h1 { color: #fff; font-size: 20pt; }
 .part p { margin: 2mm 0 0; opacity: 0.9; }
 .lead { color: #4b5563; margin: 0 0 4mm; }
 h3.sub { font-size: 12.5pt; margin: 4mm 0 2mm; display: flex; align-items: center; gap: 6px; }
 
 /* Step cards */
-.step { border: 1px solid #e5e7eb; border-radius: 10px; margin: 0 0 5mm; overflow: hidden; break-inside: avoid; }
+.step { border: 1px solid #e5e7eb; border-radius: 10px; margin: 0 0 4mm; }
+.step-head { break-after: avoid; border-radius: 10px 10px 0 0; }
+.step-body { orphans: 3; widows: 3; }
+.step-body > :first-child { break-before: avoid; }
+h3.sub { break-after: avoid; }
+li, tr { break-inside: avoid; }
 .step-head { background: #f1f5f9; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 4mm; padding: 3mm 4mm; }
 .num { width: 11mm; height: 11mm; border-radius: 50%; background: #1e3a5f; color: #fff; font-weight: 800; font-size: 13pt; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: "Segoe UI", Arial, sans-serif; }
 .num.setup { background: #e0a82e; }
@@ -52,13 +58,13 @@ li { margin-bottom: 1.4mm; }
 .priv { background: #fdf2f8; border-color: #db2777; }
 
 /* Tables */
-table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 10pt; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 10pt; }
 th, td { border: 1px solid #e5e7eb; padding: 1.8mm 2.5mm; text-align: start; vertical-align: top; }
 th { background: #f1f5f9; color: #1e3a5f; }
 
 /* Order grid */
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 4mm; margin: 4mm 0 2mm; }
-.grid div { border: 1px solid #e5e7eb; background: #f8fafc; border-radius: 8px; padding: 2mm 3mm; display: flex; align-items: center; gap: 3mm; font-weight: 700; color: #1e3a5f; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8mm 4mm; margin: 3mm 0 2mm; }
+.grid div { border: 1px solid #e5e7eb; background: #f8fafc; border-radius: 8px; padding: 1.3mm 3mm; display: flex; align-items: center; gap: 3mm; font-weight: 700; color: #1e3a5f; }
 .grid .num { width: 8mm; height: 8mm; font-size: 10pt; }
 .legend { font-size: 9pt; color: #6b7280; margin-bottom: 4mm; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 4px; }
@@ -123,7 +129,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
 </section>
 
 <!-- ============ PART 1 ============ -->
-<section class="page-break">
+<section class="flow">
   <div class="part"><h1>الجزء الأول: الإعداد الأولي</h1><p>يقوم به المدير مرة واحدة فقط عند بداية استعمال التطبيق، أو عند تغيير معلومة.</p></div>
 
   <div class="step">
@@ -247,7 +253,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
 </section>
 
 <!-- ============ PART 2 ============ -->
-<section class="page-break">
+<section class="flow">
   <div class="part"><h1>الجزء الثاني: العمل اليومي</h1><p>هذه العمليات تتكرر كل يوم أو كل شهر، ويقوم بأغلبها المدير والسكرتيرة.</p></div>
 
   <div class="step">
@@ -378,7 +384,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
 </section>
 
 <!-- ============ PART 3 ============ -->
-<section class="page-break">
+<section class="flow">
   <div class="part"><h1>الجزء الثالث: فضاء الأستاذ</h1><p>يدخل الأستاذ بالإيميل وكلمة السر اللذين أنشأهما المدير (الخطوة 6)، فيصل إلى فضائه المصمم للهاتف. يرى فقط التبويبات التي فتحها له المدير.</p></div>
   <table>
     <tr><th style="width:38mm">التبويب</th><th>ما فيه</th></tr>
@@ -400,7 +406,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
 </section>
 
 <!-- ============ PART 4 ============ -->
-<section class="page-break">
+<section class="flow">
   <div class="part"><h1>الجزء الرابع: الأولياء، فضاء السكرتيرة، ونصائح</h1></div>
 
   <h3 class="sub">ما يراه الأولياء والتلاميذ (بدون حساب، عبر الرابط)</h3>
@@ -445,5 +451,35 @@ th { background: #f1f5f9; color: #1e3a5f; }
   <div class="note warn"><b class="h">الأمان</b>لا تكتب كلمات السر على ورق قرب الحاسوب، واضغط Déconnexion عند مغادرة المكتب.</div>
 </section>
 
+
+<script>
+// Keep headings with their content when printing: Chrome does not honour
+// "break-after: avoid" here, so simulate the A4 pages (printable area
+// 184 x 267 mm) and push a block to the next page when only its heading
+// (or a few lines) would stay at the bottom of a page.
+(function () {
+  const mm = 96 / 25.4, PAGE = 267 * mm;
+  document.body.style.width = '184mm';
+  const top = el => el.getBoundingClientRect().top + window.scrollY;
+  let shift = 0;
+  const blocks = document.querySelectorAll('.page-break, .part, .step, h3.sub, .note, table');
+  blocks.forEach(el => {
+    const t = top(el) + shift;
+    const used = t % PAGE;
+    if (el.classList.contains('page-break')) { if (used > 1) shift += PAGE - used; return; }
+    const h = el.getBoundingClientRect().height;
+    let need;
+    if (el.classList.contains('part')) need = h + 45 * mm;                         // banner + start of next step
+    else if (el.classList.contains('step')) need = Math.min(h, el.querySelector('.step-head').getBoundingClientRect().height + 32 * mm);
+    else if (el.tagName === 'H3') need = h + 18 * mm;
+    else need = Math.min(h, 40 * mm);                                              // notes, tables: keep short ones whole
+    if (used + need > PAGE && used > 30 * mm) {
+      el.style.breakBefore = 'page';
+      shift += PAGE - used;
+    }
+  });
+  document.body.style.width = '';
+})();
+</script>
 </body>
 </html>
