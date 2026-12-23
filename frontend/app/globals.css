@@ -44,9 +44,14 @@
   --app-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+/* Menu section headings (Au quotidien, Organisation…): gold, bold */
+.menu-section { color: #e6b94a; }
+.menu-section:hover { color: #f5cd66; }
+
 /* Light menu colour chosen: switch the menu's light-on-dark text to dark-on-light */
 .sidebar-light .app-sidebar { color: #334155; border-color: rgb(0 0 0 / 0.08); }
 .sidebar-light .app-sidebar .text-white, .sidebar-light .app-sidebar-toggle { color: #0f172a; }
+.sidebar-light .app-sidebar .menu-section { color: #a77a0c; } /* darker gold, readable on a light menu */
 .sidebar-light .app-sidebar .text-slate-300 { color: #334155; }
 .sidebar-light .app-sidebar .text-slate-400 { color: #475569; }
 .sidebar-light .app-sidebar .text-slate-500 { color: #64748b; }

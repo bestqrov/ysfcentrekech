@@ -134,6 +134,28 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
 
   const menuItems = (effectiveRole === 'ADMIN' || effectiveRole === 'SUPER_ADMIN') ? adminMenuItems : allowedSecretaryItems;
 
+  // Collapsible menu sections (Au quotidien, Organisation…), remembered on this device
+  const SECTIONS_KEY = 'menu-collapsed-sections';
+  const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
+  useEffect(() => {
+    try { setCollapsedSections(JSON.parse(localStorage.getItem(SECTIONS_KEY) || '[]')); } catch { /* ignore */ }
+  }, []);
+  const toggleSection = (name: string) => setCollapsedSections(prev => {
+    const next = prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name];
+    localStorage.setItem(SECTIONS_KEY, JSON.stringify(next));
+    return next;
+  });
+  // Section of each menu entry (an entry belongs to the last heading above it)
+  let currentSection = '';
+  const sectionOf = menuItems.map((item: any) => (currentSection = item.section || currentSection));
+  // Going to a page opens its section again
+  useEffect(() => {
+    const i = menuItems.findIndex((item: any) => isActive(item));
+    const name = i >= 0 ? sectionOf[i] : '';
+    if (name) setCollapsedSections(prev => prev.includes(name) ? prev.filter(n => n !== name) : prev);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPath]);
+
   // Open the submenu that holds the current page (e.g. Finance on /admin/finance/prix)
   useEffect(() => {
     const parent = menuItems.find((item: any) => item.submenu?.some((sub: any) => sub.path === currentPath));
@@ -218,9 +240,16 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
             return (
               <li key={item.id} className="list-none">
                 {item.section && (
-                  <p className={`px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 ${index === 0 ? 'mt-1' : 'mt-4'}`}>{item.section}</p>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(item.section)}
+                    className={`menu-section w-full flex items-center justify-between px-4 py-1 mb-1 text-[12px] font-extrabold uppercase tracking-wider rounded-md hover:bg-white/5 ${index === 0 ? 'mt-1' : 'mt-3'}`}
+                  >
+                    <span>{item.section}</span>
+                    <ChevronDown size={14} className={`transition-transform duration-200 ${collapsedSections.includes(item.section) ? '-rotate-90' : ''}`} />
+                  </button>
                 )}
-                {item.submenu ? (
+                {collapsedSections.includes(sectionOf[index]) ? null : item.submenu ? (
                   <div>
                     <button
                       onClick={() => toggleMenu(item.id)}
