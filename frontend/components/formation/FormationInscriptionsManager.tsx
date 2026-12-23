@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { X, Search, Edit, Trash2, Save, Loader2, ArrowRight } from 'lucide-react';
 import StudentGroupModal from '@/components/StudentGroupModal';
+import { loadFormationGroups, groupsOfFormation, groupOfStudent, addToGroup, removeFromGroup } from '@/lib/formationGroups';
 import api from '@/lib/api';
 import { formationsService, Formation } from '@/lib/services/formations';
 
@@ -44,7 +45,8 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState('');
     const [editing, setEditing] = useState<InscriptionRow | null>(null);
-    const [form, setForm] = useState({ fullName: '', phone: '', category: '', amount: '', date: '', note: '' });
+    const [form, setForm] = useState({ fullName: '', phone: '', category: '', amount: '', date: '', note: '', groupId: '' });
+    const [groups, setGroups] = useState<any[]>([]); // Formation Pro groups
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [assigning, setAssigning] = useState<any>(null); // { student, formation }
@@ -52,7 +54,8 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
     const load = async () => {
         setLoading(true);
         try {
-            const [insRes, fList] = await Promise.all([api.get('/inscriptions'), formationsService.getAll()]);
+            const [insRes, fList, gList] = await Promise.all([api.get('/inscriptions'), formationsService.getAll(), loadFormationGroups().catch(() => [])]);
+            setGroups(gList);
             const list: InscriptionRow[] = (insRes.data?.data || []).filter((i: any) => i.type === 'FORMATION');
             setRows(list);
             setFormations(Array.isArray(fList) ? fList : (fList as any)?.data || []);
@@ -90,6 +93,8 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
             amount: String(r.amount ?? ''),
             date: (r.date || r.createdAt || '').slice(0, 10),
             note: r.note || '',
+            // current formation group of the trainee (for this formation if possible)
+            groupId: (groupOfStudent(groupsOfFormation(groups, { name: r.category }), r.studentId) || groupOfStudent(groups, r.studentId))?.id || '',
         });
     };
 
@@ -108,6 +113,14 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                 date: form.date || undefined,
                 note: form.note,
             });
+            // Formation group: move the trainee to the chosen one (or out of his group)
+            const current = groupOfStudent(groupsOfFormation(groups, { name: editing.category }), editing.studentId)
+                || groupOfStudent(groupsOfFormation(groups, { name: form.category }), editing.studentId);
+            if ((current?.id || '') !== form.groupId) {
+                if (current) await removeFromGroup(current, editing.studentId);
+                const target = groups.find(g => g.id === form.groupId);
+                if (target) await addToGroup(target, editing.studentId);
+            }
             setEditing(null);
             await load();
             onChanged();
@@ -172,6 +185,22 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                             </label>
                             <label className="text-sm font-semibold text-gray-700">Note
                                 <input className="mt-1 w-full p-2.5 border rounded-lg" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
+                            </label>
+                            <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Groupe de formation
+                                <select className="mt-1 w-full p-2.5 border rounded-lg bg-white" value={form.groupId} onChange={e => setForm({ ...form, groupId: e.target.value })}>
+                                    <option value="">— Aucun groupe —</option>
+                                    {groupsOfFormation(groups, { name: form.category }).length > 0 && (
+                                        <optgroup label={`Groupes de « ${form.category} »`}>
+                                            {groupsOfFormation(groups, { name: form.category }).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                                        </optgroup>
+                                    )}
+                                    {groups.filter(g => !groupsOfFormation(groups, { name: form.category }).includes(g)).length > 0 && (
+                                        <optgroup label="Autres groupes de formation">
+                                            {groups.filter(g => !groupsOfFormation(groups, { name: form.category }).includes(g)).map(g => <option key={g.id} value={g.id}>{g.name}{g.formation?.name ? ` — ${g.formation.name}` : ''}</option>)}
+                                        </optgroup>
+                                    )}
+                                </select>
+                                {groups.length === 0 && <span className="block mt-1 text-xs font-normal text-amber-700">Aucun groupe de formation : créez-le dans Formation Pro › Groupes de formation.</span>}
                             </label>
                         </div>
                         <div className="flex justify-end gap-3 pt-2">

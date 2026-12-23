@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import Button from '@/components/Button';
 import { formationsService, Formation } from '@/lib/services/formations';
+import { loadFormationGroups, groupsOfFormation, addToGroup } from '@/lib/formationGroups';
 import { createStudent } from '@/lib/services/students';
 import { createInscription } from '@/lib/services/inscriptions';
 import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
@@ -67,6 +68,20 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
         formation: [] as string[],
     });
     const [photo, setPhoto] = useState<string | null>(null); // printed on the trainee card
+    const [groups, setGroups] = useState<any[]>([]); // Formation Pro groups
+    const [groupChoice, setGroupChoice] = useState<Record<string, string>>({}); // formationId -> groupId
+    useEffect(() => { loadFormationGroups().then(setGroups).catch(() => { }); }, []);
+    // A formation with a single group: pre-select it
+    useEffect(() => {
+        setGroupChoice(prev => {
+            const next = { ...prev };
+            for (const fid of formData.formation) {
+                const gs = groupsOfFormation(groups, { id: fid });
+                if (next[fid] === undefined && gs.length === 1) next[fid] = gs[0].id;
+            }
+            return next;
+        });
+    }, [formData.formation, groups]);
 
     useEffect(() => {
         const fetchFormations = async () => {
@@ -140,6 +155,12 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                     status: 'ACTIVE'
                 } as any);
             }));
+
+            // 3. Put the trainee in the chosen group of each formation
+            for (const fid of formData.formation) {
+                const g = groups.find(x => x.id === groupChoice[fid]);
+                if (g) await addToGroup(g, studentData.id);
+            }
 
             setLastRegisteredStudent({
                 name: formData.name,
@@ -403,9 +424,18 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                         formData.formation.map(id => {
                                             const opt = formations.find(o => o.id === id);
                                             return (
-                                                <div key={id} className="flex justify-between items-center bg-gray-800/50 p-4 rounded-xl border border-gray-700/50">
-                                                    <span className="font-medium text-gray-200">{opt?.name}</span>
-                                                    <span className="font-bold text-blue-400">{opt?.price} DH</span>
+                                                <div key={id} className="bg-gray-800/50 p-4 rounded-xl border border-gray-700/50 space-y-2">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="font-medium text-gray-200">{opt?.name}</span>
+                                                        <span className="font-bold text-blue-400">{opt?.price} DH</span>
+                                                    </div>
+                                                    {groupsOfFormation(groups, { id }).length > 0 ? (
+                                                        <select value={groupChoice[id] || ''} onChange={e => setGroupChoice(c => ({ ...c, [id]: e.target.value }))}
+                                                            className="w-full rounded-lg bg-gray-900 border border-gray-700 text-gray-200 text-sm px-3 py-2">
+                                                            <option value="">Groupe : à choisir plus tard</option>
+                                                            {groupsOfFormation(groups, { id }).map(g => <option key={g.id} value={g.id}>Groupe : {g.name}</option>)}
+                                                        </select>
+                                                    ) : <p className="text-xs text-gray-500">Pas encore de groupe pour cette formation</p>}
                                                 </div>
                                             );
                                         })
