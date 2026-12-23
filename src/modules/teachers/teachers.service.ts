@@ -43,6 +43,7 @@ export const updateTeacher = async (id: string, data: Partial<CreateTeacherData>
 };
 
 export const deleteTeacher = async (id: string) => {
+    await prisma.user.deleteMany({ where: { role: 'TEACHER', teacherId: id } });
     return await prisma.teacher.delete({
         where: { id }
     });

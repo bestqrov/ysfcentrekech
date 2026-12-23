@@ -14,6 +14,7 @@ enum UserRole {
   ADMIN
   SECRETARY
   SUPER_ADMIN
+  TEACHER
 }
 
 enum InscriptionType {
@@ -33,6 +34,7 @@ model User {
   address       String?
   schoolLevel   String?
   certification String?
+  teacherId     String?  @db.ObjectId // TEACHER accounts: the Teacher record they belong to
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

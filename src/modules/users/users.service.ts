@@ -19,12 +19,14 @@ interface UpdateUserData {
 // The SUPER_ADMIN (maintenance) account is private: it is created only by
 // scripts/setup-super-admin.js and is invisible to every other user.
 const HIDDEN_ROLE: UserRole = 'SUPER_ADMIN';
+// Teacher logins are created from the Teachers page (linked to a Teacher record)
+const MANAGED_ELSEWHERE: UserRole[] = ['SUPER_ADMIN', 'TEACHER'];
 
 export const createUser = async (data: CreateUserData) => {
     const email = data.email.toLowerCase();
     const { password, name, role } = data;
 
-    if (role === HIDDEN_ROLE) {
+    if (MANAGED_ELSEWHERE.includes(role)) {
         throw new Error('Invalid role');
     }
 
@@ -62,7 +64,7 @@ export const createUser = async (data: CreateUserData) => {
 
 export const getAllUsers = async () => {
     const users = await prisma.user.findMany({
-        where: { role: { not: HIDDEN_ROLE } },
+        where: { role: { notIn: MANAGED_ELSEWHERE } },
         select: {
             id: true,
             email: true,
@@ -119,7 +121,7 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
         throw new Error('User not found');
     }
 
-    if (data.role === HIDDEN_ROLE) {
+    if (data.role && MANAGED_ELSEWHERE.includes(data.role)) {
         throw new Error('Invalid role');
     }
 

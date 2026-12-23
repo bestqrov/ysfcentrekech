@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScanLine, Camera, CheckCircle2, AlertTriangle, XCircle, Info, Clock } from 'lucide-react';
 import api from '@/lib/api';
+import { startQrScanner } from '@/lib/qrScanner';
 
 interface ScanResult {
     student: { id: string; name: string; surname: string; photo?: string | null; schoolLevel?: string | null; parentPhone?: string | null };
@@ -50,7 +51,7 @@ export default function PointageStation() {
     const [busy, setBusy] = useState(false);
     const [log, setLog] = useState<LogRow[]>([]);
     const [camera, setCamera] = useState(false);
-    const cameraSupported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
+    const cameraSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
     const loadLog = useCallback(() => {
         api.get('/cards/scans/today').then(r => setLog(r.data?.data || [])).catch(() => { });
@@ -89,36 +90,16 @@ export default function PointageStation() {
         }
     };
 
-    // Optional: scan with the device camera (Chrome / Android support BarcodeDetector)
+    // Optional: scan with the device camera (works on Chrome/Android and iPhone)
+    const submitRef = useRef(submit);
+    submitRef.current = submit;
     useEffect(() => {
-        if (!camera) return;
-        let stream: MediaStream | null = null;
-        let stop = false;
-        let last = '';
-        (async () => {
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-                if (!videoRef.current) return;
-                videoRef.current.srcObject = stream;
-                await videoRef.current.play();
-                const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
-                const tick = async () => {
-                    if (stop || !videoRef.current) return;
-                    try {
-                        const codes = await detector.detect(videoRef.current);
-                        const v = codes?.[0]?.rawValue;
-                        if (v && v !== last) { last = v; await submit(v); setTimeout(() => { last = ''; }, 3000); }
-                    } catch { /* frame not ready */ }
-                    setTimeout(tick, 350);
-                };
-                tick();
-            } catch {
-                setError("Caméra indisponible");
-                setCamera(false);
-            }
-        })();
-        return () => { stop = true; stream?.getTracks().forEach(t => t.stop()); };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (!camera || !videoRef.current) return;
+        let stop: (() => void) | null = null;
+        startQrScanner(videoRef.current, code => submitRef.current(code))
+            .then(s => { stop = s; })
+            .catch(() => { setError('Caméra indisponible'); setCamera(false); });
+        return () => { stop?.(); };
     }, [camera]);
 
     const st = result ? STATUS[result.payStatus] : null;

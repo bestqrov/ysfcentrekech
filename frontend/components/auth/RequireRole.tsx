@@ -29,6 +29,8 @@ export function RequireRole({ children, allowedRoles }: RequireRoleProps) {
                     router.push('/admin');
                 } else if (user.role === 'SECRETARY') {
                     router.push('/secretary');
+                } else if (user.role === 'TEACHER') {
+                    router.push('/teacher');
                 }
             }
         }

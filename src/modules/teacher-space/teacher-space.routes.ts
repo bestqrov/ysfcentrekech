@@ -1,0 +1,145 @@
+import { Router, Response } from 'express';
+import prisma from '../../config/database';
+import { authMiddleware, AuthRequest } from '../../middlewares/auth.middleware';
+import { roleMiddleware } from '../../middlewares/role.middleware';
+import { sendSuccess, sendError } from '../../utils/response';
+import { hashPassword } from '../../utils/bcrypt';
+import { scanCard, findCurrentSession, markPresent } from '../cards/scan.service';
+
+// ===================== Teacher space (role TEACHER) =====================
+export const teacherSpaceRouter = Router();
+teacherSpaceRouter.use(authMiddleware);
+teacherSpaceRouter.use(roleMiddleware('TEACHER'));
+
+const teacherOf = async (req: AuthRequest) => {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { teacherId: true } });
+    if (!user?.teacherId) throw Object.assign(new Error("Ce compte n'est lié à aucun professeur"), { status: 403 });
+    const teacher = await prisma.teacher.findUnique({ where: { id: user.teacherId } });
+    if (!teacher) throw Object.assign(new Error('Professeur introuvable'), { status: 403 });
+    return teacher;
+};
+
+const fail = (res: Response, e: any, msg: string) => sendError(res, e.message, msg, e.status || 500);
+
+// Present flags of the current session (this week) for a group
+const sessionPresence = async (groupId: string, session: 's1' | 's2', now = new Date()) => {
+    const month = now.toISOString().slice(0, 7);
+    const week = `week${Math.min(5, Math.floor((now.getDate() - 1) / 7) + 1)}`;
+    const sheet = await prisma.groupAttendance.findUnique({ where: { groupId_month: { groupId, month } } });
+    const recs: any = sheet?.records || {};
+    return (studentId: string) => !!recs[studentId]?.[week]?.[session];
+};
+
+// GET /teacher-space/me -> teacher, groups with students, current session with presence
+teacherSpaceRouter.get('/me', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const groups = await prisma.group.findMany({
+            where: { teacherId: teacher.id },
+            include: { students: { select: { id: true, name: true, surname: true, photo: true } }, formation: { select: { name: true } } },
+            orderBy: { name: 'asc' },
+        });
+        const current = findCurrentSession(groups);
+        const isPresent = current ? await sessionPresence(current.group.id, current.session) : null;
+        sendSuccess(res, {
+            teacher: { id: teacher.id, name: teacher.name, profileToken: teacher.profileToken },
+            current: current ? {
+                groupId: current.group.id,
+                group: current.group.name,
+                subject: current.group.type === 'FORMATION' ? current.group.formation?.name || current.group.name : current.group.subject || current.group.name,
+                room: current.group.room,
+                startTime: current.slot.startTime,
+                endTime: current.slot.endTime,
+            } : null,
+            groups: groups.map(g => ({
+                id: g.id,
+                name: g.name,
+                subject: g.type === 'FORMATION' ? g.formation?.name || g.name : g.subject || g.name,
+                room: g.room,
+                timeSlots: g.timeSlots || [],
+                students: g.students.map(s => ({
+                    id: s.id, name: s.name, surname: s.surname === '.' ? '' : s.surname, photo: s.photo,
+                    present: current && current.group.id === g.id && isPresent ? isPresent(s.id) : null,
+                })),
+            })),
+        });
+    } catch (e: any) { fail(res, e, 'Failed to load teacher space'); }
+});
+
+// POST /teacher-space/scan { code } -> marks presence in the teacher's current session
+// (payment details are not shown to teachers)
+teacherSpaceRouter.post('/scan', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const groupIds = (await prisma.group.findMany({ where: { teacherId: teacher.id }, select: { id: true } })).map(g => g.id);
+        const code = String(req.body?.code || '').trim();
+        if (!code) { sendError(res, 'code is required', 'Validation error', 400); return; }
+        const r = await scanCard(code, { source: 'CLASS', byUserId: req.user?.id, byName: teacher.name, onlyGroupIds: groupIds });
+        if (!r.found) { sendError(res, 'Carte inconnue', 'Not found', 404); return; }
+        const inMyGroups = await prisma.group.count({ where: { id: { in: groupIds }, studentIds: { has: r.student.id } } });
+        sendSuccess(res, {
+            student: { id: r.student.id, name: r.student.name, surname: r.student.surname, photo: r.student.photo },
+            session: r.session,
+            attendanceMarked: r.attendanceMarked,
+            inMyGroups: inMyGroups > 0,
+            alerts: r.alerts.filter(a => !/payer|inactif/i.test(a.text)),
+        });
+    } catch (e: any) { fail(res, e, 'Scan failed'); }
+});
+
+// POST /teacher-space/mark { groupId, studentId, present } -> manual presence for the current session
+teacherSpaceRouter.post('/mark', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await teacherOf(req);
+        const { groupId, studentId, present } = req.body || {};
+        const group = await prisma.group.findFirst({ where: { id: String(groupId), teacherId: teacher.id } });
+        if (!group || !group.studentIds.includes(String(studentId))) { sendError(res, 'Élève ou groupe invalide', 'Forbidden', 403); return; }
+        const current = findCurrentSession([group]);
+        if (!current) { sendError(res, "Pas de séance en cours pour ce groupe", 'No session', 400); return; }
+        await markPresent(group.id, String(studentId), current.session, new Date(), !!present);
+        sendSuccess(res, { present: !!present });
+    } catch (e: any) { fail(res, e, 'Failed to mark presence'); }
+});
+
+// ===================== Admin: teacher logins =====================
+export const teacherAccessRouter = Router();
+teacherAccessRouter.use(authMiddleware);
+teacherAccessRouter.use(roleMiddleware('ADMIN'));
+
+// GET /teacher-access/:teacherId -> { email } | null
+teacherAccessRouter.get('/:teacherId', async (req: AuthRequest, res: Response) => {
+    try {
+        const user = await prisma.user.findFirst({ where: { role: 'TEACHER', teacherId: req.params.teacherId }, select: { email: true } });
+        sendSuccess(res, user);
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});
+
+// PUT /teacher-access/:teacherId { email, password? } -> create or update the login
+teacherAccessRouter.put('/:teacherId', async (req: AuthRequest, res: Response) => {
+    try {
+        const teacher = await prisma.teacher.findUnique({ where: { id: req.params.teacherId } });
+        if (!teacher) { sendError(res, 'Professeur introuvable', 'Not found', 404); return; }
+        const email = String(req.body?.email || '').trim().toLowerCase();
+        const password = String(req.body?.password || '');
+        if (!/^\S+@\S+\.\S+$/.test(email)) { sendError(res, 'Email invalide', 'Validation error', 400); return; }
+        const existing = await prisma.user.findFirst({ where: { role: 'TEACHER', teacherId: teacher.id } });
+        const taken = await prisma.user.findUnique({ where: { email } });
+        if (taken && taken.id !== existing?.id) { sendError(res, 'Cet email est déjà utilisé', 'Validation error', 400); return; }
+        if (!existing && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
+        if (existing && password && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
+        const data: any = { email, name: teacher.name };
+        if (password) data.password = await hashPassword(password);
+        const user = existing
+            ? await prisma.user.update({ where: { id: existing.id }, data })
+            : await prisma.user.create({ data: { ...data, role: 'TEACHER', teacherId: teacher.id } });
+        sendSuccess(res, { email: user.email }, existing ? 'Accès mis à jour' : 'Accès créé');
+    } catch (e: any) { fail(res, e, 'Failed to save access'); }
+});
+
+// DELETE /teacher-access/:teacherId -> remove the login
+teacherAccessRouter.delete('/:teacherId', async (req: AuthRequest, res: Response) => {
+    try {
+        await prisma.user.deleteMany({ where: { role: 'TEACHER', teacherId: req.params.teacherId } });
+        sendSuccess(res, null, 'Accès supprimé');
+    } catch (e: any) { fail(res, e, 'Failed'); }
+});

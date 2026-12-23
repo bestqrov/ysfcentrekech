@@ -1,0 +1,32 @@
+'use client';
+
+import { RequireRole } from '@/components/auth/RequireRole';
+import useAuthStore from '@/store/useAuthStore';
+import { useSchoolProfile } from '@/hooks/useSchoolProfile';
+import { LogOut } from 'lucide-react';
+
+export default function TeacherLayout({ children }: { children: React.ReactNode }) {
+    const { profile } = useSchoolProfile();
+    const user = useAuthStore(s => s.user);
+    return (
+        <RequireRole allowedRoles={['TEACHER']}>
+            <div className="min-h-screen bg-gradient-to-b from-sky-50 to-slate-50">
+                <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b">
+                    <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <img src={profile.logo || '/assets/youmed-logo.jpg'} alt="" className="w-9 h-9 rounded-lg object-contain bg-white" />
+                            <div className="min-w-0">
+                                <p className="text-sm font-bold text-gray-900 truncate">{profile.schoolName}</p>
+                                <p className="text-xs text-gray-500 truncate">Espace professeur · {user?.name}</p>
+                            </div>
+                        </div>
+                        <button onClick={() => useAuthStore.getState().logout()} className="flex items-center gap-1.5 text-sm font-semibold text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-50">
+                            <LogOut size={16} /> Sortir
+                        </button>
+                    </div>
+                </header>
+                <main className="max-w-3xl mx-auto px-4 py-5">{children}</main>
+            </div>
+        </RequireRole>
+    );
+}

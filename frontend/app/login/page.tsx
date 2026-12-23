@@ -31,6 +31,7 @@ export default function LoginPage() {
         const user = useAuthStore.getState().user;
         if (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') router.push('/admin');
         else if (user?.role === 'SECRETARY') router.push('/secretary');
+        else if (user?.role === 'TEACHER') router.push('/teacher');
         else router.push('/');
     };
 
