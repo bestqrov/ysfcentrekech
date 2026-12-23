@@ -22,7 +22,7 @@ export default function CentreBanner() {
                 <Clock size={20} className="shrink-0" />
                 <p className="text-sm font-semibold">
                     Essai gratuit : {centre.daysLeft} jour{centre.daysLeft > 1 ? 's' : ''} restant{centre.daysLeft > 1 ? 's' : ''}.
-                    {' '}Limites de l&apos;essai : {centre.limits.STUDENT} élèves, {centre.limits.TEACHER} professeurs.
+                    {' '}Pour activer votre abonnement, contactez-nous.
                 </p>
             </div>
         );
