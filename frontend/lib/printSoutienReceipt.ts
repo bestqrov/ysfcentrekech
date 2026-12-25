@@ -99,7 +99,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     html, body { margin: 0; padding: 0; }
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Segoe UI', Arial, sans-serif; color: #12224f; background: #fff; }
     :root { --navy: #1f3f8f; --dark: #0f2a6b; --gold: #c9a24b; --light: #d9e7f7; }
-    .page { width: 210mm; height: 148mm; position: relative; overflow: hidden; padding: 4mm 8mm 0; }
+    .page { width: 210mm; height: 148mm; position: relative; overflow: hidden; padding: 3mm 8mm 0; }
     .top { display: flex; align-items: center; gap: 5mm; padding-bottom: 1.5mm; border-bottom: 0.4mm solid var(--navy); }
     .brand { width: 44mm; text-align: center; }
     .logo { width: 17mm; height: 17mm; object-fit: contain; display: block; margin: 0 auto 1mm; }
@@ -108,8 +108,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     .brand .n b { color: var(--gold); }
     .brand .c { font-size: 3.2mm; letter-spacing: .4mm; color: var(--navy); margin-top: .5mm; }
     .mid { flex: 1; text-align: center; }
-    .mid .ar { font-size: 6.4mm; font-weight: 800; color: var(--dark); direction: rtl; }
-    .mid .fr { font-size: 7.4mm; font-weight: 800; letter-spacing: .6mm; color: var(--dark); margin-top: 1mm; }
+    .mid .fr { font-size: 7.4mm; font-weight: 800; letter-spacing: .6mm; color: var(--dark); line-height: 1.1; }
     .mid .tag { font-style: italic; font-family: Georgia, serif; font-size: 4.6mm; color: var(--navy); border-bottom: .4mm solid var(--gold); display: inline-block; padding: 0 2mm .5mm; margin-top: 1mm; }
     .langs { display: flex; gap: 3mm; justify-content: center; margin-top: 1.5mm; font-size: 2.6mm; }
     .lang { display: inline-flex; align-items: center; gap: 1mm; }
@@ -158,7 +157,6 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     <div class="top">
         <div class="brand">${logoImg}<div class="n">${schoolName.replace(/(\S+)$/, '<b>$1</b>')}</div><div class="c">${address.split(',')[0]}</div></div>
         <div class="mid">
-            <div class="ar">معهد يوميد للدعم التربوي</div>
             <div class="fr">${schoolName}</div>
             <div class="tag">Ensemble pour votre réussite</div>
             <div class="langs">${flags}</div>
@@ -259,7 +257,6 @@ export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: So
 <body>
     <div class="c">
         ${logo}
-        <div class="ar">معهد يوميد للدعم التربوي</div>
         <div class="name">${schoolName}</div>
         <div class="tag">Ensemble pour votre réussite</div>
         <div class="sm">${[address, phone ? `Tél : ${phone}` : ''].filter(Boolean).join(' - ')}</div>
