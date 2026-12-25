@@ -96,7 +96,7 @@ export default function FormationInscritsList() {
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="table-cards w-full text-sm">
                         <thead className="bg-gray-50 text-gray-500 text-left">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">Nom</th>
@@ -113,17 +113,17 @@ export default function FormationInscritsList() {
                                 <tr><td colSpan={7} className="px-4 py-10 text-center text-gray-500">Aucune inscription</td></tr>
                             ) : filtered.map(r => (
                                 <tr key={r.id} className="hover:bg-gray-50">
-                                    <td className="px-4 py-3 font-medium text-gray-800">{fullName(r.student)}</td>
-                                    <td className="px-4 py-3 text-gray-600">{r.student?.phone || '—'}</td>
-                                    <td className="px-4 py-3 text-gray-600">{r.category}</td>
-                                    <td className="px-4 py-3 text-gray-600">{new Date(r.date || r.createdAt).toLocaleDateString('fr-FR')}</td>
-                                    <td className="px-4 py-3 text-right font-semibold text-gray-800">{(Number(r.amount) || 0).toLocaleString('fr-FR')} DH</td>
-                                    <td className="px-4 py-3">
+                                    <td data-title className="px-4 py-3 font-medium text-gray-800">{fullName(r.student)}</td>
+                                    <td data-label="Téléphone" className="px-4 py-3 text-gray-600">{r.student?.phone || '—'}</td>
+                                    <td data-label="Formation" className="px-4 py-3 text-gray-600">{r.category}</td>
+                                    <td data-label="Date" className="px-4 py-3 text-gray-600">{new Date(r.date || r.createdAt).toLocaleDateString('fr-FR')}</td>
+                                    <td data-label="Montant payé" className="px-4 py-3 text-right font-semibold text-gray-800">{(Number(r.amount) || 0).toLocaleString('fr-FR')} DH</td>
+                                    <td data-label="Statut" className="px-4 py-3">
                                         {Number(r.amount) > 0
                                             ? <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Payé</span>
                                             : <span className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded-full">Gratuit</span>}
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td data-label="Groupe" className="px-4 py-3">
                                         <button onClick={() => setAssigning({ student: r.student, formation: r.category })}
                                             className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg ${(r.student as any)?.groupIds?.length ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}
                                             title="Ajouter à un groupe de formation">

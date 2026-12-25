@@ -147,8 +147,8 @@ export default function StudentsPage() {
 
             {/* Statistics Row */}
             {!isAddMode && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 phone:gap-4">
+                    <div className="bg-white dark:bg-slate-800 p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                             <Users size={24} />
                         </div>
@@ -157,7 +157,7 @@ export default function StudentsPage() {
                             <p className="text-2xl font-black text-slate-900 dark:text-white">{students.length}</p>
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                    <div className="bg-white dark:bg-slate-800 p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <Shield size={24} />
                         </div>
@@ -168,7 +168,7 @@ export default function StudentsPage() {
                             </p>
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                    <div className="bg-white dark:bg-slate-800 p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <GraduationCap size={24} />
                         </div>
@@ -220,34 +220,34 @@ export default function StudentsPage() {
 
                         {/* Table */}
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left">
+                            <table className="table-cards w-full text-left">
                                 <thead className="bg-slate-50/50 dark:bg-slate-900/50 text-slate-500 font-bold text-xs uppercase tracking-wider">
                                     <tr>
-                                        <th className="px-6 py-4 flex items-center gap-2">
+                                        <th className="px-6 phone:px-4 py-4 flex items-center gap-2">
                                             <UserIcon size={14} /> Étudiant
                                         </th>
-                                        <th className="px-6 py-4">
+                                        <th className="px-6 phone:px-4 py-4">
                                             <div className="flex items-center gap-2">
                                                 <GraduationCap size={14} /> Niveau
                                             </div>
                                         </th>
-                                        <th className="px-6 py-4">
+                                        <th className="px-6 phone:px-4 py-4">
                                             <div className="flex items-center gap-2">
                                                 <Users size={14} /> Tuteur & Contact
                                             </div>
                                         </th>
-                                        <th className="px-6 py-4">
+                                        <th className="px-6 phone:px-4 py-4">
                                             <div className="flex items-center gap-2">
                                                 <Shield size={14} /> Statut
                                             </div>
                                         </th>
-                                        <th className="px-6 py-4 text-right">Actions</th>
+                                        <th className="px-6 phone:px-4 py-4 text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                                     {isLoading ? (
                                         <tr>
-                                            <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                                            <td colSpan={5} className="px-6 phone:px-4 py-8 text-center text-slate-500">
                                                 <div className="flex justify-center items-center gap-3">
                                                     <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                                                     Chargement des données...
@@ -256,7 +256,7 @@ export default function StudentsPage() {
                                         </tr>
                                     ) : filteredStudents.length === 0 ? (
                                         <tr>
-                                            <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                                            <td colSpan={5} className="px-6 phone:px-4 py-12 text-center text-slate-400">
                                                 <div className="mx-auto w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3">
                                                     <Search size={32} className="opacity-50" />
                                                 </div>
@@ -266,7 +266,7 @@ export default function StudentsPage() {
                                         </tr>
                                     ) : filteredStudents.map((student) => (
                                         <tr key={student.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-700/30 transition-all duration-200 group border-b border-slate-50 dark:border-slate-700/50">
-                                            <td className="px-6 py-5">
+                                            <td data-title className="px-6 phone:px-4 py-5">
                                                 <div className="flex items-center gap-4">
                                                     <div className="relative">
                                                         <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
@@ -293,8 +293,8 @@ export default function StudentsPage() {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
-                                                <div className="flex flex-col gap-1.5">
+                                            <td data-label="Niveau" className="px-6 phone:px-4 py-5">
+                                                <div className="flex flex-col gap-1.5 phone:items-end">
                                                     <span className={`inline-flex items-center px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest border-2 shadow-sm ${student.schoolLevel === 'LYCEE' ? 'bg-indigo-50 text-indigo-700 border-indigo-100 shadow-indigo-100/50' :
                                                             student.schoolLevel === 'COLLEGE' ? 'bg-emerald-50 text-emerald-700 border-emerald-100 shadow-emerald-100/50' :
                                                                 student.schoolLevel === 'PRIMAIRE' ? 'bg-amber-50 text-amber-700 border-amber-100 shadow-amber-100/50' :
@@ -323,7 +323,7 @@ export default function StudentsPage() {
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
+                                            <td data-label="Tuteur & Contact" className="px-6 phone:px-4 py-5">
                                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-2xl border border-slate-100 dark:border-slate-700/50 inline-block min-w-[180px]">
                                                     <div className="flex items-center gap-2 mb-1.5">
                                                         <div className="w-6 h-6 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm">
@@ -350,7 +350,7 @@ export default function StudentsPage() {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
+                                            <td data-label="Statut" className="px-6 phone:px-4 py-5">
                                                 <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider ${student.active
                                                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                                     : 'bg-red-50 text-red-700 border border-red-100'
@@ -359,7 +359,7 @@ export default function StudentsPage() {
                                                     {student.active ? 'Actif' : 'Inactif'}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-5 text-right">
+                                            <td data-label="Actions" className="px-6 phone:px-4 py-5 text-right">
                                                 <div className="flex justify-end gap-1.5 group-hover:translate-x-[-4px] transition-transform">
                                                     <StudentCardButton studentId={student.id} name={`${student.name} ${student.surname || ''}`.trim()} />
                                                     <ShareProfileButton compact kind="student" id={student.id} name={`${student.name} ${student.surname || ''}`.trim()} phone={student.parentPhone || student.phone} />
@@ -396,7 +396,7 @@ export default function StudentsPage() {
 
                 {/* ADD/EDIT FORM VIEW (Replaces List View) */}
                 {isAddMode && (
-                    <div className="p-6 md:p-8 animate-in slide-in-from-right-4 duration-300">
+                    <div className="p-6 phone:p-4 md:p-8 animate-in slide-in-from-right-4 duration-300">
                         <div className="max-w-4xl mx-auto">
                             <div className="mb-8 flex items-center justify-between">
                                 <div>

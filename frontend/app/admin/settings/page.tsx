@@ -266,7 +266,7 @@ export default function SettingsPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Paramètres</h1>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Paramètres</h1>
                     <p className="text-gray-600 mt-1">Gérer les paramètres de l'application</p>
                 </div>
                 <div className="bg-blue-100 p-3 rounded-lg">
@@ -291,7 +291,7 @@ export default function SettingsPage() {
 
             {/* Tabs */}
             <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                <div className="flex border-b border-gray-200">
+                <div className="flex border-b border-gray-200 overflow-x-auto scrollbar-hide">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         return (
@@ -302,7 +302,7 @@ export default function SettingsPage() {
                                     setSuccess('');
                                     setError('');
                                 }}
-                                className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-semibold transition-all ${activeTab === tab.id
+                                className={`flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-6 phone:px-4 py-4 phone:py-3 phone:text-sm font-semibold transition-all ${activeTab === tab.id
                                     ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
                                     : 'text-gray-600 hover:bg-gray-50'
                                     }`}
@@ -314,7 +314,7 @@ export default function SettingsPage() {
                     })}
                 </div>
 
-                <div className="p-8">
+                <div className="p-8 phone:p-4">
                     {/* School Profile Tab */}
                     {activeTab === 'profile' && (
                         <div className="space-y-6">
@@ -324,12 +324,12 @@ export default function SettingsPage() {
                             </div>
 
                             {/* Logo Upload Section */}
-                            <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-6 border border-blue-200">
+                            <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-6 phone:p-4 border border-blue-200">
                                 <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                                     <School size={20} />
                                     Logo de l'école
                                 </h3>
-                                <div className="flex items-start gap-6">
+                                <div className="flex items-start gap-6 phone:flex-col phone:gap-4">
                                     {/* Logo Preview */}
                                     <div className="flex-shrink-0">
                                         <div className="w-32 h-32 bg-white rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
@@ -394,7 +394,7 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                                 <Input
                                     label="Nom de l'école"
                                     name="schoolName"
@@ -464,7 +464,7 @@ export default function SettingsPage() {
                                 <Button
                                     onClick={handleSaveSchoolProfile}
                                     isLoading={saving}
-                                    className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-3 rounded-xl font-bold"
+                                    className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 phone:px-4 py-3 rounded-xl font-bold"
                                 >
                                     <Save size={20} />
                                     Enregistrer le profil
@@ -475,14 +475,14 @@ export default function SettingsPage() {
 
                     {/* Users Tab */}
                     {activeTab === 'users' && (
-                        <div className="space-y-8">
+                        <div className="space-y-8 phone:space-y-5">
                             <div>
                                 <h2 className="text-2xl font-bold text-gray-800 mb-2">Gestion des Utilisateurs</h2>
                                 <p className="text-gray-600">Modifier les identifiants de l'administrateur et de la secrétaire</p>
                             </div>
 
                             {/* Admin Section */}
-                            <div className="bg-blue-50 rounded-xl p-6 border border-blue-200">
+                            <div className="bg-blue-50 rounded-xl p-6 phone:p-4 border border-blue-200">
                                 <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                                     <div className="bg-blue-100 p-2 rounded-lg">
                                         <Users className="text-blue-600" size={20} />
@@ -614,7 +614,7 @@ export default function SettingsPage() {
                                             <Button
                                                 onClick={() => handleUpdateUser(adminUser, adminPassword)}
                                                 isLoading={saving}
-                                                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 font-semibold"
+                                                className="bg-blue-600 hover:bg-blue-700 text-white px-6 phone:px-4 py-2.5 font-semibold"
                                             >
                                                 💾 Mettre à jour Admin
                                             </Button>
@@ -626,7 +626,7 @@ export default function SettingsPage() {
                             </div>
 
                             {/* Secretary Section */}
-                            <div className="bg-purple-50 rounded-xl p-6 border border-purple-200">
+                            <div className="bg-purple-50 rounded-xl p-6 phone:p-4 border border-purple-200">
                                 <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                                     <div className="bg-purple-100 p-2 rounded-lg">
                                         <Users className="text-purple-600" size={20} />
@@ -758,7 +758,7 @@ export default function SettingsPage() {
                                             <Button
                                                 onClick={() => handleUpdateUser(secretaryUser, secretaryPassword)}
                                                 isLoading={saving}
-                                                className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 font-semibold"
+                                                className="bg-purple-600 hover:bg-purple-700 text-white px-6 phone:px-4 py-2.5 font-semibold"
                                             >
                                                 💾 Mettre à jour Secrétaire
                                             </Button>
@@ -783,7 +783,7 @@ export default function SettingsPage() {
                             </div>
 
                             {/* Backup Section */}
-                            <div className="bg-blue-50 rounded-xl p-6 border border-blue-200">
+                            <div className="bg-blue-50 rounded-xl p-6 phone:p-4 border border-blue-200">
                                 <div className="flex items-start gap-4">
                                     <div className="bg-blue-100 p-3 rounded-lg">
                                         <Download className="text-blue-600" size={24} />
@@ -796,7 +796,7 @@ export default function SettingsPage() {
                                         <Button
                                             onClick={handleBackup}
                                             isLoading={saving}
-                                            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold"
+                                            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 phone:px-4 py-2 rounded-lg font-semibold"
                                         >
                                             <Download size={18} />
                                             Télécharger la sauvegarde
@@ -806,7 +806,7 @@ export default function SettingsPage() {
                             </div>
 
                             {/* Restore Section */}
-                            <div className="bg-orange-50 rounded-xl p-6 border border-orange-200">
+                            <div className="bg-orange-50 rounded-xl p-6 phone:p-4 border border-orange-200">
                                 <div className="flex items-start gap-4">
                                     <div className="bg-orange-100 p-3 rounded-lg">
                                         <Upload className="text-orange-600" size={24} />
@@ -825,7 +825,7 @@ export default function SettingsPage() {
                                             <Button
                                                 onClick={handleRestore}
                                                 isLoading={saving}
-                                                className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-lg font-semibold whitespace-nowrap"
+                                                className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-6 phone:px-4 py-2 rounded-lg font-semibold whitespace-nowrap"
                                             >
                                                 <Upload size={18} />
                                                 Restaurer

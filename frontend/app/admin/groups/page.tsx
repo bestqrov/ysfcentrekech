@@ -225,7 +225,7 @@ const GroupsContent = () => {
         : 'from-blue-600 to-indigo-600';
 
     return (
-        <div className="min-h-screen bg-gray-50/50 p-6 space-y-8">
+        <div className="min-h-screen bg-gray-50/50 p-6 phone:p-0 space-y-8 phone:space-y-5">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -258,10 +258,10 @@ const GroupsContent = () => {
 
             {/* Groups Grid */}
             {!isModalOpen && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 phone:gap-4">
                     {filteredGroups.map(group => (
                         <div key={group.id} className="group bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all">
-                            <div className="p-6">
+                            <div className="p-6 phone:p-4">
                                 <div className="flex justify-between items-start mb-4">
                                     <div>
                                         <h3 className={`font-bold text-lg text-gray-900 group-hover:text-${themeColor}-600 transition-colors`}>
@@ -325,7 +325,7 @@ const GroupsContent = () => {
             {/* Form View (Replaces Grid) */}
             {isModalOpen && (
                 <div className="bg-white rounded-3xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-                    <div className={`relative overflow-hidden bg-gradient-to-br ${headerGradient} p-8 text-white`}>
+                    <div className={`relative overflow-hidden bg-gradient-to-br ${headerGradient} p-8 phone:p-4 text-white`}>
                         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>
                         <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-40 h-40 bg-black/10 rounded-full blur-3xl"></div>
 
@@ -334,7 +334,7 @@ const GroupsContent = () => {
                                 <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm">
                                     <ThemeIcon size={24} className="text-white" />
                                 </div>
-                                <h2 className="text-3xl font-bold tracking-tight">
+                                <h2 className="text-3xl phone:text-2xl font-bold tracking-tight">
                                     {editingGroup ? 'Modifier le Groupe' : 'Créer un Nouveau Groupe'}
                                 </h2>
                             </div>
@@ -346,17 +346,17 @@ const GroupsContent = () => {
                         </div>
                     </div>
 
-                    <form onSubmit={handleFormSubmit} className="p-8 space-y-8 bg-gray-50/50">
+                    <form onSubmit={handleFormSubmit} className="p-8 phone:p-4 space-y-8 phone:space-y-5 bg-gray-50/50">
                         {/* Section 1: Informations Générales */}
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden group hover:shadow-md transition-all duration-300">
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden group hover:shadow-md transition-all duration-300">
                             <div className={`absolute top-0 left-0 w-1 h-full bg-gradient-to-b ${headerGradient}`}></div>
                             <div className="flex items-center gap-2 mb-6 text-gray-800">
                                 <BookCopy size={20} className={`text-${themeColor}-600`} />
                                 <h3 className="font-bold text-lg">Informations Principales</h3>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="col-span-2">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
+                                <div className="md:col-span-2">
                                     <label className="block text-sm font-bold text-gray-700 mb-2">Nom du Groupe <span className="text-red-500">*</span></label>
                                     <div className="relative">
                                         <input
@@ -373,7 +373,7 @@ const GroupsContent = () => {
                                 </div>
 
                                 {isFormationMode && (
-                                    <div className="col-span-2">
+                                    <div className="md:col-span-2">
                                         <label className="block text-sm font-bold text-gray-700 mb-2">Formation Associée <span className="text-red-500">*</span></label>
                                         <div className="relative">
                                             <select
@@ -399,14 +399,14 @@ const GroupsContent = () => {
 
                         {/* Section 2: Détails Académiques (Only for Soutien) */}
                         {!isFormationMode && (
-                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden group hover:shadow-md transition-all duration-300">
+                            <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden group hover:shadow-md transition-all duration-300">
                                 <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-blue-500 to-cyan-500"></div>
                                 <div className="flex items-center gap-2 mb-6 text-gray-800">
                                     <GraduationCap size={20} className="text-blue-600" />
                                     <h3 className="font-bold text-lg">Détails Académiques</h3>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                                     <div>
                                         <label className="block text-sm font-bold text-gray-700 mb-2">Niveau Scolaire</label>
                                         <div className="relative">
@@ -447,14 +447,14 @@ const GroupsContent = () => {
                         )}
 
                         {/* Section 3: Logistique & Contact */}
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden group hover:shadow-md transition-all duration-300">
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden group hover:shadow-md transition-all duration-300">
                             <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-500 to-teal-500"></div>
                             <div className="flex items-center gap-2 mb-6 text-gray-800">
                                 <Users size={20} className="text-emerald-600" />
                                 <h3 className="font-bold text-lg">Logistique & Contact</h3>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">Professeur Attitré</label>
                                     <div className="relative">
@@ -502,7 +502,7 @@ const GroupsContent = () => {
                                     )}
                                 </div>
 
-                                <div className="col-span-2">
+                                <div className="md:col-span-2">
                                     <div className="flex items-center justify-between mb-2">
                                         <label className="block text-sm font-bold text-gray-700">Emploi du temps (séances par semaine)</label>
                                         <button type="button" onClick={addSlot} className="text-sm font-semibold text-emerald-600 hover:text-emerald-700">+ Ajouter une séance</button>
@@ -525,7 +525,7 @@ const GroupsContent = () => {
                                     </div>
                                 </div>
 
-                                <div className="col-span-2">
+                                <div className="md:col-span-2">
                                     <label className="block text-sm font-bold text-gray-700 mb-2">Lien WhatsApp du Groupe</label>
                                     <div className="relative">
                                         <input
@@ -547,13 +547,13 @@ const GroupsContent = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsModalOpen(false)}
-                                className="px-6 py-3 rounded-xl font-bold text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 transition-all"
+                                className="px-6 phone:px-4 py-3 rounded-xl font-bold text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 transition-all"
                             >
                                 Annuler
                             </button>
                             <button
                                 type="submit"
-                                className={`px-8 py-3 rounded-xl font-bold text-white shadow-lg bg-gradient-to-r ${headerGradient} transform hover:-translate-y-1 transition-all duration-200`}
+                                className={`px-8 phone:px-4 py-3 rounded-xl font-bold text-white shadow-lg bg-gradient-to-r ${headerGradient} transform hover:-translate-y-1 transition-all duration-200`}
                             >
                                 {editingGroup ? 'Enregistrer les Modifications' : 'Créer le Groupe'}
                             </button>

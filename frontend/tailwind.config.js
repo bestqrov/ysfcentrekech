@@ -1,3 +1,5 @@
+const plugin = require('tailwindcss/plugin');
+
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
 /** @type {import('tailwindcss').Config} */
@@ -22,5 +24,9 @@ module.exports = {
             },
         },
     },
-    plugins: [],
+    plugins: [
+        // phone: → small screens only. Never applies when printing (receipts,
+        // registration sheets), whatever the paper width.
+        plugin(({ addVariant }) => addVariant('phone', '@media screen and (max-width: 639px)')),
+    ],
 }

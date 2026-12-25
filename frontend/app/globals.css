@@ -78,6 +78,17 @@
   }
 }
 
+@layer components {
+  /* Form fields of the teacher form */
+  .label {
+    @apply block text-sm mb-1;
+  }
+
+  .input {
+    @apply w-full px-3 py-2 rounded-lg border border-gray-200 bg-white outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-900 dark:border-gray-700;
+  }
+}
+
 @layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none;
@@ -104,6 +115,92 @@
     to {
       transform: rotate(360deg);
     }
+  }
+}
+
+/* Full height of the visible screen: 100vh is too tall on phones (address bar) */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Phones (screen only: printed sheets and receipts keep their own layout) */
+@media screen and (max-width: 639px) {
+  /* 16px minimum, otherwise iOS zooms the page when a field gets the focus */
+  :root input:not([type="checkbox"]):not([type="radio"]),
+  :root select,
+  :root textarea {
+    font-size: 16px;
+    max-width: 100%;
+  }
+
+  /* <table className="table-cards">: each row becomes a card.
+     <td data-title> is the card's heading, <td data-label="…"> a "label  value" line */
+  .table-cards,
+  .table-cards tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .table-cards thead {
+    display: none;
+  }
+
+  .table-cards tbody tr {
+    display: flex;
+    flex-direction: column;
+    padding: 0.875rem 1rem;
+  }
+
+  .table-cards tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: left;
+    color: #64748b;
+  }
+
+  .dark .table-cards tbody td[data-label]::before {
+    color: #94a3b8;
+  }
+
+  .table-cards tbody td[data-title] {
+    order: -1;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  /* A plain-text heading is bold; a rich one (avatar, email…) keeps its own weights */
+  .table-cards tbody td[data-title]:not(:has(div)) {
+    font-weight: 700;
+  }
+
+  .table-cards tbody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  /* Price grids (merged level cells, so no cards): tighter cells to fit the screen */
+  .table-compact :is(th, td) {
+    padding: 0.5rem 0.375rem;
+    font-size: 0.75rem;
+  }
+
+  .table-cards tbody tr + tr {
+    border-top: 1px solid rgb(148 163 184 / 0.25);
   }
 }
 

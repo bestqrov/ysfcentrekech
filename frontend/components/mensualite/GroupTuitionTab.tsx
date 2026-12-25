@@ -121,7 +121,7 @@ export default function GroupTuitionTab() {
 
             {rows.length > 0 && (
                 <div className="overflow-x-auto rounded-lg border border-gray-200">
-                    <table className="w-full border-collapse">
+                    <table className="table-cards w-full border-collapse">
                         <thead>
                             <tr className="bg-gray-100">
                                 <th className="border border-gray-200 p-3 text-left">Élève</th>
@@ -135,10 +135,10 @@ export default function GroupTuitionTab() {
                         <tbody className="bg-white">
                             {rows.map((row) => (
                                 <tr key={row.studentId}>
-                                    <td className="border border-gray-200 p-3">
+                                    <td data-title className="border border-gray-200 p-3">
                                         {row.student.name} {row.student.surname}
                                     </td>
-                                    <td className="border border-gray-200 p-3">
+                                    <td data-label="Matière" className="border border-gray-200 p-3">
                                         {row.subjectLabel}
                                         {row.subjectMismatch && (
                                             <span
@@ -149,7 +149,7 @@ export default function GroupTuitionTab() {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="border border-gray-200 p-3 text-right">
+                                    <td data-label="Montant dû" className="border border-gray-200 p-3 text-right">
                                         {row.amountDue > 0 ? (
                                             `${row.amountDue} DH`
                                         ) : (
@@ -158,7 +158,7 @@ export default function GroupTuitionTab() {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="border border-gray-200 p-3 text-right">
+                                    <td data-label="Montant payé" className="border border-gray-200 p-3 text-right">
                                         <input
                                             type="number"
                                             value={drafts[row.studentId] ?? ''}
@@ -168,12 +168,12 @@ export default function GroupTuitionTab() {
                                             className="w-24 px-2 py-1 border border-gray-300 rounded text-right"
                                         />
                                     </td>
-                                    <td className="border border-gray-200 p-3 text-center">
+                                    <td data-label="Statut" className="border border-gray-200 p-3 text-center">
                                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[row.status].className}`}>
                                             {STATUS_STYLES[row.status].label}
                                         </span>
                                     </td>
-                                    <td className="border border-gray-200 p-3 text-center">
+                                    <td data-label="Action" className="border border-gray-200 p-3 text-center">
                                         <Button size="sm" onClick={() => handleSave(row)}>
                                             Enregistrer
                                         </Button>

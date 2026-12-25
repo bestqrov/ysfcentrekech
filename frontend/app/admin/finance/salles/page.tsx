@@ -55,14 +55,14 @@ const DEFAULT_ROOMS: Room[] = [
 // --- Components ---
 
 const StatCard: React.FC<{ title: string; value: string | number; icon: React.ReactNode; color: string; trend?: string }> = ({ title, value, icon, color, trend }) => (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+    <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
         <div className="flex items-start justify-between">
             <div>
-                <p className="text-sm text-gray-500 font-medium mb-1">{title}</p>
-                <h3 className="text-3xl font-bold text-gray-800">{value}</h3>
+                <p className="text-sm phone:text-xs text-gray-500 font-medium mb-1">{title}</p>
+                <h3 className="text-3xl phone:text-2xl font-bold text-gray-800">{value}</h3>
                 {trend && <p className="text-xs text-green-600 mt-2 font-medium">{trend}</p>}
             </div>
-            <div className={`p-3 rounded-xl ${color} text-white shadow-lg shadow-opacity-20`}>
+            <div className={`p-3 phone:p-2 rounded-xl ${color} text-white shadow-lg shadow-opacity-20`}>
                 {icon}
             </div>
         </div>
@@ -218,7 +218,7 @@ export default function ManageRoomsPage() {
     const tabs = ['All', 'Classroom', 'Lab', 'Library', 'Auditorium'];
 
     return (
-        <div className="min-h-screen bg-gray-50/50 p-6 space-y-8">
+        <div className="min-h-screen bg-gray-50/50 p-6 phone:p-0 space-y-8 phone:space-y-5">
             {loadError && (
                 <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{loadError}</div>
             )}
@@ -237,7 +237,7 @@ export default function ManageRoomsPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 phone:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6 phone:gap-3">
                 <StatCard
                     title="Total Salles"
                     value={stats.total}
@@ -313,7 +313,7 @@ export default function ManageRoomsPage() {
                     </div>
                 </div>
 
-                <div className={`p-6 ${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6' : 'space-y-4'}`}>
+                <div className={`p-6 phone:p-4 ${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 phone:gap-4' : 'space-y-4'}`}>
                     {filteredRooms.map(room => (
                         <div
                             key={room.id}
@@ -323,7 +323,7 @@ export default function ManageRoomsPage() {
                                 ${room.status === 'maintenance' ? 'bg-gray-50/50' : ''}
                             `}
                         >
-                            <div className={`${viewMode === 'list' ? 'flex items-center gap-6' : 'p-5'}`}>
+                            <div className={`${viewMode === 'list' ? 'flex items-center gap-6 phone:gap-4' : 'p-5'}`}>
                                 <div className="flex items-start justify-between mb-4">
                                     <div className={`p-3 rounded-xl ${room.status === 'maintenance' ? 'bg-gray-200 text-gray-500' : 'bg-blue-50 text-blue-600'}`}>
                                         <RoomTypeIcon type={room.type} className="w-6 h-6" />
@@ -401,7 +401,7 @@ export default function ManageRoomsPage() {
                 </div>
 
                 {filteredRooms.length === 0 && (
-                    <div className="p-12 text-center">
+                    <div className="p-12 phone:p-6 text-center">
                         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Search size={24} className="text-gray-400" />
                         </div>
@@ -450,7 +450,7 @@ export default function ManageRoomsPage() {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1.5">Nom de la salle</label>
                                 <input

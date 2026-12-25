@@ -145,7 +145,7 @@ export default function RegisterStudentPage() {
     const total = calculateTotal();
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50 p-4 print:p-0 print:bg-white">
+        <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50 p-4 phone:p-0 phone:bg-none print:p-0 print:bg-white">
             <div className="max-w-6xl mx-auto space-y-6">
                 {/* Header Actions */}
                 <div className="flex items-center justify-between print:hidden">
@@ -163,10 +163,10 @@ export default function RegisterStudentPage() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 phone:gap-4">
                     {/* Main Form - Left Side */}
                     <div className="lg:col-span-2">
-                        <form onSubmit={handleSubmit} className="bg-white p-8 shadow-xl rounded-2xl border border-green-100">
+                        <form onSubmit={handleSubmit} className="bg-white p-8 phone:p-4 shadow-xl rounded-2xl border border-green-100">
 
                             {/* Header Section */}
                             <div className="text-center mb-8 space-y-2 border-b-2 border-green-600 pb-6">
@@ -175,8 +175,8 @@ export default function RegisterStudentPage() {
                                     <span>ROYAUME DU MAROC</span>
                                 </div>
                                 <h2 className="font-bold text-lg text-gray-800">MINISTERE D'EDUCATION NATIONALE</h2>
-                                <h1 className="font-bold text-3xl tracking-wider text-green-700">{schoolProfile.schoolName}</h1>
-                                <div className="mt-4 inline-block border-2 border-green-600 px-6 py-3 font-bold text-lg bg-green-50 rounded-lg">
+                                <h1 className="font-bold text-3xl phone:text-2xl tracking-wider text-green-700">{schoolProfile.schoolName}</h1>
+                                <div className="mt-4 inline-block border-2 border-green-600 px-6 phone:px-4 py-3 font-bold text-lg bg-green-50 rounded-lg">
                                     FICHE DE RENSEIGNEMENTS INDIVIDUELLE
                                 </div>
                             </div>
@@ -196,7 +196,7 @@ export default function RegisterStudentPage() {
                                     <h3 className="text-xl font-bold text-gray-800">Informations Personnelles</h3>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
                                         label={<span>PRENOM <span className="text-red-500">*</span></span>}
                                         name="surname"
@@ -215,7 +215,7 @@ export default function RegisterStudentPage() {
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
                                         label="Date de naissance"
                                         name="birthDate"
@@ -239,7 +239,7 @@ export default function RegisterStudentPage() {
                                     <h3 className="text-xl font-bold text-gray-800">Parents</h3>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
                                         label="Fille ou fils de"
                                         name="fatherName"
@@ -294,7 +294,7 @@ export default function RegisterStudentPage() {
                                     <h3 className="text-xl font-bold text-gray-800">Scolarité</h3>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Niveau scolaire
@@ -453,7 +453,7 @@ export default function RegisterStudentPage() {
                             </div>
 
                             <div className="mt-8 flex justify-end print:hidden">
-                                <Button type="submit" isLoading={loading} className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-8 py-3 text-lg">
+                                <Button type="submit" isLoading={loading} className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-8 phone:px-4 py-3 text-lg">
                                     <Save size={20} /> Enregistrer l'inscription
                                 </Button>
                             </div>
@@ -462,7 +462,7 @@ export default function RegisterStudentPage() {
 
                     {/* Shopping Cart / Checkout - Right Side */}
                     <div className="lg:col-span-1">
-                        <div className="bg-white rounded-2xl shadow-xl border border-green-100 p-6 sticky top-4">
+                        <div className="bg-white rounded-2xl shadow-xl border border-green-100 p-6 phone:p-4 sticky top-4">
                             <div className="flex items-center gap-3 mb-6 pb-4 border-b-2 border-green-200">
                                 <div className="bg-green-100 p-2 rounded-lg">
                                     <ShoppingCart className="text-green-600" size={24} />
@@ -529,7 +529,7 @@ export default function RegisterStudentPage() {
                                 <div className="flex items-center justify-between mb-2">
                                     <span className="text-xl font-bold text-gray-800">Total à payer:</span>
                                     <div className="text-right">
-                                        <div className="text-3xl font-bold text-green-600">{total}</div>
+                                        <div className="text-3xl phone:text-2xl font-bold text-green-600">{total}</div>
                                         <div className="text-sm text-gray-500 font-semibold">DH</div>
                                     </div>
                                 </div>

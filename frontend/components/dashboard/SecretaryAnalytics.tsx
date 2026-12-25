@@ -27,7 +27,7 @@ export default function SecretaryAnalytics() {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-8">
+            <div className="flex items-center justify-center p-8 phone:p-4">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
             </div>
         );
@@ -44,11 +44,11 @@ export default function SecretaryAnalytics() {
     if (!analytics) return null;
 
     const StatCard = ({ title, value, subtitle, icon: Icon, color }: any) => (
-        <div className={`bg-white rounded-xl shadow-md p-6 border-l-4 ${color}`}>
+        <div className={`bg-white rounded-xl shadow-md p-6 phone:p-4 border-l-4 ${color}`}>
             <div className="flex items-center justify-between">
                 <div>
                     <p className="text-sm font-medium text-gray-600 mb-1">{title}</p>
-                    <p className="text-3xl font-bold text-gray-900">{value}</p>
+                    <p className="text-3xl phone:text-2xl font-bold text-gray-900">{value}</p>
                     {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
                 </div>
                 <div className={`p-3 rounded-full ${color.replace('border-', 'bg-').replace('-500', '-100')}`}>
@@ -59,14 +59,14 @@ export default function SecretaryAnalytics() {
     );
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-8 phone:space-y-5">
             {/* Daily Analytics */}
             <div>
                 <div className="flex items-center gap-2 mb-4">
                     <Calendar className="text-blue-600" size={24} />
                     <h2 className="text-2xl font-bold text-gray-800">Statistiques du Jour</h2>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 phone:gap-4">
                     <StatCard
                         title="Inscriptions Totales"
                         value={analytics.daily.count}
@@ -102,7 +102,7 @@ export default function SecretaryAnalytics() {
                     <TrendingUp className="text-green-600" size={24} />
                     <h2 className="text-2xl font-bold text-gray-800">Statistiques du Mois</h2>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 phone:gap-4">
                     <StatCard
                         title="Inscriptions Totales"
                         value={analytics.monthly.count}

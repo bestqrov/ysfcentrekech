@@ -41,7 +41,7 @@ export default function RegisterAdmin() {
                     <Input label="Confirm password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
                     <div className="flex gap-2">
                         <Button className="flex-1 bg-blue-600 text-white">Create</Button>
-                        <Button type="button" onClick={() => { setEmail(''); setPassword(''); setConfirm(''); setName(''); }} className="flex-1 bg-gray-200">Annuler</Button>
+                        <Button type="button" variant="secondary" onClick={() => { setEmail(''); setPassword(''); setConfirm(''); setName(''); }} className="flex-1 bg-gray-200">Annuler</Button>
                     </div>
                 </form>
             </div>

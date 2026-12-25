@@ -136,7 +136,7 @@ export default function HolidaysPage() {
                     ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <input className={`${input} flex-1 min-w-[220px]`} placeholder={form.type === 'RELIGIOUS' ? 'Ex : Aïd Al-Fitr' : form.type === 'NATIONAL' ? 'Ex : Fête du Trône' : 'Ex : Vacances de printemps'} value={form.label} onChange={e => setForm(f => ({ ...f, label: e.target.value }))} />
+                    <input className={`${input} flex-1 min-w-[220px] phone:basis-full`} placeholder={form.type === 'RELIGIOUS' ? 'Ex : Aïd Al-Fitr' : form.type === 'NATIONAL' ? 'Ex : Fête du Trône' : 'Ex : Vacances de printemps'} value={form.label} onChange={e => setForm(f => ({ ...f, label: e.target.value }))} />
                     <input type="date" className={input} value={form.start} onChange={e => setForm(f => ({ ...f, start: e.target.value }))} />
                     <span className="text-gray-400">→</span>
                     <input type="date" className={input} value={form.end} onChange={e => setForm(f => ({ ...f, end: e.target.value }))} title="Laisser vide pour un seul jour" />
@@ -146,7 +146,7 @@ export default function HolidaysPage() {
             </section>
 
             {/* List by type */}
-            <section className="grid md:grid-cols-3 gap-4">
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {(Object.keys(HOLIDAY_TYPES) as HolidayType[]).map(t => {
                     const items = sorted.filter(h => typeOf(h) === t);
                     return (
@@ -168,7 +168,7 @@ export default function HolidaysPage() {
             </section>
 
             <div className="sticky bottom-4 flex justify-end">
-                <button onClick={save} disabled={busy || !dirty} className="flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-6 py-3 font-bold shadow-lg">
+                <button onClick={save} disabled={busy || !dirty} className="flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-6 phone:px-4 py-3 font-bold shadow-lg">
                     <Save size={18} /> {dirty ? 'Enregistrer les dates' : 'Dates enregistrées'}
                 </button>
             </div>

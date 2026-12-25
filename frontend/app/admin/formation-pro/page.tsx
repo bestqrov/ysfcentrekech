@@ -88,7 +88,7 @@ export default function FormationDashboard() {
     }, []);
 
     const StatCard = ({ title, value, icon: Icon, color, trend }: any) => (
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
             <div className="flex justify-between items-start mb-4">
                 <div className={`p-3 rounded-xl ${color} bg-opacity-10`}>
                     <Icon className={color.replace('bg-', 'text-')} size={24} />
@@ -105,15 +105,15 @@ export default function FormationDashboard() {
         </div>
     );
 
-    if (loading) return <div className="p-8 text-center text-gray-500">Chargement des données...</div>;
+    if (loading) return <div className="p-8 phone:p-4 text-center text-gray-500">Chargement des données...</div>;
 
     return (
-        <div className="p-6 space-y-8">
+        <div className="p-6 phone:p-0 space-y-8 phone:space-y-5">
 
             {/* Dashboard View */}
             {!isModalOpen && !isInscriptionModalOpen && (
                 <>
-                    <div className="flex justify-between items-center">
+                    <div className="flex justify-between items-center phone:flex-wrap phone:gap-3">
                         <div>
                             <h1 className="text-2xl font-bold text-gray-800">Tableau de Bord Formations</h1>
                             <p className="text-gray-500 mt-1">Vue d'ensemble de l'activité</p>
@@ -129,7 +129,7 @@ export default function FormationDashboard() {
                     </div>
 
                     {/* Stats Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 phone:gap-4">
                         <StatCard
                             title="Total Formations"
                             value={stats.totalFormations}
@@ -154,9 +154,9 @@ export default function FormationDashboard() {
                     </div>
 
                     {/* Recent Activity Section */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 phone:gap-5">
                         {/* Recent Inscriptions */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 phone:p-4">
                             <div className="flex justify-between items-center mb-6">
                                 <h3 className="text-lg font-bold text-gray-800">Inscriptions Récentes</h3>
                                 <button onClick={() => { setManageEditId(null); setIsManagerOpen(true); }} className="text-blue-600 text-sm font-medium hover:underline">Voir tout</button>
@@ -201,7 +201,7 @@ export default function FormationDashboard() {
                         </div>
 
                         {/* Quick Actions */}
-                        <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl shadow-lg p-6 text-white">
+                        <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl shadow-lg p-6 phone:p-4 text-white">
                             <h3 className="text-lg font-bold mb-4">Actions Rapides</h3>
                             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                                 <button
@@ -245,20 +245,20 @@ export default function FormationDashboard() {
             {/* New Formation View */}
             {isModalOpen && (
                 <div className="bg-white rounded-3xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-                    <div className="relative overflow-hidden bg-gradient-to-r from-purple-600 to-purple-500 p-8 text-white">
+                    <div className="relative overflow-hidden bg-gradient-to-r from-purple-600 to-purple-500 p-8 phone:p-4 text-white">
                         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>
                         <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-40 h-40 bg-black/10 rounded-full blur-3xl"></div>
 
                         <div className="relative z-10 flex justify-between items-center">
                             <div>
-                                <h2 className="text-3xl font-bold tracking-tight">Nouvelle Formation</h2>
+                                <h2 className="text-3xl phone:text-2xl font-bold tracking-tight">Nouvelle Formation</h2>
                                 <p className="text-purple-100 font-medium mt-1">Créer une nouvelle formation professionnelle</p>
                             </div>
                         </div>
                     </div>
 
-                    <form onSubmit={handleCreateSubmit} className="p-8 space-y-6 bg-gray-50/50">
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <form onSubmit={handleCreateSubmit} className="p-8 phone:p-4 space-y-6 bg-gray-50/50">
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-semibold text-gray-700 mb-1">Nom de la formation <span className="text-red-500">*</span></label>
@@ -322,8 +322,8 @@ export default function FormationDashboard() {
                         </div>
 
                         <div className="flex justify-end gap-3 pt-4">
-                            <Button type="button" onClick={() => setIsModalOpen(false)} className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-6 py-3 rounded-xl">Annuler</Button>
-                            <Button type="submit" disabled={createLoading} className="bg-purple-600 text-white hover:bg-purple-700 shadow-lg shadow-purple-500/20 px-8 py-3 rounded-xl">
+                            <Button type="button" onClick={() => setIsModalOpen(false)} className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-6 phone:px-4 py-3 rounded-xl">Annuler</Button>
+                            <Button type="submit" disabled={createLoading} className="bg-purple-600 text-white hover:bg-purple-700 shadow-lg shadow-purple-500/20 px-8 phone:px-4 py-3 rounded-xl">
                                 {createLoading ? 'Création...' : 'Créer la Formation'}
                             </Button>
                         </div>

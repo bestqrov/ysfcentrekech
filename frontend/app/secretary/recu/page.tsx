@@ -178,11 +178,11 @@ export default function SecretaryRecuPage() {
     );
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="p-6 phone:p-0 space-y-6">
             {view === 'list' ? (
                 <>
-                    <div className="flex justify-between items-center">
-                        <h1 className="text-3xl font-bold text-gray-800">Gestion des Reçus</h1>
+                    <div className="flex justify-between items-center phone:flex-wrap phone:gap-3">
+                        <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion des Reçus</h1>
                         <Button onClick={() => setView('form')} className="flex items-center gap-2">
                             <PlusCircle size={20} /> Nouveau Reçu
                         </Button>
@@ -199,7 +199,7 @@ export default function SecretaryRecuPage() {
                         />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 phone:gap-4">
                         {filteredReceipts.map(receipt => (
                             <div key={receipt.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 hover:shadow-md transition-all group">
                                 <div className="flex justify-between items-start mb-4">
@@ -227,11 +227,11 @@ export default function SecretaryRecuPage() {
                 </>
             ) : (
                 <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
-                    <div className="p-6 bg-blue-600 text-white flex justify-between items-center">
+                    <div className="p-6 phone:p-4 bg-blue-600 text-white flex justify-between items-center">
                         <h2 className="text-xl font-bold">{editingReceipt ? 'Modifier le Reçu' : 'Créer un Nouveau Reçu'}</h2>
                         <button onClick={() => setView('list')} className="text-white/80 hover:text-white"><X size={24} /></button>
                     </div>
-                    <form onSubmit={handleFormSubmit} className="p-8 space-y-6">
+                    <form onSubmit={handleFormSubmit} className="p-8 phone:p-4 space-y-6">
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-bold text-gray-700 mb-1">Nom du Client</label>
@@ -258,12 +258,12 @@ export default function SecretaryRecuPage() {
                             ))}
                             <button type="button" onClick={addItem} className="text-sm font-bold text-blue-600 hover:underline">+ Ajouter une ligne</button>
                         </div>
-                        <div className="pt-6 border-t flex justify-between items-center">
+                        <div className="pt-6 border-t flex justify-between items-center phone:flex-wrap phone:gap-3">
                             <div className="text-right">
                                 <div className="text-sm text-gray-500">Total à payer</div>
                                 <div className="text-2xl font-bold font-mono text-gray-900">{totalAmount.toFixed(2)} MAD</div>
                             </div>
-                            <button type="submit" className="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/20 hover:scale-[1.02] transition-all">Enregistrer le Reçu</button>
+                            <button type="submit" className="bg-blue-600 text-white px-8 phone:px-4 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/20 hover:scale-[1.02] transition-all">Enregistrer le Reçu</button>
                         </div>
                     </form>
                 </div>

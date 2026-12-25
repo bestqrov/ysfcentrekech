@@ -86,7 +86,7 @@ export default function PaymentHistoryTab() {
             {!loading && entries.length > 0 && (
                 <>
                     <div className="overflow-x-auto rounded-lg border border-gray-200">
-                        <table className="w-full border-collapse">
+                        <table className="table-cards w-full border-collapse">
                             <thead>
                                 <tr className="bg-gray-100">
                                     <th className="border border-gray-200 p-3 text-left">Date</th>
@@ -101,17 +101,17 @@ export default function PaymentHistoryTab() {
                             <tbody className="bg-white">
                                 {entries.map((entry) => (
                                     <tr key={entry.id}>
-                                        <td className="border border-gray-200 p-3 text-sm text-gray-600">
+                                        <td data-label="Date" className="border border-gray-200 p-3 text-sm text-gray-600">
                                             {entry.paymentDate ? new Date(entry.paymentDate).toLocaleDateString('fr-FR') : '—'}
                                         </td>
-                                        <td className="border border-gray-200 p-3">{entry.studentName}</td>
-                                        <td className="border border-gray-200 p-3 text-sm text-gray-600">
+                                        <td data-title className="border border-gray-200 p-3">{entry.studentName}</td>
+                                        <td data-label="Groupe/Classe" className="border border-gray-200 p-3 text-sm text-gray-600">
                                             {entry.groups.map((g) => g.name).join(', ') || '—'}
                                         </td>
-                                        <td className="border border-gray-200 p-3">{entry.subjectLabel}</td>
-                                        <td className="border border-gray-200 p-3">{formatMonth(entry.month)}</td>
-                                        <td className="border border-gray-200 p-3 text-right font-medium">{entry.amountPaid} DH</td>
-                                        <td className="border border-gray-200 p-3 text-sm text-gray-600">{entry.method || '—'}</td>
+                                        <td data-label="Matière" className="border border-gray-200 p-3">{entry.subjectLabel}</td>
+                                        <td data-label="Mois" className="border border-gray-200 p-3">{formatMonth(entry.month)}</td>
+                                        <td data-label="Montant" className="border border-gray-200 p-3 text-right font-medium">{entry.amountPaid} DH</td>
+                                        <td data-label="Méthode" className="border border-gray-200 p-3 text-sm text-gray-600">{entry.method || '—'}</td>
                                     </tr>
                                 ))}
                             </tbody>

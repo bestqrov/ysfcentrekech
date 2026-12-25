@@ -209,14 +209,14 @@ export default function TransactionsPage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between phone:flex-wrap phone:gap-3">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Transactions</h1>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Transactions</h1>
                     <p className="text-gray-600 mt-1">Gérer les revenus et les dépenses</p>
                 </div>
                 <button
                     onClick={() => setShowModal(true)}
-                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:scale-105"
+                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 phone:px-4 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:scale-105"
                 >
                     <Plus size={20} />
                     Nouvelle Transaction
@@ -224,8 +224,8 @@ export default function TransactionsPage() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 phone:gap-4">
+                <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex items-center justify-between mb-4">
                         <div className="bg-green-100 p-3 rounded-xl">
                             <TrendingUp className="text-green-600" size={24} />
@@ -234,11 +234,11 @@ export default function TransactionsPage() {
                             Revenus
                         </span>
                     </div>
-                    <h3 className="text-3xl font-bold text-gray-800">{formatCurrency(stats.totalIncome)}</h3>
+                    <h3 className="text-3xl phone:text-2xl md:text-xl xl:text-3xl font-bold text-gray-800">{formatCurrency(stats.totalIncome)}</h3>
                     <p className="text-gray-500 text-sm mt-1">Total des entrées</p>
                 </div>
 
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex items-center justify-between mb-4">
                         <div className="bg-red-100 p-3 rounded-xl">
                             <TrendingDown className="text-red-600" size={24} />
@@ -247,11 +247,11 @@ export default function TransactionsPage() {
                             Dépenses
                         </span>
                     </div>
-                    <h3 className="text-3xl font-bold text-gray-800">{formatCurrency(stats.totalExpense)}</h3>
+                    <h3 className="text-3xl phone:text-2xl md:text-xl xl:text-3xl font-bold text-gray-800">{formatCurrency(stats.totalExpense)}</h3>
                     <p className="text-gray-500 text-sm mt-1">Total des sorties</p>
                 </div>
 
-                <div className="bg-gradient-to-br from-blue-600 to-purple-600 p-6 rounded-2xl shadow-lg text-white">
+                <div className="bg-gradient-to-br from-blue-600 to-purple-600 p-6 phone:p-4 rounded-2xl shadow-lg text-white">
                     <div className="flex items-center justify-between mb-4">
                         <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
                             <Wallet className="text-white" size={24} />
@@ -260,7 +260,7 @@ export default function TransactionsPage() {
                             Solde
                         </span>
                     </div>
-                    <h3 className="text-3xl font-bold">{formatCurrency(stats.balance)}</h3>
+                    <h3 className="text-3xl phone:text-2xl md:text-xl xl:text-3xl font-bold">{formatCurrency(stats.balance)}</h3>
                     <p className="text-blue-100 text-sm mt-1">Balance actuelle</p>
                 </div>
             </div>
@@ -296,15 +296,15 @@ export default function TransactionsPage() {
             {/* Transactions List */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full">
+                    <table className="table-cards w-full">
                         <thead className="bg-gray-50 border-b border-gray-100">
                             <tr>
-                                <th className="text-left py-4 px-6 text-sm font-semibold text-gray-600">Type</th>
-                                <th className="text-left py-4 px-6 text-sm font-semibold text-gray-600">Description</th>
-                                <th className="text-left py-4 px-6 text-sm font-semibold text-gray-600">Catégorie</th>
-                                <th className="text-left py-4 px-6 text-sm font-semibold text-gray-600">Date</th>
-                                <th className="text-right py-4 px-6 text-sm font-semibold text-gray-600">Montant</th>
-                                <th className="text-right py-4 px-6 text-sm font-semibold text-gray-600">Actions</th>
+                                <th className="text-left py-4 px-6 phone:px-4 text-sm font-semibold text-gray-600">Type</th>
+                                <th className="text-left py-4 px-6 phone:px-4 text-sm font-semibold text-gray-600">Description</th>
+                                <th className="text-left py-4 px-6 phone:px-4 text-sm font-semibold text-gray-600">Catégorie</th>
+                                <th className="text-left py-4 px-6 phone:px-4 text-sm font-semibold text-gray-600">Date</th>
+                                <th className="text-right py-4 px-6 phone:px-4 text-sm font-semibold text-gray-600">Montant</th>
+                                <th className="text-right py-4 px-6 phone:px-4 text-sm font-semibold text-gray-600">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
@@ -317,7 +317,7 @@ export default function TransactionsPage() {
                             ) : (
                                 filteredTransactions.map((transaction) => (
                                     <tr key={transaction.id} className="hover:bg-gray-50 transition-colors">
-                                        <td className="py-4 px-6">
+                                        <td data-label="Type" className="py-4 px-6 phone:px-4">
                                             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold ${transaction.type === 'INCOME'
                                                 ? 'bg-green-100 text-green-700'
                                                 : 'bg-red-100 text-red-700'
@@ -330,20 +330,20 @@ export default function TransactionsPage() {
                                                 {transaction.type === 'INCOME' ? 'Revenu' : 'Dépense'}
                                             </div>
                                         </td>
-                                        <td className="py-4 px-6 font-medium text-gray-800">
+                                        <td data-title className="py-4 px-6 phone:px-4 font-medium text-gray-800">
                                             {transaction.description || '-'}
                                         </td>
-                                        <td className="py-4 px-6 text-gray-600">
+                                        <td data-label="Catégorie" className="py-4 px-6 phone:px-4 text-gray-600">
                                             {transaction.category}
                                         </td>
-                                        <td className="py-4 px-6 text-gray-600">
+                                        <td data-label="Date" className="py-4 px-6 phone:px-4 text-gray-600">
                                             {new Date(transaction.date).toLocaleDateString('fr-FR')}
                                         </td>
-                                        <td className={`py-4 px-6 text-right font-bold ${transaction.type === 'INCOME' ? 'text-green-600' : 'text-red-600'
+                                        <td data-label="Montant" className={`py-4 px-6 phone:px-4 text-right font-bold ${transaction.type === 'INCOME' ? 'text-green-600' : 'text-red-600'
                                             }`}>
                                             {transaction.type === 'INCOME' ? '+' : '-'}{formatCurrency(transaction.amount)}
                                         </td>
-                                        <td className="py-4 px-6 text-right">
+                                        <td data-label="Actions" className="py-4 px-6 phone:px-4 text-right">
                                             <button
                                                 onClick={() => handleDelete(transaction.id)}
                                                 className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -362,8 +362,8 @@ export default function TransactionsPage() {
             {/* Modal */}
             {showModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md phone:max-h-[90vh] phone:overflow-y-auto">
+                        <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">Nouvelle Transaction</h2>
                             <button
                                 type="button"
@@ -373,7 +373,7 @@ export default function TransactionsPage() {
                                 <X size={24} />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                        <form onSubmit={handleSubmit} className="p-6 phone:p-4 space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">Type</label>
                                 <div className="grid grid-cols-2 gap-4">

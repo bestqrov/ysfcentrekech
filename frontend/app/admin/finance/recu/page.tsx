@@ -452,7 +452,7 @@ export default function RecuPage() {
     const renderListView = () => (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <h1 className="text-3xl font-bold text-gray-800">Reçus</h1>
+                <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Reçus</h1>
                 <Button onClick={() => {
                     const defaultType = 'Soutien';
                     setFormData({
@@ -505,7 +505,7 @@ export default function RecuPage() {
                 <p className="text-sm text-gray-600"><b>{filteredReceipts.length}</b> reçu{filteredReceipts.length > 1 ? 's' : ''} · Total <b className="text-green-700">{filteredTotal.toFixed(2)} DH</b></p>
             </div>
 
-            <div className="space-y-8">
+            <div className="space-y-8 phone:space-y-5">
                 {/* Soutien Section */}
                 {organizedReceipts.Soutien.length > 0 && (
                     <div>
@@ -572,16 +572,16 @@ export default function RecuPage() {
             </button>
 
             <form onSubmit={handleFormSubmit} className="bg-white rounded-2xl shadow-xl overflow-hidden">
-                <div className="p-6 bg-gradient-to-r from-green-600 to-emerald-600 text-white">
-                    <h1 className="text-3xl font-bold">{editingReceipt ? 'Modifier le Reçu' : 'Nouveau Reçu'}</h1>
+                <div className="p-6 phone:p-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white">
+                    <h1 className="text-3xl phone:text-2xl font-bold">{editingReceipt ? 'Modifier le Reçu' : 'Nouveau Reçu'}</h1>
                     <p className="opacity-90 mt-1">Remplissez les informations du reçu</p>
                 </div>
 
-                <div className="p-6 space-y-8">
+                <div className="p-6 phone:p-4 space-y-8 phone:space-y-5">
                     {/* Receipt Type */}
-                    <div className="border-2 border-green-200 rounded-lg p-6">
+                    <div className="border-2 border-green-200 rounded-lg p-6 phone:p-4">
                         <h3 className="font-bold text-lg text-green-600 mb-4">Type de Reçu</h3>
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid grid-cols-3 gap-4 phone:gap-2">
                             {[
                                 { value: 'Soutien', label: 'Soutien', icon: <GraduationCap size={24} /> },
                                 { value: 'Formation', label: 'Formation Pro', icon: <FileText size={24} /> },
@@ -589,7 +589,7 @@ export default function RecuPage() {
                             ].map(type => (
                                 <label
                                     key={type.value}
-                                    className={`flex flex-col items-center justify-center gap-2 p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.receiptType === type.value
+                                    className={`flex flex-col items-center justify-center gap-2 p-4 phone:px-1 phone:text-sm phone:text-center border-2 rounded-lg cursor-pointer transition-all ${formData.receiptType === type.value
                                         ? 'border-green-500 bg-green-50 text-green-600'
                                         : 'border-gray-200 hover:border-green-300'
                                         }`}
@@ -620,9 +620,9 @@ export default function RecuPage() {
                     </div>
 
                     {/* General Information */}
-                    <div className="border-2 border-indigo-200 rounded-lg p-6">
+                    <div className="border-2 border-indigo-200 rounded-lg p-6 phone:p-4">
                         <h3 className="font-bold text-lg text-indigo-600 mb-4">Informations Générales</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                             <div className="relative">
                                 <label className="block text-sm font-medium text-gray-700 mb-2">Client *</label>
                                 <div className="relative">
@@ -749,7 +749,7 @@ export default function RecuPage() {
                     </div>
 
                     {/* Items */}
-                    <div className="border-2 border-teal-200 rounded-lg p-6">
+                    <div className="border-2 border-teal-200 rounded-lg p-6 phone:p-4">
                         <h3 className="font-bold text-lg text-teal-600 mb-4">Articles et Services</h3>
                         <div className="space-y-4">
                             {formData.items.map((item, index) => (
@@ -797,9 +797,9 @@ export default function RecuPage() {
                     </div>
 
                     {/* Payment */}
-                    <div className="border-2 border-amber-200 rounded-lg p-6">
+                    <div className="border-2 border-amber-200 rounded-lg p-6 phone:p-4">
                         <h3 className="font-bold text-lg text-amber-600 mb-4">Paiement et Résumé</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 phone:gap-5">
                             <div className="space-y-6">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">Mode de Paiement</label>
@@ -835,7 +835,7 @@ export default function RecuPage() {
                                     />
                                 </div>
                             </div>
-                            <div className="bg-gray-100 p-6 rounded-lg space-y-3 flex flex-col justify-center">
+                            <div className="bg-gray-100 p-6 phone:p-4 rounded-lg space-y-3 flex flex-col justify-center">
                                 <div className="flex justify-between items-baseline">
                                     <span className="text-gray-600">Total</span>
                                     <span className="font-bold text-lg text-gray-800">{totalAmount.toFixed(2)} DH</span>
@@ -856,17 +856,17 @@ export default function RecuPage() {
                     </div>
                 </div>
 
-                <div className="p-6 bg-gray-50 border-t flex justify-between items-center">
+                <div className="p-6 phone:p-4 bg-gray-50 border-t flex justify-between items-center">
                     <button
                         type="button"
                         onClick={() => { setView('list'); setEditingReceipt(null); setFormData(initialFormState); }}
-                        className="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 font-medium transition-colors"
+                        className="px-6 phone:px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 font-medium transition-colors"
                     >
                         Annuler
                     </button>
                     <button
                         type="submit"
-                        className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors"
+                        className="px-6 phone:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors"
                     >
                         Enregistrer le Reçu
                     </button>
@@ -876,7 +876,7 @@ export default function RecuPage() {
     );
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4">
+        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 phone:p-0 phone:bg-none">
             <div className="max-w-7xl mx-auto">
                 {view === 'list' ? renderListView() : renderFormView()}
 

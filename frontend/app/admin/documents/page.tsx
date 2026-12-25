@@ -206,7 +206,7 @@ export default function DocumentsPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Documents</h1>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Documents</h1>
                     <p className="text-gray-600 mt-1">Générer des fiches de renseignements pour les élèves</p>
                 </div>
                 <div className="bg-blue-100 p-3 rounded-lg">
@@ -220,20 +220,20 @@ export default function DocumentsPage() {
                     <div className="flex gap-4 bg-white p-2 rounded-2xl shadow-sm border border-gray-200">
                         <button
                             onClick={() => setActiveFilter('SOUTIEN')}
-                            className={`flex-1 py-3 px-6 rounded-xl font-bold transition-all ${activeFilter === 'SOUTIEN' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-500 hover:bg-gray-50'}`}
+                            className={`flex-1 py-3 px-6 phone:px-4 rounded-xl font-bold transition-all ${activeFilter === 'SOUTIEN' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-500 hover:bg-gray-50'}`}
                         >
                             Soutien Scolaire
                         </button>
                         <button
                             onClick={() => setActiveFilter('FORMATION')}
-                            className={`flex-1 py-3 px-6 rounded-xl font-bold transition-all ${activeFilter === 'FORMATION' ? 'bg-purple-600 text-white shadow-lg shadow-purple-200' : 'text-gray-500 hover:bg-gray-50'}`}
+                            className={`flex-1 py-3 px-6 phone:px-4 rounded-xl font-bold transition-all ${activeFilter === 'FORMATION' ? 'bg-purple-600 text-white shadow-lg shadow-purple-200' : 'text-gray-500 hover:bg-gray-50'}`}
                         >
                             Formation Pro
                         </button>
                     </div>
 
                     {/* Search */}
-                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+                    <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">
                         <div className="relative">
                             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                             <Input
@@ -247,7 +247,7 @@ export default function DocumentsPage() {
                     </div>
 
                     {/* Students List */}
-                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+                    <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">
                         <h2 className="text-xl font-bold text-gray-800 mb-4">
                             Élèves de {activeFilter === 'SOUTIEN' ? 'Soutien Scolaire' : 'Formation Professionnelle'}
                         </h2>
@@ -274,7 +274,7 @@ export default function DocumentsPage() {
                     {/* Document View */}
                     <div className="bg-white rounded-2xl shadow-lg border border-gray-200 print:shadow-none print:border-0">
                         {/* Print Button - Hidden on print */}
-                        <div className="p-6 border-b border-gray-200 flex justify-between items-center print:hidden">
+                        <div className="p-6 phone:p-4 border-b border-gray-200 flex justify-between items-center print:hidden">
                             <Button
                                 onClick={() => setSelectedStudent(null)}
                                 variant="secondary"
@@ -284,13 +284,13 @@ export default function DocumentsPage() {
                         </div>
 
                         {/* Registration Form */}
-                        <div className="p-8 print:p-0">
+                        <div className="p-8 phone:p-4 print:p-0">
                             <div className="max-w-4xl mx-auto">
                                 {/* Branded Header */}
-                                <div className={`p-8 rounded-t-2xl mb-8 flex items-center justify-between border-b-4 ${activeFilter === 'SOUTIEN' ? 'bg-blue-600 border-blue-800' : 'bg-purple-600 border-purple-800'} text-white print:bg-white print:text-black print:border-black print:p-6 print:rounded-none`}>
-                                    <div className="flex items-center gap-6">
+                                <div className={`p-8 phone:p-4 rounded-t-2xl mb-8 flex items-center justify-between border-b-4 ${activeFilter === 'SOUTIEN' ? 'bg-blue-600 border-blue-800' : 'bg-purple-600 border-purple-800'} text-white print:bg-white print:text-black print:border-black print:p-6 print:rounded-none`}>
+                                    <div className="flex items-center gap-6 phone:gap-4">
                                         {profile?.logo ? (
-                                            <div className="w-20 h-20 bg-white rounded-2xl p-2 shadow-lg print:shadow-none print:border print:border-gray-200">
+                                            <div className="w-20 h-20 phone:w-14 phone:h-14 shrink-0 bg-white rounded-2xl p-2 shadow-lg print:shadow-none print:border print:border-gray-200">
                                                 <img src={profile.logo} alt="Logo" className="w-full h-full object-contain" />
                                             </div>
                                         ) : (
@@ -298,8 +298,8 @@ export default function DocumentsPage() {
                                                 <GraduationCap size={40} className="text-white print:text-black" />
                                             </div>
                                         )}
-                                        <div>
-                                            <h1 className="text-3xl font-black uppercase tracking-tight">{profile?.schoolName}</h1>
+                                        <div className="min-w-0 break-words">
+                                            <h1 className="text-3xl phone:text-lg font-black uppercase tracking-tight">{profile?.schoolName}</h1>
                                             <div className="flex flex-col gap-1 mt-2 text-sm text-white/80 print:text-gray-600">
                                                 {profile?.address && (
                                                     <div className="flex items-center gap-2">
@@ -307,7 +307,7 @@ export default function DocumentsPage() {
                                                         <span>{profile.address}</span>
                                                     </div>
                                                 )}
-                                                <div className="flex items-center gap-4">
+                                                <div className="flex items-center gap-4 phone:flex-wrap phone:gap-1">
                                                     {profile?.phone && (
                                                         <div className="flex items-center gap-2">
                                                             <Phone size={14} />
@@ -349,14 +349,14 @@ export default function DocumentsPage() {
                                             {activeFilter === 'SOUTIEN' && (
                                                 <div>
                                                     <span className="font-semibold">NOM:</span>
-                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[200px]">
+                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[200px] phone:min-w-0">
                                                         {selectedStudent.surname}
                                                     </span>
                                                 </div>
                                             )}
                                             <div>
                                                 <span className="font-semibold">PRÉNOM:</span>
-                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[200px]">
+                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[200px] phone:min-w-0">
                                                     {selectedStudent.name}
                                                 </span>
                                             </div>
@@ -366,13 +366,13 @@ export default function DocumentsPage() {
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div>
                                                     <span className="font-semibold">Date de naissance:</span>
-                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px]">
+                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px] phone:min-w-0">
                                                         {selectedStudent.birthDate ? new Date(selectedStudent.birthDate).toLocaleDateString('fr-FR') : ''}
                                                     </span>
                                                 </div>
                                                 <div>
                                                     <span className="font-semibold">Lieu de naissance:</span>
-                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px]">
+                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px] phone:min-w-0">
                                                         {selectedStudent.birthPlace || ''}
                                                     </span>
                                                 </div>
@@ -382,11 +382,11 @@ export default function DocumentsPage() {
                                         {activeFilter === 'SOUTIEN' && (
                                             <div>
                                                 <span className="font-semibold">Fille ou fils de:</span>
-                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px]">
+                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px] phone:min-w-0">
                                                     {selectedStudent.fatherName || ''}
                                                 </span>
                                                 <span className="ml-4 font-semibold">Et de:</span>
-                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px]">
+                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px] phone:min-w-0">
                                                     {selectedStudent.motherName || ''}
                                                 </span>
                                             </div>
@@ -394,21 +394,21 @@ export default function DocumentsPage() {
 
                                         <div>
                                             <span className="font-semibold">Numéro du CIN:</span>
-                                            <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[300px]">
+                                            <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[300px] phone:min-w-0">
                                                 {selectedStudent.cin || ''}
                                             </span>
                                         </div>
 
                                         <div>
                                             <span className="font-semibold">Adresse des parents:</span>
-                                            <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[400px]">
+                                            <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[400px] phone:min-w-0">
                                                 {selectedStudent.address || ''}
                                             </span>
                                         </div>
 
                                         <div>
                                             <span className="font-semibold">Numéro de téléphone:</span>
-                                            <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[300px]">
+                                            <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[300px] phone:min-w-0">
                                                 {selectedStudent.phone || ''}
                                             </span>
                                         </div>
@@ -417,13 +417,13 @@ export default function DocumentsPage() {
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div>
                                                     <span className="font-semibold">Niveau scolaire:</span>
-                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px]">
+                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px] phone:min-w-0">
                                                         {selectedStudent.schoolLevel || ''}
                                                     </span>
                                                 </div>
                                                 <div>
                                                     <span className="font-semibold">Nom de l'École:</span>
-                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[200px]">
+                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[200px] phone:min-w-0">
                                                         {selectedStudent.currentSchool || ''}
                                                     </span>
                                                 </div>
@@ -434,7 +434,7 @@ export default function DocumentsPage() {
                                     {activeFilter === 'SOUTIEN' ? (
                                         <div className="mb-8">
                                             <h3 className="font-bold mb-4">Les Cours de Soutien</h3>
-                                            <table className="w-full border-collapse border border-gray-400">
+                                            <table className="w-full phone:block phone:overflow-x-auto border-collapse border border-gray-400">
                                                 <thead>
                                                     <tr>
                                                         <th className="border border-gray-400 p-2">Matières</th>
@@ -477,7 +477,7 @@ export default function DocumentsPage() {
                                     ) : (
                                         <div className="mb-8">
                                             <h3 className="font-bold mb-4">Formation Professionnelle</h3>
-                                            <div className="border border-gray-400 p-6 rounded-lg">
+                                            <div className="border border-gray-400 p-6 phone:p-4 rounded-lg">
                                                 <div className="space-y-4">
                                                     {selectedStudent.inscriptions
                                                         .filter(ins => ins.type === 'FORMATION')
@@ -498,7 +498,7 @@ export default function DocumentsPage() {
                                     {/* Inscription Info */}
                                     {selectedStudent.inscriptions.length > 0 && (
                                         <div className="mb-8">
-                                            <table className="w-full border-collapse border border-gray-400">
+                                            <table className="w-full phone:block phone:overflow-x-auto border-collapse border border-gray-400">
                                                 <thead>
                                                     <tr>
                                                         <th className="border border-gray-400 p-2">Date d'inscription</th>
@@ -527,7 +527,7 @@ export default function DocumentsPage() {
                         </div>
 
                         {/* Suivi Page - Starts on new page when printing */}
-                        <div className="p-8 print:p-12 print:break-before-page mt-8 border-t-4 border-dashed border-gray-300 print:border-0">
+                        <div className="p-8 phone:p-4 print:p-12 print:break-before-page mt-8 border-t-4 border-dashed border-gray-300 print:border-0">
                             <div className="max-w-4xl mx-auto">
                                 {/* Header */}
                                 <div className="text-center mb-8">
@@ -562,7 +562,7 @@ export default function DocumentsPage() {
 
                                 {/* Inscription Details Table */}
                                 <div className="mb-8">
-                                    <table className="w-full border-collapse border border-black">
+                                    <table className="w-full phone:block phone:overflow-x-auto border-collapse border border-black">
                                         <thead>
                                             <tr className="bg-gray-100 print:bg-transparent">
                                                 <th className="border border-black p-2 w-1/4">Date d'inscription</th>
@@ -608,7 +608,7 @@ export default function DocumentsPage() {
 
                                 {/* Monthly Payment Schedule */}
                                 <div>
-                                    <table className="w-full border-collapse border border-black text-sm">
+                                    <table className="w-full phone:block phone:overflow-x-auto border-collapse border border-black text-sm">
                                         <thead>
                                             <tr className="bg-gray-100 print:bg-transparent">
                                                 <th className="border border-black p-2 w-24">Mois</th>
@@ -663,7 +663,7 @@ export default function DocumentsPage() {
                                 </div>
                                 {/* Everything paid so far */}
                                 <div className="mt-6">
-                                    <table className="w-full border-collapse border border-black text-sm">
+                                    <table className="w-full phone:block phone:overflow-x-auto border-collapse border border-black text-sm">
                                         <tbody>
                                             <tr>
                                                 <td className="border border-black p-2 font-semibold">Total inscription</td>

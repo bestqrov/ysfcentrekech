@@ -297,19 +297,19 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
     const total = calculateTotal();
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50 p-4 print:p-0 print:bg-white">
+        <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50 p-4 phone:p-0 phone:bg-none print:p-0 print:bg-white">
             <div className="max-w-6xl mx-auto space-y-6">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 phone:gap-4">
                     <div className="lg:col-span-2">
-                        <form onSubmit={handleSubmit} className="bg-white p-8 shadow-xl rounded-2xl border border-green-100">
+                        <form onSubmit={handleSubmit} className="bg-white p-8 phone:p-4 shadow-xl rounded-2xl border border-green-100">
                             <div className="text-center mb-8 space-y-2 border-b-2 border-green-600 pb-6">
                                 <div className="flex justify-between text-sm font-bold text-gray-700">
                                     <span>{schoolProfile.city ? `A ${schoolProfile.city} ` : ''}Le : {new Date().toLocaleDateString()}</span>
                                     <span>ROYAUME DU MAROC</span>
                                 </div>
                                 <h2 className="font-bold text-lg text-gray-800">MINISTERE D'EDUCATION NATIONALE</h2>
-                                <h1 className="font-bold text-3xl tracking-wider text-green-700">{schoolProfile.schoolName}</h1>
-                                <div className="mt-4 inline-block border-2 border-green-600 px-6 py-3 font-bold text-lg bg-green-50 rounded-lg">
+                                <h1 className="font-bold text-3xl phone:text-2xl tracking-wider text-green-700">{schoolProfile.schoolName}</h1>
+                                <div className="mt-4 inline-block border-2 border-green-600 px-6 phone:px-4 py-3 font-bold text-lg bg-green-50 rounded-lg">
                                     FICHE DE RENSEIGNEMENTS INDIVIDUELLE
                                 </div>
                             </div>
@@ -330,7 +330,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
 
                                 <div className="mb-6"><PhotoPicker value={photo} onChange={setPhoto} label="Photo de l'élève (carte)" /></div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
                                         label="PRENOM *"
                                         name="surname"
@@ -349,7 +349,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
                                         label="Date de naissance"
                                         name="birthDate"
@@ -373,7 +373,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     <h3 className="text-xl font-bold text-gray-800">Parents</h3>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
                                         label="Nom du Parent (Tuteur) *"
                                         name="parentName"
@@ -401,7 +401,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6 mt-4">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4 mt-4">
                                     <Input
                                         label="Téléphone Parent *"
                                         name="parentPhone"
@@ -425,7 +425,6 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     value={formData.motherName}
                                     onChange={handleChange}
                                     placeholder="Nom de la mère"
-                                    className="mt-4"
                                 />
 
                                 <div className="flex items-center gap-3 mb-4 mt-8">
@@ -466,7 +465,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     <h3 className="text-xl font-bold text-gray-800">Scolarité</h3>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Niveau scolaire
@@ -502,7 +501,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                 </div>
 
                                 {!formData.schoolLevel ? (
-                                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-8 text-center">
+                                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-8 phone:p-4 text-center">
                                         <BookOpen className="mx-auto text-yellow-400 mb-3" size={48} />
                                         <p className="text-yellow-700 font-medium">
                                             Veuillez d'abord sélectionner le niveau scolaire pour activer la sélection des cours
@@ -650,7 +649,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                     </div>
 
                     <div className="lg:col-span-1">
-                        <div className="bg-white rounded-2xl shadow-xl border border-green-100 p-6 sticky top-4">
+                        <div className="bg-white rounded-2xl shadow-xl border border-green-100 p-6 phone:p-4 sticky top-4">
                             <div className="flex items-center gap-3 mb-6 pb-4 border-b-2 border-green-200">
                                 <div className="bg-green-100 p-2 rounded-lg">
                                     <ShoppingCart className="text-green-600" size={24} />
@@ -713,7 +712,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                 <div className="flex items-center justify-between mb-2">
                                     <span className="text-xl font-bold text-gray-800">Total à payer:</span>
                                     <div className="text-right">
-                                        <div className="text-3xl font-bold text-green-600">{total}</div>
+                                        <div className="text-3xl phone:text-2xl font-bold text-green-600">{total}</div>
                                         <div className="text-sm text-gray-500 font-semibold">DH</div>
                                     </div>
                                 </div>
@@ -730,7 +729,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
 
                 {showSuccessModal && (
                     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                        <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 shadow-2xl">
+                        <div className="bg-white rounded-lg p-8 phone:p-4 max-w-md w-full mx-4 shadow-2xl">
                             <div className="text-center mb-6">
                                 <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
                                     <CheckCircle className="text-green-600" size={32} />

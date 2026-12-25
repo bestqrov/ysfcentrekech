@@ -7,7 +7,7 @@ import FormationInscritsList from '@/components/formation/FormationInscritsList'
 export default function SecretaryFormationPage() {
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between phone:flex-wrap phone:gap-3">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Inscrits Formation Pro</h1>
                     <p className="text-gray-500 mt-1">Liste des stagiaires et de leurs paiements</p>

@@ -69,9 +69,9 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
     };
 
     return (
-        <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="max-w-4xl mx-auto space-y-8 phone:space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Branded Header */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 p-8 text-white shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 p-8 phone:p-4 text-white shadow-xl">
                 <div className="relative z-10 flex items-center justify-between">
                     <div>
                         <div className="flex items-center gap-2 mb-2">
@@ -80,7 +80,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                             </div>
                             <span className="font-bold tracking-wider text-blue-100 uppercase text-xs">Portail Inscriptions</span>
                         </div>
-                        <h2 className="text-3xl font-extrabold flex items-center gap-3">
+                        <h2 className="text-3xl phone:text-2xl font-extrabold flex items-center gap-3">
                             {initialData ? 'Modification Dossier' : 'Nouvelle Inscription'}
                             <span className="text-blue-200/50 text-xl font-light">|</span>
                             <span className="text-white/90">YouMed</span>
@@ -100,7 +100,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Personal Info Card - Blue Theme */}
-                <div className="group bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden">
+                <div className="group bg-white rounded-3xl p-8 phone:p-4 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-blue-500 group-hover:w-2 transition-all"></div>
 
                     <div className="flex items-center gap-4 mb-8">
@@ -113,7 +113,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4 lg:gap-8">
                         <div className="space-y-2">
                             <label className="text-sm font-bold text-slate-600 ml-1">Nom</label>
                             <Input
@@ -181,7 +181,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                 </div>
 
                 {/* Academic & Location Card - Emerald Theme */}
-                <div className="group bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden">
+                <div className="group bg-white rounded-3xl p-8 phone:p-4 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500 group-hover:w-2 transition-all"></div>
 
                     <div className="flex items-center gap-4 mb-8">
@@ -194,7 +194,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4 lg:gap-8">
                         <div className="space-y-2">
                             <label className="text-sm font-bold text-slate-600 ml-1">Niveau Scolaire</label>
                             <select
@@ -238,7 +238,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                 </div>
 
                 {/* Parent/Guardian Card - Amber Theme */}
-                <div className="group bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden">
+                <div className="group bg-white rounded-3xl p-8 phone:p-4 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500 group-hover:w-2 transition-all"></div>
 
                     <div className="flex items-center gap-4 mb-8">
@@ -251,7 +251,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 phone:gap-4 lg:gap-8">
                         <div className="space-y-2">
                             <label className="text-sm font-bold text-slate-600 ml-1">Nom du Parent</label>
                             <Input

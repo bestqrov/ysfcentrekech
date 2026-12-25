@@ -188,14 +188,14 @@ export default function PresencePage() {
     const monthName = new Date(selectedMonth + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="p-6 phone:p-0 space-y-6">
             {/* Header - Hide on print */}
-            <div className="flex justify-between items-center print:hidden">
+            <div className="flex justify-between items-center print:hidden phone:flex-wrap phone:gap-3">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">L'Absence de Mois</h1>
                     <p className="text-gray-500">Gestion de présence mensuelle par groupe</p>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 phone:flex-wrap phone:gap-2">
                     <input
                         type="month"
                         value={selectedMonth}
@@ -239,9 +239,9 @@ export default function PresencePage() {
             {selectedGroup ? (
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden print:shadow-none print:border-0">
                     {/* Form Header */}
-                    <div className="p-6 border-b border-gray-200 print:p-4">
+                    <div className="p-6 phone:p-4 border-b border-gray-200 print:p-4">
                         <h2 className="text-2xl font-bold text-center mb-6 print:text-xl">GESTION DE PRESENCE</h2>
-                        <div className="grid grid-cols-2 gap-4 text-sm print:text-xs">
+                        <div className="grid grid-cols-2 phone:grid-cols-1 gap-4 phone:gap-2 text-sm print:text-xs">
                             <div className="flex gap-2">
                                 <span className="font-semibold">MOIS:</span>
                                 <span className="border-b border-dotted border-gray-400 flex-1">{monthName}</span>
@@ -258,7 +258,7 @@ export default function PresencePage() {
                                 <span className="font-semibold">SALLE:</span>
                                 <span className="border-b border-dotted border-gray-400 flex-1">{selectedGroup.room || '.....................'}</span>
                             </div>
-                            <div className="flex gap-2 col-span-2">
+                            <div className="flex gap-2 col-span-2 phone:col-span-1">
                                 <span className="font-semibold">GROUPE:</span>
                                 <span className="border-b border-dotted border-gray-400 flex-1">{selectedGroup.name}</span>
                             </div>
@@ -348,7 +348,7 @@ export default function PresencePage() {
                     </div>
                 </div>
             ) : (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center print:hidden">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-12 phone:p-6 text-center print:hidden">
                     <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
                         <Calendar size={32} />
                     </div>

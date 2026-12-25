@@ -212,7 +212,7 @@ const TeachersContent = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50/50 p-6 space-y-8">
+        <div className="min-h-screen bg-gray-50/50 p-6 phone:p-0 space-y-8 phone:space-y-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">
@@ -311,7 +311,7 @@ const TeachersContent = () => {
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-md">
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in duration-200">
                         {/* Modal Header */}
-                        <div className={`px-6 py-5 bg-gradient-to-r ${headerGradient}`}>
+                        <div className={`px-6 phone:px-4 py-5 bg-gradient-to-r ${headerGradient}`}>
                             <h2 className="text-xl font-bold text-white flex items-center gap-2">
                                 {isFormationMode ? <Briefcase className="text-white/80" /> : <User className="text-white/80" />}
                                 {editingTeacher ? 'Modifier le Formateur' : 'Nouveau Formateur'}
@@ -321,12 +321,12 @@ const TeachersContent = () => {
                             </p>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="col-span-2">
+                        <form onSubmit={handleSubmit} className="p-6 phone:p-4 overflow-y-auto">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
+                                <div className="md:col-span-2">
                                     <PhotoPicker value={formData.photo} onChange={photo => setFormData({ ...formData, photo })} label="Photo (carte professeur)" />
                                 </div>
-                                <div className="col-span-2">
+                                <div className="md:col-span-2">
                                     <label className="label font-bold text-blue-700 dark:text-yellow-400">Nom Complet *</label>
                                     <div className="relative">
                                         <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
@@ -370,7 +370,7 @@ const TeachersContent = () => {
                                     </select>
                                 </div>
 
-                                <div className="col-span-2 bg-gray-50/50 p-4 rounded-xl border border-dashed border-gray-200">
+                                <div className="md:col-span-2 bg-gray-50/50 p-4 rounded-xl border border-dashed border-gray-200">
                                     <h3 className="text-sm font-bold text-blue-700 dark:text-yellow-400 mb-4 flex items-center gap-2">
                                         🌐 Réseaux Sociaux & Contact
                                     </h3>
@@ -386,7 +386,7 @@ const TeachersContent = () => {
                                     </div>
                                 </div>
 
-                                <div className="col-span-2 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                                <div className="md:col-span-2 bg-gray-50 p-4 rounded-xl border border-gray-100">
                                     <h3 className="text-sm font-bold text-blue-700 dark:text-yellow-400 mb-3 flex items-center gap-2">
                                         <DollarSign size={16} /> Information Financière
                                     </h3>
@@ -438,7 +438,7 @@ const TeachersContent = () => {
                                     </div>
                                 </div>
 
-                                <div className="col-span-2">
+                                <div className="md:col-span-2">
                                     <label className="label font-bold text-blue-700 dark:text-yellow-400 mb-3 block flex items-center gap-2">
                                         <BookOpen size={16} className={isFormationMode ? "text-indigo-500" : "text-amber-500"} />
                                         {isFormationMode ? 'Compétences (Formations)' : 'Matières enseignées'}
@@ -471,7 +471,7 @@ const TeachersContent = () => {
                                 </div>
 
                                 {!isFormationMode && (
-                                    <div className="col-span-2">
+                                    <div className="md:col-span-2">
                                         <label className="label font-bold text-blue-700 dark:text-yellow-400 mb-2 block">Niveaux</label>
                                         <div className="flex flex-wrap gap-2">
                                             {NIVEAUX_SCOLAIRE.map(n => (

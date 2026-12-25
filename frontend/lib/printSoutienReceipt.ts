@@ -139,15 +139,15 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     tr.total td { background: var(--light); font-weight: 800; font-size: 4.4mm; color: var(--dark); }
     tr.total td.amt small { font-size: 3.6mm; }
     .right { flex: 1; border-left: .3mm solid #b9c6dd; padding-left: 5mm; }
-    .merci { font-family: Georgia, serif; font-style: italic; color: var(--navy); font-size: 8mm; line-height: 1; }
-    .merci small { display: block; font-size: 4.6mm; margin-top: 1mm; border-bottom: .4mm solid var(--gold); padding-bottom: 1mm; }
-    .pts { margin-top: 2mm; font-size: 3.3mm; }
-    .pt { display: flex; align-items: center; gap: 2.5mm; margin-bottom: 1.2mm; }
-    .pt svg { width: 6.5mm; height: 6.5mm; flex: none; }
-    .contact { margin-top: 2mm; border-top: .3mm solid #b9c6dd; padding-top: 2mm; font-size: 3.4mm; }
+    .merci { font-family: Georgia, serif; font-style: italic; color: var(--navy); font-size: 6.5mm; line-height: 1; }
+    .merci small { display: block; font-size: 4mm; margin-top: .5mm; border-bottom: .4mm solid var(--gold); padding-bottom: 1mm; }
+    .pts { margin-top: 1.5mm; font-size: 3mm; line-height: 1.2; }
+    .pt { display: flex; align-items: center; gap: 2mm; margin-bottom: .8mm; }
+    .pt svg { width: 5mm; height: 5mm; flex: none; }
+    .contact { margin-top: 1.5mm; border-top: .3mm solid #b9c6dd; padding-top: 1.5mm; font-size: 3.2mm; line-height: 1.2; }
     .contact div { display: flex; align-items: center; gap: 2mm; margin-bottom: 1mm; }
-    .contact svg { width: 4.5mm; height: 4.5mm; }
-    .contact em { font-family: Georgia, serif; color: var(--navy); font-size: 3.4mm; display: block; margin-top: 1mm; text-align: right; }
+    .contact svg { width: 4mm; height: 4mm; flex: none; }
+    .contact em { font-family: Georgia, serif; color: var(--navy); font-size: 3.2mm; display: block; margin-top: .5mm; text-align: right; }
     .footer { position: absolute; left: 0; right: 0; bottom: 0; height: 9mm; background: linear-gradient(100deg, var(--dark) 0 55%, #2a58b8 100%); clip-path: ellipse(75% 100% at 50% 100%); border-top: .8mm solid var(--gold); }
     .thanks { position: absolute; left: 12mm; bottom: 10mm; font-family: Georgia, serif; font-style: italic; color: var(--navy); font-size: 5mm; transform: rotate(-4deg); border-bottom: .4mm solid var(--gold); }
     .center-logo { position: absolute; left: 50%; bottom: 3mm; transform: translateX(-50%); text-align: center; color: #fff; font-size: 3.4mm; font-weight: 700; z-index: 2; }

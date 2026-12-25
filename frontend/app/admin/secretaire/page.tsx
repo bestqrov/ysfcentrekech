@@ -152,7 +152,7 @@ export default function SecretairePage() {
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold text-gray-800">Gestion Secrétaire</h1>
+                        <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion Secrétaire</h1>
                         <p className="text-gray-600 mt-1">Gérer le compte secrétaire</p>
                     </div>
                     <div className="bg-purple-100 p-3 rounded-lg">
@@ -160,7 +160,7 @@ export default function SecretairePage() {
                     </div>
                 </div>
 
-                <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-8 text-center">
+                <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-8 phone:p-4 text-center">
                     <AlertCircle className="mx-auto mb-4 text-yellow-600" size={48} />
                     <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun compte secrétaire trouvé</h3>
                     <p className="text-gray-600">
@@ -175,7 +175,7 @@ export default function SecretairePage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Gestion Secrétaire</h1>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion Secrétaire</h1>
                     <p className="text-gray-600 mt-1">Modifier les informations du compte secrétaire</p>
                 </div>
                 <div className="bg-purple-100 p-3 rounded-lg">
@@ -221,7 +221,7 @@ export default function SecretairePage() {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-8 border border-gray-200">
+            <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-8 phone:p-4 border border-gray-200">
                 <div className="space-y-6">
                     {/* Name Field */}
                     <div>
@@ -257,7 +257,7 @@ export default function SecretairePage() {
                     </div>
 
                     {/* New Fields */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">GSM</label>
                             <Input
@@ -288,7 +288,7 @@ export default function SecretairePage() {
                         />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">Niveau Scolaire</label>
                             <Input
@@ -356,7 +356,7 @@ export default function SecretairePage() {
                             Laissez vide si vous ne souhaitez pas modifier le mot de passe
                         </p>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                             {/* Password Field */}
                             <div>
                                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
@@ -393,7 +393,7 @@ export default function SecretairePage() {
                         <Button
                             type="submit"
                             isLoading={saving}
-                            className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-purple-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+                            className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 phone:px-4 py-3 rounded-xl font-bold shadow-lg shadow-purple-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
                         >
                             <Save size={20} />
                             Enregistrer les modifications
@@ -403,7 +403,7 @@ export default function SecretairePage() {
             </form>
 
             {/* Account Info Card */}
-            <div className="bg-gray-50 rounded-2xl p-6 border border-gray-200">
+            <div className="bg-gray-50 rounded-2xl p-6 phone:p-4 border border-gray-200">
                 <h3 className="text-lg font-bold text-gray-800 mb-4">Informations du compte</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>

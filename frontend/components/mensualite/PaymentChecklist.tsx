@@ -239,7 +239,7 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
 
             {showOverdueDialog && overdueSubjects.length > 0 && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 phone:p-4 space-y-4">
                         <div className="flex items-center gap-3 text-orange-600">
                             <AlertTriangle size={24} />
                             <h3 className="text-lg font-bold">Mois non payés</h3>

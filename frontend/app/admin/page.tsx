@@ -156,7 +156,7 @@ export default function AdminDashboard() {
     );
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500">
+        <div className="space-y-8 phone:space-y-5 animate-in fade-in duration-500">
 
             {/* Top Bar: Welcome & Actions */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -209,8 +209,8 @@ export default function AdminDashboard() {
                 <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-white/5 rounded-full blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl"></div>
 
-                <div className="relative p-8 lg:p-10">
-                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8">
+                <div className="relative p-8 phone:p-4 lg:p-10">
+                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 phone:gap-5">
                         <div>
                             <div className="flex items-center gap-3 mb-2 text-gray-400">
                                 <Wallet size={24} />
@@ -224,7 +224,7 @@ export default function AdminDashboard() {
                                 </button>
                             </div>
                             <div className="flex items-baseline gap-2">
-                                <h2 className={`text-5xl lg:text-6xl font-bold tracking-tight ${stats.netCash >= 0 ? 'text-white' : 'text-red-400'}`}>
+                                <h2 className={`text-5xl phone:text-3xl lg:text-6xl font-bold tracking-tight ${stats.netCash >= 0 ? 'text-white' : 'text-red-400'}`}>
                                     {stats.netCash.toLocaleString('fr-MA', { minimumFractionDigits: 2 })}
                                 </h2>
                                 <span className="text-xl text-gray-400 font-medium">MAD</span>
@@ -235,10 +235,10 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* Mini Stats Breakdown */}
-                        <div className="flex gap-8 bg-white/5 rounded-2xl p-6 backdrop-blur-sm border border-white/10 w-full lg:w-auto">
+                        <div className="flex gap-8 phone:justify-between phone:gap-3 bg-white/5 rounded-2xl p-6 phone:p-4 backdrop-blur-sm border border-white/10 w-full lg:w-auto">
                             <div>
                                 <p className="text-xs text-gray-400 mb-1">Encaissements</p>
-                                <p className="text-xl font-bold text-emerald-400 flex items-center gap-1">
+                                <p className="text-xl phone:text-base font-bold text-emerald-400 flex items-center gap-1">
                                     <ArrowUpRight size={16} />
                                     {stats.totalReceivedMonth.toLocaleString()} <span className="text-xs opacity-70">MAD</span>
                                 </p>
@@ -246,7 +246,7 @@ export default function AdminDashboard() {
                             <div className="w-px bg-white/10"></div>
                             <div>
                                 <p className="text-xs text-gray-400 mb-1">Dépenses</p>
-                                <p className="text-xl font-bold text-red-400 flex items-center gap-1">
+                                <p className="text-xl phone:text-base font-bold text-red-400 flex items-center gap-1">
                                     <ArrowDownRight size={16} />
                                     {stats.expenses.toLocaleString()} <span className="text-xs opacity-70">MAD</span>
                                 </p>
@@ -257,7 +257,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* MAIN GRID */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 phone:gap-5">
 
                 {/* LEFT COLUMN: Financial Health Details */}
                 <div className="lg:col-span-2 space-y-6">
@@ -268,7 +268,7 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {/* Soutien Revenue Card */}
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/soutien-scolaire/mensualite')}>
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/soutien-scolaire/mensualite')}>
                             <div className="flex justify-between items-start mb-4">
                                 <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
                                     <GraduationCap size={24} />
@@ -287,7 +287,7 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* Formations Revenue Card */}
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/formation-pro')}>
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/formation-pro')}>
                             <div className="flex justify-between items-start mb-4">
                                 <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
                                     <FileText size={24} />
@@ -306,7 +306,7 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* Expenses Card */}
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/finance/transactions')}>
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/finance/transactions')}>
                             <div className="flex justify-between items-start mb-4">
                                 <div className="p-3 bg-red-50 text-red-600 rounded-xl">
                                     <ArrowDownRight size={24} />
@@ -326,7 +326,7 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* Quick Access Grid */}
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 phone:p-4">
                         <h4 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Accès Rapide</h4>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <button onClick={() => router.push('/admin/students')} className="p-4 rounded-xl bg-gray-50 hover:bg-blue-50 hover:text-blue-600 transition-colors text-center group">

@@ -184,27 +184,27 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
   return (
     <>
       <button
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        className="app-sidebar-toggle md:hidden fixed top-4 left-4 z-50 p-3 rounded-xl text-white shadow-lg border border-[#334155]"
+        onClick={() => setIsMobileMenuOpen(true)}
+        className="app-sidebar-toggle lg:hidden fixed top-2.5 left-3 z-30 p-3 rounded-xl text-white shadow-lg border border-[#334155]"
         style={{ background: 'var(--sb-bg)' }}
-        aria-label="Toggle menu"
+        aria-label="Ouvrir le menu"
       >
-        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        <Menu size={20} />
       </button>
 
       {isMobileMenuOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity"
+          className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       <aside className={`
-        app-sidebar fixed md:static inset-y-0 left-0 z-40 shrink-0
-        w-72 text-slate-300
-        flex flex-col border-r border-[#334155]/50 shadow-2xl
+        app-sidebar fixed lg:static inset-y-0 left-0 z-40 shrink-0
+        w-72 max-w-[85vw] text-slate-300
+        flex flex-col border-r border-[#334155]/50 lg:shadow-2xl
         transition-transform duration-300 ease-spring
-        ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+        ${isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}
       `}
         style={{
           // Menu colour from Paramètres › Thème (defaults in globals.css)
@@ -222,7 +222,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
                 <GraduationCap size={20} className="text-white" />
               </div>
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="font-bold text-white truncate text-sm">
                 {profile.schoolName}
               </h1>
@@ -230,6 +230,14 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
                 {effectiveRole === 'SUPER_ADMIN' ? 'Maintenance (Super Admin)' : (effectiveRole === 'SECRETARY' ? 'Secrétaire' : (profile.director || 'Administrateur'))}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="lg:hidden -mr-1 p-2 rounded-lg text-slate-300 hover:bg-white/10"
+              aria-label="Fermer le menu"
+            >
+              <X size={20} />
+            </button>
           </div>
         </div>
 

@@ -142,7 +142,7 @@ export default function TopBar() {
     };
 
     return (
-        <header className="h-16 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 fixed top-0 right-0 left-0 md:left-72 z-20 pl-20 pr-4 md:px-6 flex items-center justify-between transition-all duration-300">
+        <header className="h-16 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 fixed top-0 right-0 left-0 lg:left-72 z-20 pl-[4.5rem] pr-4 lg:px-6 flex items-center justify-between transition-all duration-300">
             {/* Left: back button */}
             <div className="flex items-center shrink-0">
                 {!isDashboard && (
@@ -158,7 +158,7 @@ export default function TopBar() {
             </div>
 
             {/* Right: Actions & Profile */}
-            <div className="flex items-center gap-3 md:gap-6">
+            <div className="flex items-center gap-3 phone:gap-1.5 md:gap-6">
                 {/* Salawat Reminder */}
                 {salawatVisible && (
                     <div
@@ -215,7 +215,7 @@ export default function TopBar() {
                 </button>
 
                 {/* Vertical Divider */}
-                <div className="h-8 w-px bg-gray-200 dark:bg-gray-700"></div>
+                <div className="phone:hidden h-8 w-px bg-gray-200 dark:bg-gray-700"></div>
 
                 {/* Admin Profile */}
                 <div className="flex items-center gap-3">

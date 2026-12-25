@@ -47,7 +47,7 @@ export default function NouvelleFormationsPage() {
     };
 
     return (
-        <div className="max-w-2xl mx-auto p-6 bg-white rounded-2xl shadow-xl border border-gray-200">
+        <div className="max-w-2xl mx-auto p-6 phone:p-4 bg-white rounded-2xl shadow-xl border border-gray-200">
             <div className="flex items-center gap-3 mb-6">
                 <div className="bg-orange-100 p-2 rounded-lg">
                     <DollarSign className="text-orange-600" size={24} />
@@ -82,7 +82,7 @@ export default function NouvelleFormationsPage() {
                     placeholder="Ex: 500"
                 />
                 <div className="flex justify-end mt-4">
-                    <Button type="submit" className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-2">
+                    <Button type="submit" className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 phone:px-4 py-2">
                         <Save size={18} />
                         Ajouter
                     </Button>

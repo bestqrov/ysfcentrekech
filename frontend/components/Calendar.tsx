@@ -57,7 +57,7 @@ export default function Calendar() {
     };
 
     return (
-        <div className="bg-gradient-to-br from-white to-blue-50/30 rounded-2xl shadow-lg border border-blue-100/50 p-6 max-w-md mx-auto backdrop-blur-sm">
+        <div className="bg-gradient-to-br from-white to-blue-50/30 rounded-2xl shadow-lg border border-blue-100/50 p-6 phone:p-4 max-w-md mx-auto backdrop-blur-sm">
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">

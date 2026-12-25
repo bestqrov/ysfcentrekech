@@ -316,22 +316,22 @@ export default function PaiementsPage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between phone:flex-wrap phone:gap-3">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Gestion des Salaires</h1>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion des Salaires</h1>
                     <p className="text-gray-600 mt-1">Gérer les salaires du personnel</p>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex gap-3 phone:w-full phone:flex-col">
                     <button
                         onClick={() => setShowPaymentModal(true)}
-                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg transition-all"
+                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 phone:px-4 py-3 phone:justify-center rounded-xl font-bold shadow-lg transition-all"
                     >
                         <DollarSign size={20} />
                         Effectuer un salaire
                     </button>
                     <button
                         onClick={() => setShowPersonnelModal(true)}
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg transition-all"
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 phone:px-4 py-3 phone:justify-center rounded-xl font-bold shadow-lg transition-all"
                     >
                         <Plus size={20} />
                         Ajouter Personnel
@@ -340,34 +340,34 @@ export default function PaiementsPage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 phone:gap-4">
+                <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex items-center justify-between mb-4">
                         <div className="bg-blue-100 p-3 rounded-xl">
                             <Users className="text-blue-600" size={24} />
                         </div>
                     </div>
-                    <h3 className="text-3xl font-bold text-gray-800">{teachers.length}</h3>
+                    <h3 className="text-3xl phone:text-2xl font-bold text-gray-800">{teachers.length}</h3>
                     <p className="text-gray-500 text-sm mt-1">Professeurs</p>
                 </div>
 
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex items-center justify-between mb-4">
                         <div className="bg-purple-100 p-3 rounded-xl">
                             <Users className="text-purple-600" size={24} />
                         </div>
                     </div>
-                    <h3 className="text-3xl font-bold text-gray-800">{secretaries.length}</h3>
+                    <h3 className="text-3xl phone:text-2xl font-bold text-gray-800">{secretaries.length}</h3>
                     <p className="text-gray-500 text-sm mt-1">Secrétaires</p>
                 </div>
 
-                <div className="bg-gradient-to-br from-green-600 to-emerald-600 p-6 rounded-2xl shadow-lg text-white">
+                <div className="bg-gradient-to-br from-green-600 to-emerald-600 p-6 phone:p-4 rounded-2xl shadow-lg text-white">
                     <div className="flex items-center justify-between mb-4">
                         <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
                             <DollarSign className="text-white" size={24} />
                         </div>
                     </div>
-                    <h3 className="text-3xl font-bold">
+                    <h3 className="text-3xl phone:text-2xl font-bold">
                         {monthlyPayments.reduce((sum, p) => sum + p.calculatedAmount, 0).toFixed(2)} MAD
                     </h3>
                     <p className="text-green-100 text-sm mt-1">Total ce mois</p>
@@ -375,10 +375,10 @@ export default function PaiementsPage() {
             </div>
 
             {/* Monthly Salary Calculation */}
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                <div className="flex items-center justify-between mb-4">
+            <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
+                <div className="flex items-center justify-between mb-4 phone:flex-wrap phone:gap-3">
                     <h2 className="text-xl font-bold text-gray-800">Calcul Mensuel</h2>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 phone:w-full phone:flex-wrap phone:gap-2">
                         <input
                             type="month"
                             value={selectedMonth}
@@ -397,7 +397,7 @@ export default function PaiementsPage() {
 
                 {monthlyPayments.length > 0 ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full">
+                        <table className="table-cards w-full">
                             <thead className="bg-gray-50 border-b border-gray-100">
                                 <tr>
                                     <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Nom</th>
@@ -411,8 +411,8 @@ export default function PaiementsPage() {
                             <tbody className="divide-y divide-gray-100">
                                 {monthlyPayments.map(payment => (
                                     <tr key={payment.id} className="hover:bg-gray-50">
-                                        <td className="py-3 px-4 font-medium text-gray-800">{payment.personnelName}</td>
-                                        <td className="py-3 px-4 text-gray-600">
+                                        <td data-title className="py-3 px-4 font-medium text-gray-800">{payment.personnelName}</td>
+                                        <td data-label="Type" className="py-3 px-4 text-gray-600">
                                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${payment.personnelType === 'TEACHER'
                                                 ? 'bg-blue-100 text-blue-700'
                                                 : 'bg-purple-100 text-purple-700'
@@ -420,13 +420,13 @@ export default function PaiementsPage() {
                                                 {payment.personnelType === 'TEACHER' ? 'Professeur' : 'Secrétaire'}
                                             </span>
                                         </td>
-                                        <td className="py-3 px-4 text-gray-600 text-sm">
+                                        <td data-label="Salaire" className="py-3 px-4 text-gray-600 text-sm">
                                             {getSalaryTypeLabel(payment.salaryType)}
                                         </td>
-                                        <td className="py-3 px-4 text-right font-bold text-gray-800">
+                                        <td data-label="Montant" className="py-3 px-4 text-right font-bold text-gray-800">
                                             {payment.calculatedAmount.toFixed(2)} MAD
                                         </td>
-                                        <td className="py-3 px-4 text-center">
+                                        <td data-label="Statut" className="py-3 px-4 text-center">
                                             <span className={`px-3 py-1 rounded-full text-xs font-bold ${payment.status === 'PAID'
                                                 ? 'bg-green-100 text-green-700'
                                                 : payment.status === 'PARTIAL'
@@ -436,7 +436,7 @@ export default function PaiementsPage() {
                                                 {payment.status === 'PAID' ? 'Payé' : payment.status === 'PARTIAL' ? 'Partiel' : 'En attente'}
                                             </span>
                                         </td>
-                                        <td className="py-3 px-4 text-right">
+                                        <td data-label="Actions" className="py-3 px-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 {payment.status !== 'PAID' && (
                                                     <button
@@ -476,9 +476,9 @@ export default function PaiementsPage() {
             </div>
 
             {/* Personnel Lists */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 phone:gap-4">
                 {/* Teachers */}
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                     <h2 className="text-xl font-bold text-gray-800 mb-4">Professeurs</h2>
                     <div className="space-y-3">
                         {teachers.length === 0 ? (
@@ -523,7 +523,7 @@ export default function PaiementsPage() {
                 </div>
 
                 {/* Secretaries */}
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100">
                     <h2 className="text-xl font-bold text-gray-800 mb-4">Secrétaires</h2>
                     <div className="space-y-3">
                         {secretaries.length === 0 ? (
@@ -563,8 +563,8 @@ export default function PaiementsPage() {
             {/* Add/Edit Personnel Modal */}
             {showPersonnelModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl">
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl phone:max-h-[90vh] phone:overflow-y-auto">
+                        <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">
                                 {editingPersonnel ? 'Modifier Personnel' : 'Ajouter Personnel'}
                             </h2>
@@ -576,7 +576,7 @@ export default function PaiementsPage() {
                                 <X size={24} />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmitPersonnel} className="p-6 space-y-4">
+                        <form onSubmit={handleSubmitPersonnel} className="p-6 phone:p-4 space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">Nom</label>
                                 <input
@@ -721,8 +721,8 @@ export default function PaiementsPage() {
             {/* Manual Payment Modal */}
             {showPaymentModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md phone:max-h-[90vh] phone:overflow-y-auto">
+                        <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">
                                 {editingPayment ? 'Modifier Paiement' : 'Effectuer un Paiement'}
                             </h2>
@@ -782,7 +782,7 @@ export default function PaiementsPage() {
                                     alert('Erreur lors du paiement du salaire');
                                 }
                             }
-                        }} className="p-6 space-y-4">
+                        }} className="p-6 phone:p-4 space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">Personnel</label>
                                 <select

@@ -116,10 +116,10 @@ export default function UsersCRUD() {
     );
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="p-6 phone:p-0 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800 flex items-center gap-3">
                         <UserCog className="text-blue-600" size={32} />
                         Gestion des Utilisateurs
                     </h1>
@@ -127,7 +127,7 @@ export default function UsersCRUD() {
                 </div>
                 <Button
                     onClick={() => handleOpenModal(null)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/20 flex items-center gap-2"
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 phone:px-4 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/20 flex items-center gap-2"
                 >
                     <UserPlus size={20} />
                     Nouvel Utilisateur
@@ -148,18 +148,18 @@ export default function UsersCRUD() {
 
             {/* Users Table */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <table className="w-full text-left">
+                <table className="table-cards w-full text-left">
                     <thead className="bg-gray-50 border-b border-gray-100">
                         <tr>
-                            <th className="px-6 py-4 text-sm font-bold text-gray-600 uppercase tracking-wider">Utilisateur</th>
-                            <th className="px-6 py-4 text-sm font-bold text-gray-600 uppercase tracking-wider">Rôle</th>
-                            <th className="px-6 py-4 text-sm font-bold text-gray-600 uppercase tracking-wider text-right">Actions</th>
+                            <th className="px-6 phone:px-4 py-4 text-sm font-bold text-gray-600 uppercase tracking-wider">Utilisateur</th>
+                            <th className="px-6 phone:px-4 py-4 text-sm font-bold text-gray-600 uppercase tracking-wider">Rôle</th>
+                            <th className="px-6 phone:px-4 py-4 text-sm font-bold text-gray-600 uppercase tracking-wider text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                         {loading ? (
                             <tr>
-                                <td colSpan={3} className="px-6 py-12 text-center text-gray-400">
+                                <td colSpan={3} className="px-6 phone:px-4 py-12 text-center text-gray-400">
                                     <div className="flex flex-col items-center gap-2">
                                         <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                                         Chargement des utilisateurs...
@@ -168,14 +168,14 @@ export default function UsersCRUD() {
                             </tr>
                         ) : filteredUsers.length === 0 ? (
                             <tr>
-                                <td colSpan={3} className="px-6 py-12 text-center text-gray-400">
+                                <td colSpan={3} className="px-6 phone:px-4 py-12 text-center text-gray-400">
                                     Aucun utilisateur trouvé
                                 </td>
                             </tr>
                         ) : (
                             filteredUsers.map(user => (
                                 <tr key={user.id} className="hover:bg-gray-50/50 transition-colors group">
-                                    <td className="px-6 py-4">
+                                    <td data-title className="px-6 phone:px-4 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-white shadow-sm ${user.role === 'ADMIN' ? 'bg-gradient-to-br from-indigo-500 to-blue-600' : 'bg-gradient-to-br from-purple-500 to-pink-600'
                                                 }`}>
@@ -190,7 +190,7 @@ export default function UsersCRUD() {
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td data-label="Rôle" className="px-6 phone:px-4 py-4">
                                         <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${user.role === 'ADMIN'
                                                 ? 'bg-indigo-50 text-indigo-600 border border-indigo-100'
                                                 : 'bg-purple-50 text-purple-600 border border-purple-100'
@@ -198,7 +198,7 @@ export default function UsersCRUD() {
                                             {user.role}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-right">
+                                    <td data-label="Actions" className="px-6 phone:px-4 py-4 text-right">
                                         <div className="flex items-center justify-end gap-2">
                                             <button
                                                 onClick={() => handleOpenModal(user)}
@@ -226,8 +226,8 @@ export default function UsersCRUD() {
             {/* Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
-                        <div className="px-6 py-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden phone:max-h-[90vh] phone:overflow-y-auto animate-in zoom-in-95 duration-200">
+                        <div className="px-6 phone:px-4 py-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
                                 {editingUser ? <Edit className="text-blue-600" size={20} /> : <UserPlus className="text-blue-600" size={20} />}
                                 {editingUser ? 'Modifier l\'utilisateur' : 'Nouvel Utilisateur'}
@@ -237,7 +237,7 @@ export default function UsersCRUD() {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+                        <form onSubmit={handleSubmit} className="p-6 phone:p-4 space-y-5">
                             {error && (
                                 <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium border border-red-100">
                                     {error}
@@ -325,7 +325,7 @@ export default function UsersCRUD() {
                                 <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold shadow-lg shadow-blue-500/20">
                                     {editingUser ? 'Mettre à jour' : 'Créer l\'utilisateur'}
                                 </Button>
-                                <Button type="button" onClick={() => setIsModalOpen(false)} className="bg-gray-100 text-gray-600 px-6">
+                                <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)} className="px-6 phone:px-4">
                                     Annuler
                                 </Button>
                             </div>

@@ -11,10 +11,10 @@ export default function MensualitePage() {
     const [tab, setTab] = useState<'overview' | 'history'>('overview');
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="p-6 phone:p-0 space-y-6">
             <NewPaymentModal open={showNewPayment} onClose={() => setShowNewPayment(false)} />
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between phone:flex-wrap phone:gap-3">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Mensualités Soutien Scolaire</h1>
                     <p className="text-gray-500 mt-1">Suivi des paiements mensuels par matière</p>
@@ -46,7 +46,7 @@ export default function MensualitePage() {
                 </button>
             </div>
 
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 phone:p-4">
                 {tab === 'overview' ? <GroupTuitionTab /> : <PaymentHistoryTab />}
             </div>
         </div>

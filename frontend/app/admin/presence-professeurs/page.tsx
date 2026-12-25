@@ -87,26 +87,26 @@ export default function TeacherPresencePage() {
                         ))}
                     </div>
                     <div className="rounded-2xl bg-white dark:bg-gray-800 border overflow-x-auto">
-                        <table className="w-full text-sm">
+                        <table className="table-cards w-full text-sm">
                             <thead className="bg-gray-50 dark:bg-gray-900 text-gray-500 text-xs uppercase">
                                 <tr><th className="text-left p-3">Heure</th><th className="text-left p-3">Professeur</th><th className="text-left p-3">Séance</th><th className="text-left p-3">Statut</th><th className="text-left p-3">Arrivée</th><th className="p-3"></th></tr>
                             </thead>
                             <tbody className="divide-y dark:divide-gray-700">
                                 {items.map((s: any, i: number) => (
                                     <tr key={i} className={s.status === 'ABSENT' ? 'bg-red-50/50 dark:bg-red-900/10' : ''}>
-                                        <td className="p-3 font-bold whitespace-nowrap">{s.startTime}–{s.endTime}</td>
-                                        <td className="p-3 font-semibold">{s.teacher}</td>
-                                        <td className="p-3 text-gray-600 dark:text-gray-300">{s.subject} · {s.group}{s.room ? ` · ${s.room}` : ''}</td>
-                                        <td className="p-3"><span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${STATUS[s.status].cls}`}><span className={`w-1.5 h-1.5 rounded-full ${STATUS[s.status].dot}`} />{STATUS[s.status].label}{s.status === 'LATE' ? ` · ${s.lateMinutes} min` : ''}</span></td>
-                                        <td className="p-3 text-gray-600 dark:text-gray-300 whitespace-nowrap">{s.checkInAt ? `${new Date(s.checkInAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${METHOD[s.method] || s.method}` : '—'}</td>
-                                        <td className="p-3 text-right whitespace-nowrap">
+                                        <td data-label="Heure" className="p-3 font-bold whitespace-nowrap">{s.startTime}–{s.endTime}</td>
+                                        <td data-title className="p-3 font-semibold">{s.teacher}</td>
+                                        <td data-label="Séance" className="p-3 text-gray-600 dark:text-gray-300">{s.subject} · {s.group}{s.room ? ` · ${s.room}` : ''}</td>
+                                        <td data-label="Statut" className="p-3"><span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${STATUS[s.status].cls}`}><span className={`w-1.5 h-1.5 rounded-full ${STATUS[s.status].dot}`} />{STATUS[s.status].label}{s.status === 'LATE' ? ` · ${s.lateMinutes} min` : ''}</span></td>
+                                        <td data-label="Arrivée" className="p-3 text-gray-600 dark:text-gray-300 whitespace-nowrap">{s.checkInAt ? `${new Date(s.checkInAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${METHOD[s.method] || s.method}` : '—'}</td>
+                                        <td data-label="" className="p-3 text-right whitespace-nowrap">
                                             {s.attendanceId
                                                 ? <button onClick={() => undo(s)} className="text-xs text-gray-500 hover:text-red-600 inline-flex items-center gap-1"><Undo2 size={14} /> Annuler</button>
                                                 : s.status !== 'UPCOMING' && s.status !== 'UNTRACKED' && <button onClick={() => markPresent(s)} className="text-xs font-semibold text-blue-600 hover:underline">Marquer présent</button>}
                                         </td>
                                     </tr>
                                 ))}
-                                {board && !items.length && <tr><td colSpan={6} className="p-6 text-center text-gray-500">Aucune séance programmée ce jour (horaires des groupes).</td></tr>}
+                                {board && !items.length && <tr><td colSpan={6} className="p-6 phone:p-4 text-center text-gray-500">Aucune séance programmée ce jour (horaires des groupes).</td></tr>}
                             </tbody>
                         </table>
                     </div>
@@ -120,7 +120,7 @@ export default function TeacherPresencePage() {
                         <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-2 rounded-xl border bg-white dark:bg-gray-800 text-sm font-semibold"><Printer size={16} /> Imprimer</button>
                     </div>
                     <div className="rounded-2xl bg-white dark:bg-gray-800 border overflow-x-auto">
-                        <table className="w-full text-sm">
+                        <table className="table-cards w-full text-sm">
                             <thead className="bg-gray-50 dark:bg-gray-900 text-gray-500 text-xs uppercase">
                                 <tr><th className="text-left p-3">Professeur</th><th className="p-3">Séances prévues</th><th className="p-3">Présent</th><th className="p-3">Retards</th><th className="p-3">Absences</th><th className="p-3">Heures enseignées</th><th className="p-3">Assiduité</th><th className="p-3"></th></tr>
                             </thead>
@@ -130,18 +130,18 @@ export default function TeacherPresencePage() {
                                     return (
                                         <Fragment key={t.teacherId}>
                                             <tr className="text-center">
-                                                <td className="p-3 text-left font-semibold">{t.teacher}</td>
-                                                <td className="p-3">{t.scheduled}</td>
-                                                <td className="p-3 font-bold text-green-700">{t.attended}</td>
-                                                <td className="p-3">{t.late ? <span className="font-bold text-amber-700">{t.late} <span className="font-normal text-xs">({t.lateMinutes} min)</span></span> : 0}</td>
-                                                <td className="p-3">{t.absent ? <span className="font-bold text-red-600">{t.absent}</span> : 0}</td>
-                                                <td className="p-3 font-bold">{hm(t.minutesTaught)}</td>
-                                                <td className="p-3"><span className={`text-xs font-bold px-2 py-0.5 rounded-full ${rate >= 95 ? 'bg-green-100 text-green-700' : rate >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>{rate}%</span></td>
-                                                <td className="p-3 print:hidden"><button onClick={() => setOpen(open === t.teacherId ? null : t.teacherId)} className="text-gray-400 hover:text-gray-700"><ChevronDown size={18} className={open === t.teacherId ? 'rotate-180' : ''} /></button></td>
+                                                <td data-title className="p-3 text-left font-semibold">{t.teacher}</td>
+                                                <td data-label="Séances prévues" className="p-3">{t.scheduled}</td>
+                                                <td data-label="Présent" className="p-3 font-bold text-green-700">{t.attended}</td>
+                                                <td data-label="Retards" className="p-3">{t.late ? <span className="font-bold text-amber-700">{t.late} <span className="font-normal text-xs">({t.lateMinutes} min)</span></span> : 0}</td>
+                                                <td data-label="Absences" className="p-3">{t.absent ? <span className="font-bold text-red-600">{t.absent}</span> : 0}</td>
+                                                <td data-label="Heures enseignées" className="p-3 font-bold">{hm(t.minutesTaught)}</td>
+                                                <td data-label="Assiduité" className="p-3"><span className={`text-xs font-bold px-2 py-0.5 rounded-full ${rate >= 95 ? 'bg-green-100 text-green-700' : rate >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>{rate}%</span></td>
+                                                <td data-label="" className="p-3 print:hidden"><button onClick={() => setOpen(open === t.teacherId ? null : t.teacherId)} className="text-gray-400 hover:text-gray-700"><ChevronDown size={18} className={open === t.teacherId ? 'rotate-180' : ''} /></button></td>
                                             </tr>
                                             {open === t.teacherId && (
                                                 <tr><td colSpan={8} className="bg-gray-50 dark:bg-gray-900 p-3">
-                                                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                                         {t.sessions.map((x: any, i: number) => (
                                                             <div key={i} className="flex items-center justify-between rounded-lg bg-white dark:bg-gray-800 border px-3 py-2 text-xs">
                                                                 <span>{new Date(x.date).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' })} · {x.startTime} · {x.subject}</span>
@@ -154,7 +154,7 @@ export default function TeacherPresencePage() {
                                         </Fragment>
                                     );
                                 })}
-                                {report && !report.teachers.length && <tr><td colSpan={8} className="p-6 text-center text-gray-500">Aucune séance programmée ce mois.</td></tr>}
+                                {report && !report.teachers.length && <tr><td colSpan={8} className="p-6 phone:p-4 text-center text-gray-500">Aucune séance programmée ce mois.</td></tr>}
                             </tbody>
                         </table>
                     </div>

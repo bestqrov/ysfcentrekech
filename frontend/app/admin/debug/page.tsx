@@ -49,7 +49,7 @@ export default function DebugPage() {
     };
 
     return (
-        <div className="p-8 space-y-4">
+        <div className="p-8 phone:p-4 space-y-4">
             <h1 className="text-2xl font-bold">Diagnostic Tool</h1>
             <div className="flex gap-4">
                 <button onClick={checkToken} className="px-4 py-2 bg-blue-500 text-white rounded">

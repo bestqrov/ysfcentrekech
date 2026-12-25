@@ -85,7 +85,7 @@ export default function ShareProfileButton({ kind, id, name, phone, compact }: P
 
             {open && typeof document !== 'undefined' && createPortal(
                 <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 phone:max-h-[90vh] phone:overflow-y-auto" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-3">
                             <h3 className="text-lg font-bold text-gray-900">Profil de {name}</h3>
                             <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>

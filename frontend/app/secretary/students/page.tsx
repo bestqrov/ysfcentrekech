@@ -215,10 +215,10 @@ export default function SecretaryStudentsPage() {
     });
 
     return (
-        <div className="p-6 space-y-6 animate-in fade-in duration-500">
+        <div className="p-6 phone:p-0 space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+                    <h1 className="text-3xl phone:text-2xl font-bold text-slate-900 flex items-center gap-3">
                         <GraduationCap className="text-blue-600" size={32} />
                         Gestion des Élèves
                     </h1>
@@ -228,7 +228,7 @@ export default function SecretaryStudentsPage() {
                 {!isAddMode && (
                     <button
                         onClick={() => setIsAddMode(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-blue-500/20 font-bold"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 phone:px-4 py-3 rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-blue-500/20 font-bold"
                     >
                         <Plus size={20} />
                         Nouvel Élève
@@ -238,8 +238,8 @@ export default function SecretaryStudentsPage() {
 
             {/* Statistics Row */}
             {!isAddMode && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 phone:gap-4">
+                    <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                             <Users size={24} />
                         </div>
@@ -248,7 +248,7 @@ export default function SecretaryStudentsPage() {
                             <p className="text-2xl font-black text-slate-900">{students.length}</p>
                         </div>
                     </div>
-                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <Shield size={24} />
                         </div>
@@ -259,7 +259,7 @@ export default function SecretaryStudentsPage() {
                             </p>
                         </div>
                     </div>
-                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <GraduationCap size={24} />
                         </div>
@@ -298,29 +298,29 @@ export default function SecretaryStudentsPage() {
                         </div>
 
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left">
+                            <table className="table-cards w-full text-left">
                                 <thead className="bg-slate-50/50 text-slate-500 font-bold text-xs uppercase tracking-wider">
                                     <tr>
-                                        <th className="px-6 py-4 flex items-center gap-2">
+                                        <th className="px-6 phone:px-4 py-4 flex items-center gap-2">
                                             <UserIcon size={14} /> Étudiant
                                         </th>
-                                        <th className="px-6 py-4">
+                                        <th className="px-6 phone:px-4 py-4">
                                             <div className="flex items-center gap-2">
                                                 <GraduationCap size={14} /> Niveau
                                             </div>
                                         </th>
-                                        <th className="px-6 py-4">
+                                        <th className="px-6 phone:px-4 py-4">
                                             <div className="flex items-center gap-2">
                                                 <Users size={14} /> Tuteur & Contact
                                             </div>
                                         </th>
-                                        <th className="px-6 py-4 text-right">Actions</th>
+                                        <th className="px-6 phone:px-4 py-4 text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {isLoading ? (
                                         <tr>
-                                            <td colSpan={4} className="px-6 py-12 text-center text-slate-400">
+                                            <td colSpan={4} className="px-6 phone:px-4 py-12 text-center text-slate-400">
                                                 <div className="flex flex-col items-center gap-2">
                                                     <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                                                     Chargement...
@@ -329,13 +329,13 @@ export default function SecretaryStudentsPage() {
                                         </tr>
                                     ) : filteredStudents.length === 0 ? (
                                         <tr>
-                                            <td colSpan={4} className="px-6 py-12 text-center text-slate-400">
+                                            <td colSpan={4} className="px-6 phone:px-4 py-12 text-center text-slate-400">
                                                 Aucun élève trouvé
                                             </td>
                                         </tr>
                                     ) : filteredStudents.map((student) => (
                                         <tr key={student.id} className="hover:bg-blue-50/30 transition-all duration-200 group border-b border-slate-50">
-                                            <td className="px-6 py-5">
+                                            <td data-title className="px-6 phone:px-4 py-5">
                                                 <div className="flex items-center gap-4">
                                                     <div className="relative">
                                                         <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
@@ -362,8 +362,8 @@ export default function SecretaryStudentsPage() {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
-                                                <div className="flex flex-col gap-1.5">
+                                            <td data-label="Niveau" className="px-6 phone:px-4 py-5">
+                                                <div className="flex flex-col gap-1.5 phone:items-end">
                                                     <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold tracking-wide border ${student.schoolLevel === 'LYCEE' ? 'bg-indigo-50 text-indigo-700 border-indigo-100' :
                                                         student.schoolLevel === 'COLLEGE' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
                                                             student.schoolLevel === 'PRIMAIRE' ? 'bg-amber-50 text-amber-700 border-amber-100' :
@@ -381,7 +381,7 @@ export default function SecretaryStudentsPage() {
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
+                                            <td data-label="Tuteur & Contact" className="px-6 phone:px-4 py-5">
                                                 <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 inline-block min-w-[180px]">
                                                     <div className="flex items-center gap-2 mb-1.5">
                                                         <div className="w-6 h-6 rounded-lg bg-white flex items-center justify-center shadow-sm">
@@ -408,7 +408,7 @@ export default function SecretaryStudentsPage() {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5 text-right">
+                                            <td data-label="Actions" className="px-6 phone:px-4 py-5 text-right">
                                                 <div className="flex justify-end gap-1.5">
                                                     <StudentCardButton studentId={student.id} name={`${student.name} ${student.surname || ''}`.trim()} />
                                                     <ShareProfileButton compact kind="student" id={student.id} name={`${student.name} ${student.surname || ''}`.trim()} phone={student.parentPhone || student.phone} />
@@ -434,7 +434,7 @@ export default function SecretaryStudentsPage() {
                         </div>
                     </>
                 ) : (
-                    <div className="p-8 max-w-4xl mx-auto">
+                    <div className="p-8 phone:p-4 max-w-4xl mx-auto">
                         <div className="mb-8 flex items-center justify-between">
                             <div>
                                 <h2 className="text-xl font-bold text-slate-900">
@@ -461,7 +461,7 @@ export default function SecretaryStudentsPage() {
             {isHistoryModalOpen && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col">
-                        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+                        <div className="relative p-6 phone:p-4 border-b border-slate-100 flex justify-between items-center phone:flex-wrap phone:gap-3">
                             <div>
                                 <h2 className="text-lg font-bold text-slate-900">Historique des paiements</h2>
                                 {historyStudent && (
@@ -470,7 +470,7 @@ export default function SecretaryStudentsPage() {
                                     </p>
                                 )}
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 phone:flex-wrap">
                                 <button
                                     onClick={() => setShowAddPaymentForm(v => !v)}
                                     className="flex items-center gap-2 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg text-sm font-semibold transition-colors"
@@ -489,7 +489,8 @@ export default function SecretaryStudentsPage() {
                                 )}
                                 <button
                                     onClick={handleCloseHistory}
-                                    className="text-slate-400 hover:text-slate-600 transition-colors"
+                                    className="text-slate-400 hover:text-slate-600 transition-colors phone:absolute phone:top-3 phone:right-3 phone:p-1"
+                                    aria-label="Fermer"
                                 >
                                     <X size={22} />
                                 </button>
@@ -499,7 +500,7 @@ export default function SecretaryStudentsPage() {
                         {showAddPaymentForm && (
                             <form
                                 onSubmit={handleAddPayment}
-                                className="p-6 border-b border-slate-100 bg-emerald-50/50 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end"
+                                className="p-6 phone:p-4 border-b border-slate-100 bg-emerald-50/50 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end"
                             >
                                 <div className="col-span-1">
                                     <label className="block text-xs font-semibold text-slate-600 mb-1">Date</label>
@@ -556,7 +557,7 @@ export default function SecretaryStudentsPage() {
                             </form>
                         )}
 
-                        <div className="flex-1 overflow-auto p-6">
+                        <div className="flex-1 overflow-auto p-6 phone:p-4">
                             {isLoadingHistory ? (
                                 <div className="flex justify-center items-center gap-3 py-12 text-slate-500">
                                     <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
@@ -568,7 +569,7 @@ export default function SecretaryStudentsPage() {
                                     <p className="font-medium">Aucun paiement enregistré</p>
                                 </div>
                             ) : (
-                                <table className="w-full text-left text-sm">
+                                <table className="table-cards w-full text-left text-sm">
                                     <thead className="bg-slate-50 text-slate-500 font-bold text-xs uppercase tracking-wider">
                                         <tr>
                                             <th className="px-3 py-2 rounded-l-lg">Date</th>
@@ -581,19 +582,19 @@ export default function SecretaryStudentsPage() {
                                     <tbody className="divide-y divide-slate-100">
                                         {sortedHistoryPayments.map((payment: any) => (
                                             <tr key={payment.id}>
-                                                <td className="px-3 py-3 whitespace-nowrap text-slate-600">
+                                                <td data-title className="px-3 py-3 whitespace-nowrap text-slate-600">
                                                     {new Date(payment.date).toLocaleDateString('fr-FR')}
                                                 </td>
-                                                <td className="px-3 py-3 font-bold text-slate-800 whitespace-nowrap">
+                                                <td data-label="Montant" className="px-3 py-3 font-bold text-slate-800 whitespace-nowrap">
                                                     {Number(payment.amount).toFixed(2)} MAD
                                                 </td>
-                                                <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
+                                                <td data-label="Mode" className="px-3 py-3 text-slate-600 whitespace-nowrap">
                                                     {payment.method === 'CASH' ? 'Espèces' : payment.method === 'CHECK' ? 'Chèque' : payment.method}
                                                 </td>
-                                                <td className="px-3 py-3 text-slate-500">
+                                                <td data-label="Explication" className="px-3 py-3 text-slate-500">
                                                     {formatPaymentNote(payment.note)}
                                                 </td>
-                                                <td className="px-3 py-3 text-right">
+                                                <td data-label="Reçu" className="px-3 py-3 text-right">
                                                     <button
                                                         onClick={() => printPaymentReceipt(payment, historyStudent, schoolProfile)}
                                                         className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
@@ -610,7 +611,7 @@ export default function SecretaryStudentsPage() {
                         </div>
 
                         {sortedHistoryPayments.length > 0 && (
-                            <div className="p-6 border-t border-slate-100 flex justify-between items-center bg-slate-50 rounded-b-2xl">
+                            <div className="p-6 phone:p-4 border-t border-slate-100 flex justify-between items-center bg-slate-50 rounded-b-2xl">
                                 <span className="font-semibold text-slate-600">Total payé</span>
                                 <span className="text-xl font-black text-emerald-600">
                                     {sortedHistoryPayments.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0).toFixed(2)} MAD

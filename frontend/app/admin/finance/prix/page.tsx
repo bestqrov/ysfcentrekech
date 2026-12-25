@@ -203,7 +203,7 @@ export default function PrixPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Gestion des Prix</h1>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion des Prix</h1>
                     <p className="text-gray-600 mt-1">Configurez les tarifs pour les cours et formations</p>
                 </div>
                 <div className="bg-green-100 p-3 rounded-lg">
@@ -232,8 +232,8 @@ export default function PrixPage() {
             ) : (
                 <>
                     {/* Soutien Scolaire */}
-                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
-                        <div className="flex items-center justify-between mb-6">
+                    <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">
+                        <div className="flex items-center justify-between mb-6 phone:flex-wrap phone:gap-3">
                             <div className="flex items-center gap-3">
                                 <div className="bg-purple-100 p-2 rounded-lg">
                                     <BookOpen className="text-purple-600" size={24} />
@@ -253,7 +253,7 @@ export default function PrixPage() {
                         </div>
 
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse">
+                            <table className="table-compact w-full border-collapse">
                                 <thead>
                                     <tr className="bg-gradient-to-r from-purple-100 to-purple-50 border-b-2 border-purple-200">
                                         <th className="text-left py-3 px-4 font-bold text-gray-700 border border-gray-200">NIVEAU</th>
@@ -405,8 +405,8 @@ export default function PrixPage() {
                     </div>
 
                     {/* Formations Professionnelles */}
-                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
-                        <div className="flex items-center justify-between mb-6">
+                    <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">
+                        <div className="flex items-center justify-between mb-6 phone:flex-wrap phone:gap-3">
                             <div className="flex items-center gap-3">
                                 <div className="bg-orange-100 p-2 rounded-lg">
                                     <GraduationCap className="text-orange-600" size={24} />
@@ -426,7 +426,7 @@ export default function PrixPage() {
                         </div>
 
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse">
+                            <table className="table-compact w-full border-collapse">
                                 <thead>
                                     <tr className="bg-gradient-to-r from-orange-100 to-orange-50 border-b-2 border-orange-200">
                                         <th className="text-left py-3 px-4 font-bold text-gray-700 border border-gray-200">FORMATION</th>

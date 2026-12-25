@@ -221,26 +221,26 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
     }, 0);
 
     return (
-        <div className="max-w-6xl mx-auto p-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="max-w-6xl mx-auto p-6 phone:p-0">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 phone:gap-5">
 
                 {/* Main Form Section */}
                 <div className="lg:col-span-2 space-y-6">
                     <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
                         {/* Header */}
-                        <div className="bg-gradient-to-r from-blue-600 to-blue-500 p-8 text-white">
+                        <div className="bg-gradient-to-r from-blue-600 to-blue-500 p-8 phone:p-4 text-white">
                             <div className="flex items-center gap-4">
                                 <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-sm">
                                     <GraduationCap size={32} className="text-white" />
                                 </div>
                                 <div>
-                                    <h1 className="text-3xl font-bold">Inscription</h1>
+                                    <h1 className="text-3xl phone:text-2xl font-bold">Inscription</h1>
                                     <p className="text-blue-100 mt-1">Remplissez le formulaire pour vous inscrire</p>
                                 </div>
                             </div>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-8 space-y-8">
+                        <form onSubmit={handleSubmit} className="p-8 phone:p-4 space-y-8 phone:space-y-5">
                             {/* Personal Info Group */}
                             <div className="space-y-6">
                                 <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 border-b pb-2">
@@ -250,7 +250,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
 
                                 <PhotoPicker value={photo} onChange={setPhoto} label="Photo du stagiaire (carte)" />
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                                     <ModernInput
                                         icon={User}
                                         label="Nom Complet"
@@ -271,7 +271,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                                     <ModernInput
                                         icon={Mail}
                                         label="Email"
@@ -293,7 +293,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                                     <ModernInput
                                         icon={Smartphone}
                                         label="WhatsApp"
@@ -398,7 +398,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 {/* Cart Summary Side Panel */}
                 <div className="lg:col-span-1">
                     <div className="sticky top-6">
-                        <div className="bg-gray-900 text-white rounded-3xl p-6 shadow-2xl overflow-hidden relative">
+                        <div className="bg-gray-900 text-white rounded-3xl p-6 phone:p-4 shadow-2xl overflow-hidden relative">
                             {/* Background decoration */}
                             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -mr-16 -mt-16 blur-2xl"></div>
                             <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-500/10 rounded-full -ml-16 -mb-16 blur-2xl"></div>
@@ -442,11 +442,11 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                     )}
                                 </div>
 
-                                <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
+                                <div className="bg-gray-800 rounded-2xl p-6 phone:p-4 border border-gray-700">
                                     <div className="flex justify-between items-end">
                                         <span className="text-gray-400 font-medium">Total à payer</span>
                                         <div className="text-right">
-                                            <span className="text-3xl font-bold text-white block">{total}</span>
+                                            <span className="text-3xl phone:text-2xl font-bold text-white block">{total}</span>
                                             <span className="text-sm text-gray-400 font-medium">Dirhams (DH)</span>
                                         </div>
                                     </div>
@@ -459,7 +459,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
 
             {showSuccessModal && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 shadow-2xl">
+                    <div className="bg-white rounded-lg p-8 phone:p-4 max-w-md w-full mx-4 shadow-2xl">
                         <div className="text-center mb-6">
                             <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
                                 <CheckCircle className="text-green-600" size={32} />

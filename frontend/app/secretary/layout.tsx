@@ -22,15 +22,15 @@ export default function SecretaryLayout({
 
     return (
         <RequireRole allowedRoles={['SECRETARY']}>
-            <div className="flex h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+            <div className="app-shell flex bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
                 <Sidebar currentPath={pathname} role="SECRETARY" />
                 <div className="flex-1 flex flex-col min-w-0">
                     <TopBar />
                     <main className="flex-1 overflow-y-auto pt-16">
-                        <div className="container mx-auto p-8">
+                        <div className="container mx-auto p-8 phone:px-4 phone:py-5">
                             <CentreBanner />
                             {blocked ? (
-                                <div className="max-w-lg mx-auto mt-16 bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-sm">
+                                <div className="max-w-lg mx-auto mt-16 bg-white border border-gray-200 rounded-2xl p-8 phone:p-4 text-center shadow-sm">
                                     <Lock className="mx-auto mb-4 text-gray-400" size={40} />
                                     <h2 className="text-xl font-bold text-gray-800 mb-2">Accès non autorisé</h2>
                                     <p className="text-gray-500">

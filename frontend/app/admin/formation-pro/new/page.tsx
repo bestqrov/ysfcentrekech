@@ -44,23 +44,23 @@ export default function NewFormationPage() {
     };
 
     return (
-        <div className="max-w-4xl mx-auto p-6">
+        <div className="max-w-4xl mx-auto p-6 phone:p-0">
             <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
                 {/* Header */}
-                <div className="bg-gradient-to-r from-purple-600 to-purple-500 p-8 text-white">
+                <div className="bg-gradient-to-r from-purple-600 to-purple-500 p-8 phone:p-4 text-white">
                     <div className="flex items-center gap-4">
                         <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-sm">
                             <GraduationCap size={32} className="text-white" />
                         </div>
                         <div>
-                            <h1 className="text-3xl font-bold">Nouvelle Formation</h1>
+                            <h1 className="text-3xl phone:text-2xl font-bold">Nouvelle Formation</h1>
                             <p className="text-purple-100 mt-1">Créer une nouvelle formation professionnelle</p>
                         </div>
                     </div>
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} className="p-8 space-y-6">
+                <form onSubmit={handleSubmit} className="p-8 phone:p-4 space-y-6">
                     {/* Formation Name */}
                     <div className="space-y-2">
                         <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
@@ -84,7 +84,7 @@ export default function NewFormationPage() {
                     </div>
 
                     {/* Duration and Price */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 phone:gap-4">
                         {/* Duration */}
                         <div className="space-y-2">
                             <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
@@ -151,6 +151,7 @@ export default function NewFormationPage() {
                     <div className="pt-4 flex gap-3">
                         <Button
                             type="button"
+                            variant="secondary"
                             onClick={() => router.back()}
                             className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-semibold transition-all"
                         >

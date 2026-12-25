@@ -17,12 +17,12 @@ export default function AdminLayout({
 
     return (
         <RequireRole allowedRoles={['ADMIN']}>
-            <div className="flex h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+            <div className="app-shell flex bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
                 <Sidebar currentPath={pathname} />
                 <div className="flex-1 flex flex-col min-w-0">
                     <TopBar />
                     <main className="flex-1 overflow-y-auto pt-16">
-                        <div className="container mx-auto p-8">
+                        <div className="container mx-auto p-8 phone:px-4 phone:py-5">
                             <CentreBanner />
                             {children}
                             <PlatformFooter className="mt-10" />
