@@ -517,3 +517,11 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 ## 22. تحديث دليل الاستعمال
 
 `docs/guide/guide.html` و`frontend/public/guide/guide-youmed.pdf` (زر **Guide**): خيار الأداء Par mois / Direct (الخطوتان 4 و7)، تسجيل المتدرب (9)، Impayés وأقساط التكوين (14)، Recette du jour وحساب الرواتب وSauvegarde (15)، الوصولات (16)، والعمل اليومي وحلول المشاكل.
+
+---
+
+## 23. أرقام الوصولات: YMA ST / YMA FP
+
+- الدعم `YMA ST 01/12/2026`، التكوين `YMA FP 01/12/2026`: الرقم / الشهر / السنة. تسلسل مستقل لكل نوع، يرجع إلى 01 كل سنة ميلادية (وليس كل شهر).
+- يُعطى في الخادم (`utils/receiptNumber.ts`)، العدّاد في `Centre.receiptSeries`، والرقم محفوظ كاملاً في `receiptRef` (Payment وInscription). الوصولات السابقة تحتفظ برقمها (`receiptNo`).
+- الرمز `Settings.receiptPrefix` يُغيَّر من Paramètres › Profil École. افتراضياً: YMA ليوميد، والحروف الأولى من اسم المركز لغيره.

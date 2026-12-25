@@ -36,7 +36,7 @@ export async function getInstallments(id: string): Promise<InstallmentDetail> {
 }
 
 export async function payInstallment(id: string, data: { amount: number; method: string; paidBefore: number }): Promise<{
-    paymentId: string; receiptNo: number | null; lines: { month: string; subject: string; amount: number }[]; amountPaid: number; remaining: number;
+    paymentId: string; receiptRef: string | null; lines: { month: string; subject: string; amount: number }[]; amountPaid: number; remaining: number;
 }> {
     return (await api.post(`/inscriptions/${id}/pay`, data)).data.data;
 }

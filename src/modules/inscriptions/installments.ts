@@ -59,7 +59,7 @@ export const paymentsOf = async (inscriptionIds: string[]) =>
     inscriptionIds.length
         ? prisma.payment.findMany({
             where: { inscriptionId: { in: inscriptionIds } },
-            select: { inscriptionId: true, amount: true, receiptNo: true, date: true },
+            select: { inscriptionId: true, amount: true, receiptRef: true, receiptNo: true, date: true },
         })
         : [];
 
@@ -69,7 +69,7 @@ const totalFor = (payments: { inscriptionId: string | null; amount: number }[], 
 export const paidFor = async (inscriptionId: string) => totalFor(await paymentsOf([inscriptionId]), inscriptionId);
 
 // Adds what was really paid. amountOnReceipt: the money on the registration receipt
-export const withPaid = async <T extends PlanSource & { receiptNo: number | null }>(list: T[]) => {
+export const withPaid = async <T extends PlanSource & { receiptRef: string | null; receiptNo: number | null }>(list: T[]) => {
     const payments = await paymentsOf(list.filter(isInstallmentPlan).map(i => i.id));
     return list.map(i => {
         if (!isInstallmentPlan(i)) return { ...i, amountPaid: i.amount, remaining: 0, amountOnReceipt: i.amount };
@@ -78,7 +78,7 @@ export const withPaid = async <T extends PlanSource & { receiptNo: number | null
             ...i,
             amountPaid,
             remaining: Math.max(0, cents(i.amount - amountPaid)),
-            amountOnReceipt: totalFor(payments.filter(p => p.receiptNo !== null && p.receiptNo === i.receiptNo), i.id),
+            amountOnReceipt: totalFor(payments.filter(p => i.receiptRef ? p.receiptRef === i.receiptRef : p.receiptNo !== null && p.receiptNo === i.receiptNo), i.id),
         };
     });
 };

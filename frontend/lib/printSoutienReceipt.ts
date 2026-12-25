@@ -70,7 +70,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     const schoolName = esc(profile.schoolName || 'YOUMED Académie Privée');
     const address = esc([profile.address, profile.city].filter(Boolean).join(', '));
     const phone = esc(profile.phone || '');
-    const number = esc(String(receipt.receiptNumber).replace(/.*\s/, ''));
+    const number = esc(String(receipt.receiptNumber).replace(/^N°\s*/, ''));
     const title = esc(receipt.receiptTitle || 'Reçu de Soutien');
     const date = new Date(receipt.date).toLocaleDateString('fr-FR');
     const method = receipt.paymentMethod === 'Check' ? 'Chèque' : receipt.paymentMethod === 'Cash' ? 'Cash' : esc(String(receipt.paymentMethod));
@@ -106,7 +106,6 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     .logo-fallback svg { width: 100%; height: 100%; }
     .brand .n { font-weight: 800; font-size: 4.6mm; color: var(--navy); line-height: 1; }
     .brand .n b { color: var(--gold); }
-    .brand .c { font-size: 3.2mm; letter-spacing: .4mm; color: var(--navy); margin-top: .5mm; }
     .mid { flex: 1; text-align: center; }
     .mid .fr { font-size: 7.4mm; font-weight: 800; letter-spacing: .6mm; color: var(--dark); line-height: 1.1; }
     .mid .tag { font-style: italic; font-family: Georgia, serif; font-size: 4.6mm; color: var(--navy); border-bottom: .4mm solid var(--gold); display: inline-block; padding: 0 2mm .5mm; margin-top: 1mm; }
@@ -123,7 +122,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
     .title .fr { font-size: 6.4mm; font-weight: 800; white-space: nowrap; }
     .title .fr.long { font-size: 5mm; }
     .title .ar { font-size: 4.4mm; direction: rtl; }
-    .numbox { border: .35mm solid var(--navy); border-radius: 2.5mm; padding: 1mm 5mm; font-size: 3.8mm; line-height: 1.5; }
+    .numbox { border: .35mm solid var(--navy); border-radius: 2.5mm; padding: 1mm 4mm; font-size: 3.8mm; line-height: 1.5; white-space: nowrap; }
     .numbox b { color: var(--dark); }
     .body { display: flex; margin-top: 2mm; gap: 5mm; }
     .left { flex: 1.7; }
@@ -155,7 +154,7 @@ export function buildSoutienReceiptHtml(receipt: SoutienReceiptData, profile: So
 <body>
 <div class="page">
     <div class="top">
-        <div class="brand">${logoImg}<div class="n">${schoolName.replace(/(\S+)$/, '<b>$1</b>')}</div><div class="c">${address.split(',')[0]}</div></div>
+        <div class="brand">${logoImg}<div class="n">${schoolName.replace(/(\S+)$/, '<b>$1</b>')}</div></div>
         <div class="mid">
             <div class="fr">${schoolName}</div>
             <div class="tag">Ensemble pour votre réussite</div>
@@ -211,7 +210,7 @@ export function buildSoutienThermalHtml(receipt: SoutienReceiptData, profile: So
     const schoolName = esc(profile.schoolName || 'YOUMED Académie Privée');
     const address = esc([profile.address, profile.city].filter(Boolean).join(', '));
     const phone = esc(profile.phone || '');
-    const number = esc(String(receipt.receiptNumber).replace(/.*\s/, ''));
+    const number = esc(String(receipt.receiptNumber).replace(/^N°\s*/, ''));
     const title = esc(receipt.receiptTitle || 'Reçu de Soutien');
     const date = new Date(receipt.date).toLocaleDateString('fr-FR');
     const method = receipt.paymentMethod === 'Check' ? 'Chèque' : receipt.paymentMethod === 'Cash' ? 'Cash' : esc(String(receipt.paymentMethod));

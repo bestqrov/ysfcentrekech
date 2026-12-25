@@ -247,17 +247,17 @@ export const markTuitionPayment = async (data: MarkPaymentData) => {
     // changed yet, so the caller can safely retry with the same amount —
     // no stuck state where MonthlyTuition looks paid but no Payment exists.
     const sameReceipt = data.receiptOf
-        ? await prisma.payment.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptNo: true } })
+        ? await prisma.payment.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptRef: true } })
         : null;
     const payment = await createPayment({
         studentId,
         amount: delta,
         method,
-        receiptNo: sameReceipt?.studentId === studentId ? sameReceipt.receiptNo : null,
+        receiptRef: sameReceipt?.studentId === studentId ? sameReceipt.receiptRef : null,
         note: `Mensualité ${subjectLabel} - ${month}${note ? ` (${note})` : ''}`,
     });
 
-    const receipt = { paymentId: payment.id, receiptNo: payment.receiptNo };
+    const receipt = { paymentId: payment.id, receiptRef: payment.receiptRef };
 
     // Apply the collected delta as an atomic increment (not a snapshot
     // overwrite) so concurrent marks add up correctly instead of one

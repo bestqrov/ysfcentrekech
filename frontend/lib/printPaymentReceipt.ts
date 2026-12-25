@@ -4,6 +4,7 @@ import { receiptNumberOf } from '@/lib/receiptNumber';
 
 interface PaymentForReceipt {
     id: string;
+    receiptRef?: string | null;
     receiptNo?: number | null;
     amount: number;
     method: string;

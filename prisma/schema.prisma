@@ -31,7 +31,8 @@ model Centre {
   status      String    @default("TRIAL") // TRIAL | ACTIVE | SUSPENDED
   plan        String    @default("TRIAL") // TRIAL | STARTER | PRO
   trialEndsAt DateTime?
-  receiptSeq  Int?      // last receipt number given (see src/utils/receiptNumber.ts)
+  receiptSeq  Int?      // old single series of receipt numbers, no longer used
+  receiptSeries Json?   // { ST_2026: last number, FP_2026: … } (see src/utils/receiptNumber.ts)
   limits      Json?     // { ADMIN, SECRETARY, TEACHER, STUDENT } — overrides the plan defaults
   phone       String?
   city        String?
@@ -197,7 +198,8 @@ model Inscription {
   amount    Float
   date      DateTime        @default(now())
   note      String?
-  receiptNo Int?            // number printed on the receipt
+  receiptRef String?        // number printed on the receipt, e.g. "YMA ST 01/12/2026"
+  receiptNo Int?            // same, receipts made before receiptRef
   installments Int?         // training paid over this many months; absent = paid at registration
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
@@ -213,7 +215,8 @@ model Payment {
   amount    Float
   method    String
   note      String?
-  receiptNo Int?     // number printed on the receipt
+  receiptRef String? // number printed on the receipt, e.g. "YMA ST 01/12/2026"
+  receiptNo Int?     // same, receipts made before receiptRef
   inscriptionId String? @db.ObjectId // the registration this money is for
   transactionId String? @db.ObjectId // its mirror INCOME line in Transactions
   date      DateTime @default(now())
@@ -240,6 +243,7 @@ model Settings {
   id           String   @id @default(auto()) @map("_id") @db.ObjectId
   centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
   schoolName   String
+  receiptPrefix String? // start of the receipt numbers, e.g. YMA
   logo         String?
   academicYear String
   contactInfo  String?

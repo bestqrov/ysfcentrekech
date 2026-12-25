@@ -245,7 +245,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
             const created = response.data?.data;
             setLastRegisteredStudent({
                 id: created?.id,
-                receiptNo: created?.receiptNo,
+                receiptRef: created?.receiptRef,
                 name: formData.name,
                 surname: formData.surname,
                 phone: formData.phone,

@@ -1,9 +1,11 @@
 import prisma, { rootPrisma } from '../../config/database';
 import { currentCentreId, runForCentre } from '../../config/tenant';
+import { defaultPrefix } from '../../utils/receiptNumber';
 import { holidayCalendarInfo } from '../documents/centre-documents';
 
 export interface UpdateSettingsData {
     schoolName?: string;
+    receiptPrefix?: string | null;
     logo?: string | null;
     academicYear?: string;
     contactInfo?: string | null;
@@ -45,6 +47,7 @@ export const getPublicProfile = async (): Promise<any> => {
     const s = await getSettings();
     return {
         schoolName: s.schoolName,
+        receiptPrefix: s.receiptPrefix || defaultPrefix(s.schoolName),
         logo: s.logo,
         director: s.director,
         address: s.address,

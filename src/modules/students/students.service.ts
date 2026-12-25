@@ -1,5 +1,5 @@
 import { assertStudentLimit } from '../../utils/limits';
-import { nextReceiptNo } from '../../utils/receiptNumber';
+import { nextReceiptRef } from '../../utils/receiptNumber';
 import { notArchived } from '../../utils/archived';
 import { creditRegistrationMonth } from '../tuitions/registration-payment';
 import { newProfileToken, newCardCode } from '../../utils/token';
@@ -51,7 +51,7 @@ interface UpdateStudentData {
 export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number }) => {
     await assertStudentLimit();
     // The registration and its payment are on one receipt
-    const receiptNo = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptNo() : null;
+    const receiptRef = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptRef('SOUTIEN') : null;
     return await prisma.$transaction(async (tx) => {
         // 1. Create Student
         const student = await tx.student.create({
@@ -89,7 +89,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     amount: data.inscriptionFee,
                     date: new Date(),
                     note: 'Inscription initiale',
-                    receiptNo,
+                    receiptRef,
                 },
             });
         }
@@ -113,7 +113,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     method: 'CASH', // Default to CASH for now
                     date: new Date(),
                     note: 'Paiement à l\'inscription',
-                    receiptNo,
+                    receiptRef,
                     transactionId: transaction.id,
                 },
             });
@@ -124,7 +124,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
             await creditRegistrationMonth(tx, student.id, data.subjects as any, data.inscriptionFee || 0, data.amountPaid, new Date());
         }
 
-        return { ...student, receiptNo };
+        return { ...student, receiptRef };
     });
 };
 

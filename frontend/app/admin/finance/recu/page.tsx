@@ -400,7 +400,7 @@ export default function RecuPage() {
             <div className="p-4 flex-1">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                        <h3 className="font-bold text-green-600 truncate">{receipt.receiptNumber}</h3>
+                        <h3 className="font-bold text-sm leading-6 tracking-tight text-green-600 break-words">{receipt.receiptNumber}</h3>
                         <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                             <Calendar size={12} /> {new Date(receipt.date).toLocaleDateString('fr-FR')}{receipt.time ? ` · ${receipt.time}` : ''}
                         </p>

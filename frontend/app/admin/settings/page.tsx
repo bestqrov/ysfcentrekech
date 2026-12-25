@@ -49,6 +49,7 @@ export default function SettingsPage() {
     // School Profile State
     const [schoolProfile, setSchoolProfile] = useState({
         schoolName: DEFAULT_SCHOOL_NAME,
+        receiptPrefix: '',
         address: '',
         city: '',
         phone: '',
@@ -76,6 +77,7 @@ export default function SettingsPage() {
                 const p = res.data?.data || {};
                 setSchoolProfile({
                     schoolName: p.schoolName || DEFAULT_SCHOOL_NAME,
+                    receiptPrefix: p.receiptPrefix || '',
                     address: p.address || '',
                     city: p.city || '',
                     phone: p.phone || '',
@@ -438,6 +440,20 @@ export default function SettingsPage() {
                                     placeholder="contact@youmed.com"
                                     className="bg-gray-50 border-gray-200 focus:bg-white"
                                 />
+                                <div>
+                                    <Input
+                                        label="Préfixe des reçus"
+                                        name="receiptPrefix"
+                                        value={schoolProfile.receiptPrefix}
+                                        onChange={handleSchoolProfileChange}
+                                        placeholder="Ex : YMA"
+                                        maxLength={8}
+                                        className="bg-gray-50 border-gray-200 focus:bg-white uppercase"
+                                    />
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        Soutien : {(schoolProfile.receiptPrefix || '…').toUpperCase()} ST 01/12/2026 · Formation : {(schoolProfile.receiptPrefix || '…').toUpperCase()} FP 01/12/2026
+                                    </p>
+                                </div>
                             </div>
 
                             {/* Holidays now have their own page */}

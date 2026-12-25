@@ -187,7 +187,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
 
             setLastRegisteredStudent({
                 id: first?.id,
-                receiptNo: first?.receiptNo,
+                receiptRef: first?.receiptRef,
                 name: formData.name,
                 phone: formData.gsm,
                 formations: formData.formation.filter(id => formations.some(f => f.id === id)).map(id => ({ name: formations.find(f => f.id === id)!.name, ...planOf(id) })),

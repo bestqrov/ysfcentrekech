@@ -7,13 +7,25 @@ interface CreatePaymentData {
     note?: string;
     date?: Date;
     inscriptionId?: string; // registration this money is for
-    receiptNo?: number | null; // payments printed on one receipt share its number
+    receiptRef?: string | null; // payments printed on one receipt share its number
 }
 
 import { createTransaction, getMonthlyTransactionStats } from '../transactions/transactions.service';
-import { nextReceiptNo } from '../../utils/receiptNumber';
+import { nextReceiptRef, type ReceiptType } from '../../utils/receiptNumber';
 import { calculateTeacherSalaries } from './salary-calculation';
 import { localDate } from '../teacher-attendance/teacher-attendance.service';
+
+// Series of a payment's receipt. A note that does not say it (payment typed by hand):
+// a trainee who only follows trainings is FORMATION, everyone else SOUTIEN
+const receiptTypeOf = async (data: CreatePaymentData): Promise<ReceiptType> => {
+    const category = data.inscriptionId ? 'OTHER' : classifyPaymentNote(data.note);
+    if (category !== 'OTHER') return category;
+    const types = await prisma.inscription.findMany({
+        where: { studentId: data.studentId, ...(data.inscriptionId ? { id: data.inscriptionId } : {}) },
+        select: { type: true },
+    });
+    return types.length && types.every(i => i.type === 'FORMATION') ? 'FORMATION' : 'SOUTIEN';
+};
 
 export const createPayment = async (data: CreatePaymentData) => {
     const { studentId, amount, method, note } = data;
@@ -50,7 +62,7 @@ export const createPayment = async (data: CreatePaymentData) => {
             date,
             inscriptionId: data.inscriptionId,
             transactionId: transaction.id,
-            receiptNo: data.receiptNo ?? (await nextReceiptNo()),
+            receiptRef: data.receiptRef ?? (await nextReceiptRef(await receiptTypeOf(data))),
         },
         include: {
             student: true,

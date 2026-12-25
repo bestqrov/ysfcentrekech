@@ -1,6 +1,6 @@
 import prisma from '../../config/database';
 import { InscriptionType } from '@prisma/client';
-import { nextReceiptNo } from '../../utils/receiptNumber';
+import { nextReceiptRef } from '../../utils/receiptNumber';
 import { createPayment, studentReceipts } from '../payments/payments.service';
 import { MAX_INSTALLMENTS, isInstallmentPlan, paidFor, scheduleOf, splitAmount, withPaid } from './installments';
 
@@ -81,9 +81,9 @@ export const createInscription = async (data: CreateInscriptionData) => {
     }
 
     const sameReceipt = data.receiptOf
-        ? await prisma.inscription.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptNo: true } })
+        ? await prisma.inscription.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptRef: true } })
         : null;
-    const receiptNo = (sameReceipt?.studentId === studentId ? sameReceipt.receiptNo : null) ?? (await nextReceiptNo());
+    const receiptRef = (sameReceipt?.studentId === studentId ? sameReceipt.receiptRef : null) ?? (await nextReceiptRef(type));
 
     const inscription = await prisma.inscription.create({
         data: {
@@ -93,7 +93,7 @@ export const createInscription = async (data: CreateInscriptionData) => {
             amount,
             date: date || new Date(),
             note,
-            receiptNo,
+            receiptRef,
             installments,
         },
         include: {
@@ -112,7 +112,7 @@ export const createInscription = async (data: CreateInscriptionData) => {
                 method: 'CASH', // Default to CASH
                 date: date || new Date(),
                 note: `Paiement pour inscription: ${type} - ${category}`,
-                receiptNo,
+                receiptRef,
                 inscriptionId: inscription.id,
             });
         } catch (error) {
@@ -220,7 +220,7 @@ export const payInstallment = async (
     const first = lines[0].number, last = lines[lines.length - 1].number;
 
     const sameReceipt = data.receiptOf
-        ? await prisma.payment.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptNo: true } })
+        ? await prisma.payment.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptRef: true } })
         : null;
     const payment = await createPayment({
         studentId: inscription.studentId,
@@ -228,11 +228,11 @@ export const payInstallment = async (
         method: data.method,
         note: `Versement formation: ${inscription.category} (mois ${first === last ? first : `${first} à ${last}`} sur ${inscription.installments})`,
         inscriptionId: id,
-        receiptNo: sameReceipt?.studentId === inscription.studentId ? sameReceipt.receiptNo : undefined,
+        receiptRef: sameReceipt?.studentId === inscription.studentId ? sameReceipt.receiptRef : undefined,
     });
     return {
         paymentId: payment.id,
-        receiptNo: payment.receiptNo,
+        receiptRef: payment.receiptRef,
         lines,
         amountPaid: Math.round((paid + data.amount) * 100) / 100,
         remaining: Math.round((remaining - data.amount) * 100) / 100,

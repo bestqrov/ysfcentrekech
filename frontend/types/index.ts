@@ -48,7 +48,8 @@ export interface Inscription {
     amount: number;
     date: string;
     note?: string;
-    receiptNo?: number | null;
+    receiptRef?: string | null;
+    receiptNo?: number | null; // receipts made before receiptRef
     installments?: number | null;
     amountPaid?: number;
     remaining?: number;

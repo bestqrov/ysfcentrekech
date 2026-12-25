@@ -169,7 +169,7 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
         setSubmitting(true);
         const receiptItems: { description: string; amount: number }[] = [];
         let total = 0;
-        let firstPayment: { id?: string; receiptNo?: number | null } | null = null; // its number is the receipt's
+        let firstPayment: { id?: string; receiptRef?: string | null } | null = null; // its number is the receipt's
         let failure: { row: TuitionRow; message: string } | null = null;
 
         for (const { row, newAmountPaid } of items) {
@@ -184,7 +184,7 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
                     method,
                     receiptOf: firstPayment?.id,
                 });
-                firstPayment = firstPayment || { id: saved.paymentId, receiptNo: saved.receiptNo };
+                firstPayment = firstPayment || { id: saved.paymentId, receiptRef: saved.receiptRef };
                 const delta = newAmountPaid - row.amountPaid;
                 receiptItems.push({ description: `${row.subjectLabel} - ${formatMonth(row.month)}`, amount: delta });
                 total += delta;

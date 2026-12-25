@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { getSettings, getPublicProfile, updateSettings, UpdateSettingsData } from './settings.service';
+import { cleanPrefix } from '../../utils/receiptNumber';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const get = async (_req: Request, res: Response): Promise<void> => {
@@ -30,6 +31,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (typeof body.schoolName === 'string' && body.schoolName.trim()) {
             updateData.schoolName = body.schoolName.trim();
         }
+        if (body.receiptPrefix !== undefined) updateData.receiptPrefix = cleanPrefix(body.receiptPrefix);
         if (typeof body.academicYear === 'string' && body.academicYear.trim()) {
             updateData.academicYear = body.academicYear.trim();
         }

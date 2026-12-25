@@ -51,7 +51,7 @@ export default function InstallmentPayment({ inscriptionId, studentName, onPaid 
             const res = await payInstallment(inscriptionId, { amount: value, method, paidBefore: detail.amountPaid });
             setReceipt({
                 receiptTitle: 'Reçu de Formation',
-                receiptNumber: receiptNumberOf({ id: res.paymentId, receiptNo: res.receiptNo }),
+                receiptNumber: receiptNumberOf({ id: res.paymentId, receiptRef: res.receiptRef }),
                 date: new Date().toISOString(),
                 issuedTo: studentName,
                 paymentMethod: method,
