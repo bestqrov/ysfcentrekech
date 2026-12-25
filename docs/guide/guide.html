@@ -187,7 +187,8 @@ th { background: #f1f5f9; color: #1e3a5f; }
       <p>أهم خطوة: منها يحسب التطبيق ثمن التسجيل والواجب الشهري لكل تلميذ.</p>
       <ol>
         <li><b>الدعم المدرسي:</b> في قسم <span class="ui">Soutien Scolaire</span> اضغط <span class="ui">Ajouter une matière</span>، اختر المستوى واكتب المادة وعدد الساعات والثمن الشهري. كرّر لكل مادة في كل مستوى.</li>
-        <li><b>التكوين المهني:</b> في قسم <span class="ui">Formations Professionnelles</span> اضغط <span class="ui">Ajouter une formation</span> واكتب الاسم والمدة والثمن.</li>
+        <li><b>التكوين المهني:</b> في قسم <span class="ui">Formations Professionnelles</span> اضغط <span class="ui">Ajouter une formation</span> واكتب الاسم والمدة و<b>الثمن الكامل للتكوين</b> (وليس ثمن الشهر).</li>
+        <li>في عمود <span class="ui">PAIEMENT</span> اختر كيف يُؤدى التكوين: <span class="ui">Par mois</span> مع عدد الأشهر، أو <span class="ui">Direct</span> مرة واحدة (التفاصيل في الخطوة 7).</li>
       </ol>
       <div class="note warn"><b class="h">لماذا الآن؟</b>مادة بدون ثمن تظهر في الواجبات الشهرية «Prix non configuré» ولا يمكن حساب ما على التلميذ.</div>
     </div>
@@ -228,12 +229,20 @@ th { background: #f1f5f9; color: #1e3a5f; }
   </div>
 
   <div class="step">
-    <div class="step-head"><span class="num setup">7</span><h2>التكوينات المهنية</h2><span class="nav">Organisation › Formation Pro</span></div>
+    <div class="step-head"><span class="num setup">7</span><h2>التكوينات المهنية <span class="new">جديد</span></h2><span class="nav">Organisation › Formation Pro</span></div>
     <div class="step-body">
       <ol>
-        <li>اضغط <span class="ui">Nouvelle formation</span>، واكتب الاسم والمدة والثمن ووصفاً قصيراً.</li>
+        <li>اضغط <span class="ui">Nouvelle formation</span>، واكتب الاسم والمدة (مثلاً «<span dir="ltr">6 mois</span>») والثمن الكامل ووصفاً قصيراً.</li>
+        <li>في <span class="ui">Paiement</span> اختر طريقة الأداء. مثال لتكوين ثمنه 3000 درهم ومدته 6 أشهر:
+          <table>
+            <tr><th>الخيار</th><th>ماذا يدفع المتدرب</th></tr>
+            <tr><td><span class="ui">Par mois</span></td><td>500 درهم كل شهر لمدة 6 أشهر، ابتداءً من شهر التسجيل</td></tr>
+            <tr><td><span class="ui">Direct</span></td><td>3000 درهم مرة واحدة عند التسجيل</td></tr>
+          </table>
+        </li>
         <li>احفظ. ستظهر في <span class="ui">Inscrits &amp; état</span>.</li>
       </ol>
+      <div class="note tip"><b class="h">بدون اختيار</b>يقترح التطبيق الخيار من المدة: «<span dir="ltr">6 mois</span>» تعطي Par mois، و«Formation complète» تعطي Direct. ويمكن تغييره لاحقاً في <span class="ui">Finance › Prix</span>.</div>
       <p>إذا لم يكن المركز يقدّم تكويناً مهنياً، تجاوز هذه الخطوة.</p>
     </div>
   </div>
@@ -292,7 +301,13 @@ th { background: #f1f5f9; color: #1e3a5f; }
       <h3 class="sub">إدخال التلميذ إلى مجموعته <span class="nav">Au quotidien › Élèves</span></h3>
       <p>ابحث عن التلميذ، ثم <span class="ui">Assigner au groupe</span> واختر المجموعة.</p>
       <div class="note warn"><b class="h">لا تنسَ هذه الخطوة</b>التلميذ خارج المجموعات لا يظهر في الحضور ولا في الواجبات حسب المجموعة.</div>
-      <p><b>التكوين المهني:</b> من <span class="ui">Formation Pro › Nouvelle inscription</span>.</p>
+      <h3 class="sub">تسجيل متدرب في التكوين المهني <span class="new">جديد</span> <span class="nav">Formation Pro › Nouvelle inscription</span></h3>
+      <ol>
+        <li>املأ معلومات المتدرب واختر تكويناً أو أكثر.</li>
+        <li>في <span class="ui">Votre facture</span> يظهر لكل تكوين خياره: <span class="ui">Par mois</span> أو <span class="ui">Direct</span>. يمكنك تغييره لهذا المتدرب وحده، ثم اختيار مجموعته.</li>
+        <li>مع Par mois، يُقترح ثمن الشهر الأول في <span class="ui">Payé aujourd'hui</span>. غيّره إذا دفع أكثر أو أقل.</li>
+        <li>اضغط <span class="ui">Confirmer l'Inscription</span> ثم <span class="ui">Imprimer</span>: الوصل يحمل ما دُفع اليوم والباقي.</li>
+      </ol>
     </div>
   </div>
 
@@ -326,7 +341,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
     <div class="step-body">
       <ol>
         <li>افتح <span class="ui">Pointage (cartes)</span> في حاسوب الاستقبال ووصّل قارئ QR (USB). الخانة جاهزة دائماً.</li>
-        <li><b>بطاقة تلميذ:</b> تظهر النتيجة مع صوت: 🟢 À JOUR، 🟠 PAIEMENT PARTIEL، 🔴 NON PAYÉ، مع المبلغ الباقي والأشهر غير المؤداة. إذا كانت له حصة الآن (أو خلال 45 دقيقة) يُسجَّل حاضراً تلقائياً؛ وإلا يظهر موعد حصته القادمة.</li>
+        <li><b>بطاقة تلميذ:</b> تظهر النتيجة مع صوت: <bdi dir="ltr">🟢 À JOUR</bdi>، <bdi dir="ltr">🟠 PAIEMENT PARTIEL</bdi>، <bdi dir="ltr">🔴 NON PAYÉ</bdi>، مع المبلغ الباقي والأشهر غير المؤداة. إذا كانت له حصة الآن (أو خلال 45 دقيقة) يُسجَّل حاضراً تلقائياً؛ وإلا يظهر موعد حصته القادمة.</li>
         <li><b>بطاقة أستاذ:</b> يُسجَّل وصوله إلى حصته: «À l'heure» أو «En retard de … min» (الخطوة 13).</li>
         <li><b>بالكاميرا:</b> زر <span class="ui">Scanner avec la caméra</span>. ضع رمز QR داخل الإطار: يتلوّن أخضر أو برتقالي أو أحمر، ويظهر فوقه الاسم والحالة والمبلغ.</li>
         <li><b>QR professeurs:</b> الزر يعرض على شاشة كاملة رمزاً يتغيّر كل 30 ثانية، يمسحه الأساتذة من هواتفهم (الجزء الثالث). اتركه مفتوحاً على شاشة الاستقبال وقت دخول الأساتذة.</li>
@@ -357,7 +372,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
   </div>
 
   <div class="step">
-    <div class="step-head"><span class="num">14</span><h2>الواجبات الشهرية</h2><span class="nav">Au quotidien › Mensualités</span></div>
+    <div class="step-head"><span class="num">14</span><h2>الواجبات الشهرية وغير المؤدى <span class="new">جديد</span></h2><span class="nav">Au quotidien › Mensualités</span></div>
     <div class="step-body">
       <ol>
         <li>اضغط <span class="ui">Nouveau Paiement</span> وابحث عن التلميذ، أو اختره من المجموعة.</li>
@@ -366,20 +381,31 @@ th { background: #f1f5f9; color: #1e3a5f; }
       </ol>
       <div class="note tip"><b class="h">أداء جزئي</b>يوزَّع المبلغ على الأشهر المعلّمة من الأقدم إلى الأحدث.</div>
       <p><span class="ui">Vue par Groupe</span>: حالة كل تلميذ (Payé، Partiel، Impayé). <span class="ui">Historique</span>: كل الأداءات السابقة.</p>
+      <h3 class="sub">من لم يؤدِّ؟ <span class="nav">Au quotidien › Impayés</span></h3>
+      <p>كل من عليه واجب إلى غاية الشهر الحالي، من الأكبر ديناً إلى الأصغر: الدعم المدرسي وأقساط التكوين معاً.</p>
+      <ol>
+        <li>ابحث بالاسم أو الهاتف، أو اختر المجموعة. <span class="ui">Mois passés seulement</span> يترك الشهر الحالي جانباً.</li>
+        <li><span class="ui">Rappeler</span> يفتح WhatsApp برسالة جاهزة بالفرنسية والعربية: راجعها ثم أرسلها. تاريخ آخر تذكير يبقى ظاهراً.</li>
+        <li><span class="ui">Encaisser</span> لتسجيل الأداء مباشرة وطبع الوصل.</li>
+      </ol>
+      <h3 class="sub">أقساط التكوين المهني</h3>
+      <p>من Impayés، أو من لائحة المتدربين في Formation Pro: يظهر ما دُفع والباقي وحالة كل شهر. اكتب المبلغ المستلم واضغط <span class="ui">Encaisser</span>، ثم <span class="ui">Imprimer le reçu</span>. المبلغ يغطي أقدم شهر أولاً، ولا يُقبل أكثر من الباقي.</p>
     </div>
   </div>
 
   <div class="step">
-    <div class="step-head"><span class="num">15</span><h2>المالية</h2><span class="nav">Finance</span></div>
+    <div class="step-head"><span class="num">15</span><h2>المالية <span class="new">جديد</span></h2><span class="nav">Finance</span></div>
     <div class="step-body">
       <table>
         <tr><th>الصفحة</th><th>الاستعمال</th></tr>
+        <tr><td><span class="ui">Tableau de bord</span></td><td><b>Recette du jour</b>: المال المستلم اليوم (Soutien، Formations، Autres) مع مبلغ الأمس. السكرتيرة ترى في لوحتها أداءات التلاميذ والمتدربين فقط.</td></tr>
         <tr><td><span class="ui">État du soutien</span></td><td>نظرة عامة على نشاط الدعم المدرسي ومداخيله.</td></tr>
         <tr><td><span class="ui">Transactions</span></td><td><span class="ui">Nouvelle Transaction</span>: مدخول أو مصروف (كراء، كهرباء…). أعلى الصفحة: Revenus وDépenses وSolde.</td></tr>
-        <tr><td><span class="ui">Salaires</span></td><td>في بداية الشهر <span class="ui">Générer Salaires</span>، راجع المبالغ بـ <span class="ui">Modifier</span>، ثم <span class="ui">Marquer comme payé</span> عند التسليم.</td></tr>
+        <tr><td><span class="ui">Salaires</span></td><td><span class="ui">Générer Salaires</span> يحسب رواتب الشهر تلقائياً. راجع المبالغ بـ <span class="ui">Modifier</span>، ثم <span class="ui">Marquer comme payé</span> عند التسليم.</td></tr>
+        <tr><td><span class="ui">Paramètres › Sauvegarde</span></td><td>تنزيل نسخة من معطيات المركز. احفظها في مكان آمن كل شهر.</td></tr>
         <tr><td><span class="ui">Prix</span></td><td>أثمنة المواد والتكوينات (الخطوة 4).</td></tr>
       </table>
-      <div class="note tip"><b class="h">الأساتذة بالساعة</b>تقرير «Présence profs» يعطي الساعات المُدرَّسة فعلاً لكل أستاذ: استعمله لمراجعة الرواتب.</div>
+      <div class="note tip"><b class="h">كيف يُحسب الراتب؟</b><b>بالساعة:</b> الساعات المُدرَّسة في «Présence profs» × ثمن الساعة. <b>بالنسبة:</b> النسبة من المال المستلم في مجموعات الأستاذ (في التكوين: الأقساط المؤداة فعلاً، لا الثمن الكامل). <b>ثابت:</b> المبلغ نفسه كل شهر.</div>
     </div>
   </div>
 
@@ -388,9 +414,10 @@ th { background: #f1f5f9; color: #1e3a5f; }
     <div class="step-body">
       <ol>
         <li><span class="ui">Reçus</span>: كل الوصولات في تبويبات (Soutien Scolaire، Formation Pro، Autres). ابحث بالاسم أو الرقم، ثم Voir أو Imprimer أو Modifier.</li>
-        <li>لوصل يدوي (مثل بيع كتب): <span class="ui">Nouveau Reçu</span>، أضف الأسطر، ثم <span class="ui">Enregistrer le Reçu</span>. كل الوصولات تُطبع A5.</li>
+        <li>لوصل يدوي (مثل بيع كتب): <span class="ui">Nouveau Reçu</span>، أضف الأسطر، ثم <span class="ui">Enregistrer le Reçu</span>. كل الوصولات تُطبع A5، ورقمها يعطيه التطبيق بالتسلسل.</li>
         <li><span class="ui">Documents</span>: اختر التلميذ لطبع Fiche de renseignements وFiche de suivi.</li>
       </ol>
+      <div class="note tip"><b class="h">متدرب يدفع بالشهر</b>وصل التسجيل يحمل أول أداء فقط. لتغيير الثمن أو عدد الأشهر: Formation Pro › Voir tout › Modifier.</div>
     </div>
   </div>
 
@@ -440,7 +467,7 @@ th { background: #f1f5f9; color: #1e3a5f; }
   </table>
 
   <h3 class="sub">ما تستطيع السكرتيرة فعله</h3>
-  <p>حسب الصلاحيات التي يفتحها المدير (الخطوة 3): Pointage (تلاميذ وأساتذة، وQR professeurs)، Mensualités، Nouvelle inscription، Élèves (البطاقات وروابط الأولياء)، Reçus، Formation Pro، Emploi du temps. الأثمنة والرواتب والمصاريف والإعدادات والمستخدمون للمدير فقط.</p>
+  <p>حسب الصلاحيات التي يفتحها المدير (الخطوة 3): Pointage (تلاميذ وأساتذة، وQR professeurs)، Mensualités، Nouvelle inscription، Élèves (البطاقات وروابط الأولياء)، Impayés (مع صلاحية Mensualités)، Reçus، Formation Pro وأقساطه، Emploi du temps. الأثمنة والرواتب والمصاريف والإعدادات والمستخدمون للمدير فقط.</p>
 
   <h3 class="sub">العمل اليومي باختصار</h3>
   <table>
@@ -449,14 +476,19 @@ th { background: #f1f5f9; color: #1e3a5f; }
     <tr><td>دخول التلاميذ</td><td>مسح البطاقات في Pointage: الحضور يُسجَّل تلقائياً.</td></tr>
     <tr><td>دخول الأساتذة</td><td>مسح بطاقاتهم، أو ترك «QR professeurs» مفتوحاً على الشاشة.</td></tr>
     <tr><td>أداء واجب شهري</td><td>Mensualités › Nouveau Paiement، ثم طبع الوصل.</td></tr>
+    <tr><td>قسط تكوين</td><td>Formation Pro أو Impayés › Encaisser، ثم طبع الوصل.</td></tr>
+    <tr><td>نهاية اليوم</td><td>مقارنة الصندوق مع «Recette du jour» في Tableau de bord.</td></tr>
     <tr><td>أي مصروف</td><td>تسجيله في Transactions.</td></tr>
-    <tr><td>نهاية / بداية الشهر</td><td>تقرير Présence profs، ثم Générer Salaires، ومراجعة Vue par Groupe لمعرفة من لم يؤدِّ.</td></tr>
+    <tr><td>نهاية / بداية الشهر</td><td>تقرير Présence profs، ثم Générer Salaires، ثم Impayés لتذكير من لم يؤدِّ عبر WhatsApp.</td></tr>
   </table>
 
-  <h3 class="sub">مشاكل شائعة وحلولها</h3>
+  <h3 class="sub page-break">مشاكل شائعة وحلولها</h3>
   <table>
     <tr><th style="width:52mm">المشكلة</th><th>الحل</th></tr>
     <tr><td>«Prix non configuré»</td><td>المادة ليس لها ثمن. أضفه في Finance › Prix لنفس المستوى والمادة.</td></tr>
+    <tr><td>متدرب سُجّل Direct وهو يدفع بالشهر</td><td>بحساب المدير: احذفه من Élèves، واضغط OK عند السؤال عن التسجيل الخطأ (تُحذف أداءاته نهائياً)، ثم أعد تسجيله بـ Par mois.</td></tr>
+    <tr><td>«Le montant dépasse le reste à payer»</td><td>المبلغ أكبر مما بقي على المتدرب. صحّحه حسب الباقي المعروض.</td></tr>
+    <tr><td>حذف تلميذ له أداءات</td><td>يختفي من اللوائح وتبقى أداءاته في الحسابات. الحذف الكامل للمدير فقط، عند التسجيل الخطأ.</td></tr>
     <tr><td>التلميذ لا يظهر في الحضور</td><td>لم يُدخَل إلى مجموعة: Assigner au groupe في صفحة Élèves.</td></tr>
     <tr><td>المواد لا تظهر عند التسجيل</td><td>اختر Niveau scolaire أولاً، وتأكد أن لهذا المستوى مواد في Prix.</td></tr>
     <tr><td>معلومات خاطئة على الوصل أو البطاقة</td><td>صحّحها في Paramètres › Profil École ثم Enregistrer le profil.</td></tr>
