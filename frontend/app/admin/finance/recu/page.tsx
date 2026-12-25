@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Button from '@/components/Button';
 import { printSoutienReceipt, buildSoutienReceiptHtml, receiptTitleFor } from '@/lib/printSoutienReceipt';
+import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
+import { deleteFormationInscription } from '@/components/formation/FormationInscriptionsManager';
 import { receiptNumberOf } from '@/lib/receiptNumber';
 import {
     PlusCircle,
@@ -62,6 +64,7 @@ export default function RecuPage() {
     const [view, setView] = useState<'list' | 'form'>('list');
     const [receipts, setReceipts] = useState<Receipt[]>([]);
     const [editingReceipt, setEditingReceipt] = useState<Receipt | null>(null);
+    const [deleting, setDeleting] = useState<Receipt | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [viewingReceipt, setViewingReceipt] = useState<Receipt | null>(null);
     const [allStudents, setAllStudents] = useState<any[]>([]);
@@ -302,17 +305,6 @@ export default function RecuPage() {
         }
     };
 
-    const handleDelete = async (receipt: Receipt) => {
-        if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce reçu?')) return;
-        try {
-            await api.delete(`/inscriptions/${receipt.id}`);
-            await loadReceipts();
-        } catch (error) {
-            console.error('Error deleting receipt:', error);
-            alert('Échec de la suppression du reçu');
-        }
-    };
-
     // Every receipt is printed in A5 with the full YouMed design (client request)
     const handlePrint = (receipt: Receipt) => {
         printSoutienReceipt({ ...receipt, receiptTitle: receiptTitleFor(receipt.receiptType) }, schoolProfile, 'a5');
@@ -438,7 +430,7 @@ export default function RecuPage() {
                         });
                         setView('form');
                     }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={16} /></button>}
-                <button onClick={() => handleDelete(receipt)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={16} /></button>
+                <button onClick={() => setDeleting(receipt)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={16} /></button>
             </div>
         </div>
     );
@@ -873,6 +865,16 @@ export default function RecuPage() {
                 {view === 'list' ? renderListView() : renderFormView()}
 
 
+
+                {deleting && <DeleteWithMoneyDialog title="Supprimer ce reçu et son inscription ?" name={`${deleting.issuedTo} · ${deleting.receiptNumber}`}
+                    getMoney={async () => (await api.get(`/inscriptions/${deleting.id}/money`)).data.data.amount}
+                    lockedMessage={deleting.receiptType === 'Formation' ? undefined : "Ce montant reste dans les comptes. Pour le retirer, supprimez l'élève depuis Élèves."}
+                    onConfirm={async removeMoney => {
+                        if (deleting.receiptType === 'Formation' && deleting.studentId) await deleteFormationInscription(String(deleting.id), deleting.studentId, removeMoney);
+                        else await api.delete(`/inscriptions/${deleting.id}`);
+                        await loadReceipts();
+                    }}
+                    onClose={() => setDeleting(null)} />}
 
                 {/* View Receipt Modal */}
                 {viewingReceipt && (

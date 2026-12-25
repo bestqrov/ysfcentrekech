@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { create, getAll, getById, update, pay, remove, getAnalytics } from './inscriptions.controller';
+import { create, getAll, getById, update, pay, remove, getMoney, getAnalytics } from './inscriptions.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { secretaryPermission } from '../../middlewares/permission.middleware';
@@ -20,6 +20,7 @@ router.post('/', (req, res, next) => (req.body?.type === 'FORMATION' ? formation
 router.get('/', getAll);
 router.get('/:id', getById);
 const manage = secretaryPermission('recus', 'formation-inscrits');
+router.get('/:id/money', manage, getMoney);
 router.post('/:id/pay', secretaryPermission('mensualites', 'formation-inscrits', 'formation-inscription'), pay);
 router.put('/:id', manage, update);
 router.delete('/:id', manage, remove);

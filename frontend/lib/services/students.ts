@@ -41,3 +41,9 @@ export async function getStudentAnalytics() {
     }>>('/students/analytics');
     return response.data.data;
 }
+
+// Deleted by the centre, payments still counted
+export interface RemovedStudent { id: string; name: string; archivedAt: string; kind: 'FORMATION' | 'SOUTIEN'; amount: number }
+export async function getRemovedStudents(): Promise<RemovedStudent[]> {
+    return (await api.get('/students/removed')).data?.data || [];
+}

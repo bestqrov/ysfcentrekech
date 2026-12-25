@@ -1,5 +1,6 @@
 import { assertStudentLimit } from '../../utils/limits';
 import { nextReceiptRef } from '../../utils/receiptNumber';
+import { classifyPaymentNote, deletePayments } from '../payments/payments.service';
 import { notArchived } from '../../utils/archived';
 import { creditRegistrationMonth } from '../tuitions/registration-payment';
 import { newProfileToken, newCardCode } from '../../utils/token';
@@ -197,26 +198,25 @@ export const deleteStudent = async (id: string, purge = false) => {
         return { archived: true, payments: student.payments.length, message: 'Élève retiré, paiements conservés' };
     }
 
-    for (const p of student.payments) await deleteMirrorTransaction(p, `Paiement de ${student.name} ${student.surname} (${p.method})`);
+    await deletePayments(student.payments, student);
     await prisma.student.delete({ where: { id } });
     return { archived: false, payments: student.payments.length, message: 'Student deleted successfully' };
 };
 
-// Payments recorded before transactionId existed are matched on their exact text,
-// amount and moment
-const deleteMirrorTransaction = async (p: { transactionId: string | null; amount: number; date: Date }, description: string) => {
-    if (p.transactionId) {
-        await prisma.transaction.deleteMany({ where: { id: p.transactionId } });
-        return;
-    }
-    const near = 5000;
-    const match = await prisma.transaction.findFirst({
-        where: {
-            type: 'INCOME', category: 'Paiement Scolarité', amount: p.amount, description,
-            date: { gte: new Date(p.date.getTime() - near), lte: new Date(p.date.getTime() + near) },
-        },
+// Removed students whose payments are still counted: the admin can take the money out
+export const getRemovedStudents = async () => {
+    const students = await prisma.student.findMany({
+        where: { archivedAt: { gt: new Date(0) }, payments: { some: {} } },
+        select: { id: true, name: true, surname: true, archivedAt: true, schoolLevel: true, payments: { select: { amount: true, note: true } } },
+        orderBy: { archivedAt: 'desc' },
     });
-    if (match) await prisma.transaction.deleteMany({ where: { id: match.id } });
+    return students.map(({ payments, schoolLevel, ...s }) => ({
+        id: s.id,
+        name: `${s.name} ${s.surname && s.surname !== '.' ? s.surname : ''}`.trim(),
+        archivedAt: s.archivedAt,
+        kind: !schoolLevel && payments.some(p => classifyPaymentNote(p.note) === 'FORMATION') ? 'FORMATION' : 'SOUTIEN',
+        amount: Math.round(payments.reduce((t, p) => t + p.amount, 0) * 100) / 100,
+    }));
 };
 
 // Helpers removed as global pricing is deprecated

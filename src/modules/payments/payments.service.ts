@@ -1,3 +1,4 @@
+import { Payment } from '@prisma/client';
 import prisma from '../../config/database';
 
 interface CreatePaymentData {
@@ -68,6 +69,31 @@ export const createPayment = async (data: CreatePaymentData) => {
             student: true,
         },
     });
+};
+
+// Takes money out of the accounts: the payments and their INCOME lines in Transactions
+export const deletePayments = async (payments: Payment[], student: { name: string; surname: string }) => {
+    for (const p of payments) {
+        await deleteMirrorTransaction(p, `Paiement de ${student.name} ${student.surname} (${p.method})`);
+        await prisma.payment.deleteMany({ where: { id: p.id } });
+    }
+};
+
+// Payments recorded before transactionId existed are matched on their exact text,
+// amount and moment
+const deleteMirrorTransaction = async (p: Payment, description: string) => {
+    if (p.transactionId) {
+        await prisma.transaction.deleteMany({ where: { id: p.transactionId } });
+        return;
+    }
+    const near = 5000;
+    const match = await prisma.transaction.findFirst({
+        where: {
+            type: 'INCOME', category: 'Paiement Scolarité', amount: p.amount, description,
+            date: { gte: new Date(p.date.getTime() - near), lte: new Date(p.date.getTime() + near) },
+        },
+    });
+    if (match) await prisma.transaction.deleteMany({ where: { id: match.id } });
 };
 
 export const getAllPayments = async () => {

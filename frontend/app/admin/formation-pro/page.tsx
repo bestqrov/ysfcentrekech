@@ -19,7 +19,7 @@ import PaymentModePicker from '@/components/formation/PaymentModePicker';
 import { paymentMonths } from '@/lib/installments';
 import Button from '@/components/Button';
 import FormationInscriptionForm from '@/components/forms/FormationInscriptionForm';
-import FormationInscriptionsManager, { deleteFormationInscription } from '@/components/formation/FormationInscriptionsManager';
+import FormationInscriptionsManager, { DeleteInscriptionDialog, DeletableInscription } from '@/components/formation/FormationInscriptionsManager';
 import { Edit as EditIcon, Trash2 as TrashIcon } from 'lucide-react';
 
 export default function FormationDashboard() {
@@ -36,6 +36,7 @@ export default function FormationDashboard() {
     // "Voir tout" list (with edit / delete); manageEditId opens it directly on one inscription
     const [isManagerOpen, setIsManagerOpen] = useState(false);
     const [manageEditId, setManageEditId] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState<DeletableInscription | null>(null);
     const [createLoading, setCreateLoading] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
@@ -190,13 +191,7 @@ export default function FormationDashboard() {
                                                         : <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Payé</span>}
                                                     <button onClick={() => { setManageEditId(inscription.id); setIsManagerOpen(true); }} title="Modifier" className="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg"><EditIcon size={14} /></button>
                                                     <button
-                                                        onClick={async () => {
-                                                            if (!confirm(`Supprimer l'inscription de ${inscription.student?.name || ''} ?`)) return;
-                                                            try {
-                                                                await deleteFormationInscription(inscription.id, inscription.studentId);
-                                                                formationsService.getAnalytics().then(setStats);
-                                                            } catch { alert('Échec de la suppression'); }
-                                                        }}
+                                                        onClick={() => setDeleting(inscription)}
                                                         title="Supprimer"
                                                         className="p-1.5 text-red-600 hover:bg-red-100 rounded-lg"
                                                     ><TrashIcon size={14} /></button>
@@ -344,6 +339,7 @@ export default function FormationDashboard() {
                 </div>
             )}
 
+            {deleting && <DeleteInscriptionDialog row={deleting} onClose={() => setDeleting(null)} onDeleted={() => formationsService.getAnalytics().then(setStats)} />}
             <FormationInscriptionsManager
                 open={isManagerOpen}
                 initialEditId={manageEditId}

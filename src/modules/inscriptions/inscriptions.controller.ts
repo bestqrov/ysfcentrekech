@@ -5,9 +5,11 @@ import {
     getInscriptionById,
     updateInscription,
     deleteInscription,
+    getInscriptionMoney,
     payInstallment,
     getInscriptionAnalytics,
 } from './inscriptions.service';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
@@ -107,10 +109,23 @@ export const pay = async (req: Request, res: Response): Promise<void> => {
     }
 };
 
-export const remove = async (req: Request, res: Response): Promise<void> => {
+export const getMoney = async (req: Request, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await getInscriptionMoney(req.params.id), 'Money received', 200);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to read the payments', 404);
+    }
+};
+
+export const remove = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const result = await deleteInscription(id);
+        const removeMoney = req.query.money === 'remove';
+        if (removeMoney && req.user?.role !== 'ADMIN') {
+            sendError(res, 'Permission denied', "Seul l'administrateur peut retirer l'argent des comptes", 403);
+            return;
+        }
+        const result = await deleteInscription(id, removeMoney);
         sendSuccess(res, result, 'Inscription deleted successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to delete inscription', 404);

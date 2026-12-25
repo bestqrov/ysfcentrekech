@@ -28,6 +28,8 @@ import {
 import { getStudents, deleteStudent } from '@/lib/services/students';
 import { groupsService } from '@/lib/services/groups'; // Adjust path if needed
 import AddStudentForm from '@/components/forms/AddStudentForm'; // Adjust path
+import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
+import RemovedWithMoney from '@/components/RemovedWithMoney';
 import StudentGroupModal from '@/components/StudentGroupModal'; // Adjust path
 
 export default function StudentsPage() {
@@ -41,6 +43,8 @@ export default function StudentsPage() {
     // View Switching State
     const [isAddMode, setIsAddMode] = useState(false); // Replaces isModalOpen
     const [editingStudent, setEditingStudent] = useState<any | null>(null);
+
+    const [deleting, setDeleting] = useState<any | null>(null);
 
     // Group Modal State (Keeping as modal for now)
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -59,22 +63,6 @@ export default function StudentsPage() {
             console.error('Failed to fetch students:', error);
         } finally {
             setIsLoading(false);
-        }
-    };
-
-    const handleDelete = async (id: string) => {
-        if (confirm('Êtes-vous sûr de vouloir supprimer cet élève ?')) {
-            try {
-                const { archived, payments } = await deleteStudent(id);
-                if (archived && confirm(
-                    `Élève retiré. Ses ${payments} paiement(s) restent dans la comptabilité.\n\n`
-                    + "Était-ce une inscription saisie par erreur ?\nOK : effacer aussi ses paiements, reçus et transactions (définitif).\nAnnuler : les garder."
-                )) await deleteStudent(id, true);
-                fetchStudents();
-            } catch (error) {
-                console.error('Failed to delete student:', error);
-                alert('Suppression impossible, réessayez.');
-            }
         }
     };
 
@@ -383,7 +371,7 @@ export default function StudentsPage() {
                                                         <Edit size={18} />
                                                     </button>
                                                     <button
-                                                        onClick={() => handleDelete(student.id)}
+                                                        onClick={() => setDeleting(student)}
                                                         className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all"
                                                         title="Supprimer"
                                                     >
@@ -430,6 +418,11 @@ export default function StudentsPage() {
                 )}
             </div>
 
+            {!isAddMode && <RemovedWithMoney kind="SOUTIEN" refresh={students} />}
+            {deleting && <DeleteWithMoneyDialog title="Supprimer cet élève ?" name={`${deleting.name || ''} ${deleting.surname && deleting.surname !== '.' ? deleting.surname : ''}`.trim()}
+                getMoney={async () => ((await api.get(`/students/${deleting.id}`)).data.data.payments || []).reduce((t: number, p: any) => t + (Number(p.amount) || 0), 0)}
+                onConfirm={async removeMoney => { await deleteStudent(deleting.id, removeMoney); fetchStudents(); }}
+                onClose={() => setDeleting(null)} />}
             {/* Group Assignment Modal (Still a modal as it's a quick action) */}
             {isGroupModalOpen && (
                 <StudentGroupModal

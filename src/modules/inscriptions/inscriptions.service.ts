@@ -1,7 +1,7 @@
 import prisma from '../../config/database';
-import { InscriptionType } from '@prisma/client';
+import { Inscription, InscriptionType } from '@prisma/client';
 import { nextReceiptRef } from '../../utils/receiptNumber';
-import { createPayment, studentReceipts } from '../payments/payments.service';
+import { createPayment, deletePayments, studentReceipts } from '../payments/payments.service';
 import { MAX_INSTALLMENTS, isInstallmentPlan, paidFor, scheduleOf, splitAmount, withPaid } from './installments';
 
 interface CreateInscriptionData {
@@ -239,20 +239,37 @@ export const payInstallment = async (
     };
 };
 
-export const deleteInscription = async (id: string) => {
-    // Check if inscription exists
-    const existingInscription = await prisma.inscription.findUnique({
-        where: { id },
-    });
+// Money received for one registration. Payments made before they were linked to it are
+// recognised by the text written at registration, and the receipt number when there is one.
+const paymentsFor = async (i: Inscription) => {
+    const payments = await prisma.payment.findMany({ where: { studentId: i.studentId } });
+    const linked = payments.filter(p => p.inscriptionId === i.id);
+    if (linked.some(p => p.note?.startsWith('Paiement pour inscription:'))) return linked;
+    const old = payments.filter(p => !p.inscriptionId && (p.note === `Paiement pour inscription: ${i.type} - ${i.category}`
+        || (i.type === 'SOUTIEN' && p.note === "Paiement à l'inscription")));
+    const sameReceipt = old.filter(p => (i.receiptRef && p.receiptRef === i.receiptRef) || (i.receiptNo && p.receiptNo === i.receiptNo));
+    const first = sameReceipt[0] ?? old.find(p => Math.abs(p.date.getTime() - i.date.getTime()) < 60_000);
+    return first ? [...linked, first] : linked;
+};
 
-    if (!existingInscription) {
-        throw new Error('Inscription not found');
+export const getInscriptionMoney = async (id: string) => {
+    const inscription = await prisma.inscription.findUnique({ where: { id } });
+    if (!inscription) throw new Error('Inscription not found');
+    const payments = await paymentsFor(inscription);
+    return { count: payments.length, amount: Math.round(payments.reduce((t, p) => t + p.amount, 0) * 100) / 100 };
+};
+
+// removeMoney (admin, trainings only): also takes its payments out of the accounts.
+// Otherwise the money received stays counted.
+export const deleteInscription = async (id: string, removeMoney = false) => {
+    const inscription = await prisma.inscription.findUnique({ where: { id }, include: { student: true } });
+    if (!inscription) throw new Error('Inscription not found');
+    if (removeMoney) {
+        // A soutien payment also covers the first month of the subjects
+        if (inscription.type !== 'FORMATION') throw new Error("Pour retirer l'argent, supprimez l'élève depuis Élèves");
+        await deletePayments(await paymentsFor(inscription), inscription.student);
     }
-
-    await prisma.inscription.delete({
-        where: { id },
-    });
-
+    await prisma.inscription.delete({ where: { id } });
     return { message: 'Inscription deleted successfully' };
 };
 

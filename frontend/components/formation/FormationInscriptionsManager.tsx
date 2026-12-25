@@ -7,6 +7,8 @@ import { loadFormationGroups, groupsOfFormation, groupOfStudent, addToGroup, rem
 import api from '@/lib/api';
 import { InstallmentPaymentModal } from './InstallmentPayment';
 import { MAX_INSTALLMENTS, dh } from '@/lib/installments';
+import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
+import RemovedWithMoney from '@/components/RemovedWithMoney';
 import { formationsService, Formation } from '@/lib/services/formations';
 
 interface InscriptionRow {
@@ -35,13 +37,23 @@ const fullName = (s?: InscriptionRow['student']) =>
 
 // Deletes a formation inscription. The trainee was created only for this training, so the
 // student is removed too when nothing else is attached (no other inscription, no soutien subject).
-export async function deleteFormationInscription(inscriptionId: string, studentId: string) {
-    await api.delete(`/inscriptions/${inscriptionId}`);
+// removeMoney also takes what was paid for it out of the accounts.
+export async function deleteFormationInscription(inscriptionId: string, studentId: string, removeMoney: boolean) {
+    await api.delete(`/inscriptions/${inscriptionId}`, { params: removeMoney ? { money: 'remove' } : undefined });
     try {
         const st = (await api.get(`/students/${studentId}`)).data?.data;
         const hasSubjects = st?.subjects && Object.keys(st.subjects).length > 0;
         if (st && !(st.inscriptions || []).length && !hasSubjects) await api.delete(`/students/${studentId}`);
     } catch { /* student already gone or not readable: ignore */ }
+}
+
+export interface DeletableInscription { id: string; studentId: string; category: string; student?: InscriptionRow['student'] }
+
+export function DeleteInscriptionDialog({ row, onClose, onDeleted }: { row: DeletableInscription; onClose: () => void; onDeleted: () => void }) {
+    return <DeleteWithMoneyDialog title="Supprimer l'inscription ?" name={`${fullName(row.student)} · ${row.category}`}
+        getMoney={async () => (await api.get(`/inscriptions/${row.id}/money`)).data.data.amount}
+        onConfirm={async removeMoney => { await deleteFormationInscription(row.id, row.studentId, removeMoney); onDeleted(); }}
+        onClose={onClose} />;
 }
 
 export default function FormationInscriptionsManager({ open, onClose, onChanged, initialEditId }: Props) {
@@ -55,6 +67,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
     const [groups, setGroups] = useState<any[]>([]); // Formation Pro groups
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [deleting, setDeleting] = useState<InscriptionRow | null>(null);
     const [assigning, setAssigning] = useState<any>(null); // { student, formation }
 
     const load = async () => {
@@ -136,18 +149,6 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
             setError(e?.response?.data?.message || e?.response?.data?.error || "Échec de l'enregistrement");
         } finally {
             setSaving(false);
-        }
-    };
-
-    const remove = async (r: InscriptionRow) => {
-        if (!confirm(`Supprimer l'inscription de ${fullName(r.student)} (${r.category}) ?`)) return;
-        setError('');
-        try {
-            await deleteFormationInscription(r.id, r.studentId);
-            await load();
-            onChanged();
-        } catch (e: any) {
-            setError(e?.response?.data?.message || 'Échec de la suppression');
         }
     };
 
@@ -233,6 +234,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                             </div>
                         </div>
                         <div className="px-5 pb-5 overflow-y-auto space-y-2">
+                            <RemovedWithMoney kind="FORMATION" refresh={rows} onChanged={onChanged} />
                             {loading ? (
                                 <p className="text-center text-gray-500 py-8">Chargement...</p>
                             ) : filtered.length === 0 ? (
@@ -256,7 +258,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                                             {(r.student as any)?.groupIds?.length ? `✓ ${(r.student as any).groupIds.length}` : 'Groupe'} <ArrowRight size={13} />
                                         </button>
                                         <button onClick={() => startEdit(r)} title="Modifier" className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg"><Edit size={16} /></button>
-                                        <button onClick={() => remove(r)} title="Supprimer" className="p-2 text-red-600 hover:bg-red-100 rounded-lg"><Trash2 size={16} /></button>
+                                        <button onClick={() => setDeleting(r)} title="Supprimer" className="p-2 text-red-600 hover:bg-red-100 rounded-lg"><Trash2 size={16} /></button>
                                     </div>
                                 </div>
                             ))}
@@ -265,6 +267,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                 )}
             </div>
             {paying && <InstallmentPaymentModal inscriptionId={paying.id} studentName={fullName(paying.student)} onClose={() => setPaying(null)} onPaid={() => { load(); onChanged(); }} />}
+            {deleting && <DeleteInscriptionDialog row={deleting} onClose={() => setDeleting(null)} onDeleted={() => { load(); onChanged(); }} />}
             <StudentGroupModal isOpen={!!assigning} onClose={() => setAssigning(null)} student={assigning?.student} formation={assigning?.formation} onAssigned={() => load()} />
         </div>
     );

@@ -5,6 +5,7 @@ import {
     getStudentById,
     updateStudent,
     deleteStudent,
+    getRemovedStudents,
     getStudentAnalytics,
 } from './students.service';
 import { sendSuccess, sendError } from '../../utils/response';
@@ -104,6 +105,14 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         sendSuccess(res, student, 'Student updated successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to update student', 400);
+    }
+};
+
+export const getRemoved = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await getRemovedStudents(), 'Removed students', 200);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to retrieve removed students', 500);
     }
 };
 
