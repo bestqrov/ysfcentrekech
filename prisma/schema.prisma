@@ -262,6 +262,7 @@ model Formation {
   name        String
   duration    String
   price       Float
+  installments Int?    // how it is paid: 1 = at once, n = over n months; absent = not chosen
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -326,6 +327,7 @@ model Pricing {
   subject     String   // MATHS, PHYSIQUE, etc.
   price       Float    @default(0)
   description String?
+  installments Int?    // trainings: 1 = paid at once, n = over n months
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

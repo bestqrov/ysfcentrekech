@@ -23,6 +23,14 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 export const isInstallmentPlan = (i: { installments: number | null }) => (i.installments || 0) > 1;
 
+// Payment option of a training as sent by the pages: 1 = at once, n = over n months
+export const parseInstallments = (value: unknown): number | undefined => {
+    if (value === undefined || value === null || value === '') return undefined;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_INSTALLMENTS) throw new Error(`Le nombre de mois doit être entre 1 et ${MAX_INSTALLMENTS}`);
+    return n;
+};
+
 // Whole dirhams each month, the last month takes the rest: 1000 over 3 = 333, 333, 334
 export const splitAmount = (amount: number, count: number) => {
     const part = Math.floor(amount / count);

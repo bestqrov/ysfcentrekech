@@ -9,6 +9,10 @@ export const monthsOfDuration = (duration?: string | null): number | null => {
     return n >= 1 && n <= MAX_INSTALLMENTS ? n : null;
 };
 
+// Payment option of a training: the one chosen for it, otherwise from its duration. 1 = at once
+export const paymentMonths = (f?: { installments?: number | null; duration?: string | null } | null) =>
+    f?.installments ?? monthsOfDuration(f?.duration) ?? 1;
+
 export const firstInstallment = (amount: number, count: number) => (count > 1 ? Math.floor(amount / count) : amount);
 
 export const dh = (n: number) => `${(Number(n) || 0).toLocaleString('fr-FR')} DH`;

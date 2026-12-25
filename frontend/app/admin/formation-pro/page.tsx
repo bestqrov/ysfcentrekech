@@ -15,6 +15,8 @@ import {
     Save
 } from 'lucide-react';
 import { formationsService } from '@/lib/services/formations';
+import PaymentModePicker from '@/components/formation/PaymentModePicker';
+import { paymentMonths } from '@/lib/installments';
 import Button from '@/components/Button';
 import FormationInscriptionForm from '@/components/forms/FormationInscriptionForm';
 import FormationInscriptionsManager, { deleteFormationInscription } from '@/components/formation/FormationInscriptionsManager';
@@ -41,6 +43,8 @@ export default function FormationDashboard() {
         price: '',
         description: '',
     });
+    const [installments, setInstallments] = useState<number | null>(null); // null: follows the duration
+    const months = paymentMonths({ installments, duration: formData.duration });
 
     const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -55,12 +59,14 @@ export default function FormationDashboard() {
                 name: formData.name,
                 duration: formData.duration,
                 price: parseFloat(formData.price),
+                installments: months,
                 description: formData.description || undefined,
             });
 
             alert('Formation créée avec succès !');
             setIsModalOpen(false);
             setFormData({ name: '', duration: '', price: '', description: '' });
+            setInstallments(null);
             // Refresh stats
             const data = await formationsService.getAnalytics();
             setStats(data);
@@ -286,13 +292,13 @@ export default function FormationDashboard() {
                                                 onChange={handleFormChange}
                                                 required
                                                 className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none"
-                                                placeholder="Ex: 3 mois"
+                                                placeholder="Ex: 6 mois"
                                             />
                                             <Clock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 mb-1">Prix (DH) <span className="text-red-500">*</span></label>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-1">Prix total (DH) <span className="text-red-500">*</span></label>
                                         <div className="relative">
                                             <input
                                                 type="number"
@@ -307,6 +313,11 @@ export default function FormationDashboard() {
                                             <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                                         </div>
                                     </div>
+                                </div>
+
+                                <div>
+                                    <p className="text-sm font-semibold text-gray-700 mb-1">Paiement</p>
+                                    <PaymentModePicker months={months} price={Number(formData.price) || 0} duration={formData.duration} onChange={setInstallments} />
                                 </div>
 
                                 <div>

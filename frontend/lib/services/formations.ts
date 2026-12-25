@@ -5,6 +5,7 @@ export interface Formation {
     name: string;
     duration: string;
     price: number;
+    installments?: number | null; // 1 = paid at once, n = over n months
     description?: string;
 }
 

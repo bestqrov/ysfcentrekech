@@ -7,6 +7,7 @@ import {
     deletePricing,
     bulkUpsertPricing
 } from './pricing.service';
+import { parseInstallments } from '../inscriptions/installments';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const getAll = async (req: Request, res: Response): Promise<void> => {
@@ -40,7 +41,8 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             level,
             subject,
             price: parseFloat(price),
-            description
+            description,
+            installments: parseInstallments(req.body.installments)
         });
 
         sendSuccess(res, pricing, 'Pricing created successfully', 201);
@@ -60,6 +62,8 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (subject) updateData.subject = subject;
         if (price !== undefined) updateData.price = parseFloat(price);
         if (description !== undefined) updateData.description = description;
+        const installments = parseInstallments(req.body.installments);
+        if (installments) updateData.installments = installments;
         if (active !== undefined) updateData.active = active;
 
         const pricing = await updatePricing(id, updateData);

@@ -15,6 +15,8 @@ import {
     Loader2
 } from 'lucide-react';
 import api from '@/lib/api';
+import PaymentModePicker from '@/components/formation/PaymentModePicker';
+import { dh, firstInstallment, paymentMonths } from '@/lib/installments';
 
 interface PriceItem {
     id: string;
@@ -23,6 +25,7 @@ interface PriceItem {
     subject: string;
     price: number;
     description?: string;
+    installments?: number | null; // formations: 1 = paid at once, n = over n months
 }
 
 // Used only to seed the database the first time this page loads and finds no pricing rows yet.
@@ -53,6 +56,7 @@ interface RowForm {
     subject: string;
     price: string;
     description: string;
+    installments?: number | null;
 }
 
 const emptyForm: RowForm = { level: '', subject: '', price: '', description: '' };
@@ -117,7 +121,8 @@ export default function PrixPage() {
             level: item.level,
             subject: item.subject,
             price: String(item.price ?? 0),
-            description: item.description || ''
+            description: item.description || '',
+            installments: item.installments
         });
     };
 
@@ -137,7 +142,8 @@ export default function PrixPage() {
                 level: editForm.level.trim(),
                 subject: editForm.subject.trim(),
                 price: parseFloat(editForm.price) || 0,
-                description: editForm.description.trim()
+                description: editForm.description.trim(),
+                ...(prices.find(p => p.id === id)?.category === 'FORMATION' ? { installments: paymentMonths({ installments: editForm.installments, duration: editForm.description }) } : {})
             });
             const updated = res.data.data;
             setPrices(prev => prev.map(p => (p.id === id ? updated : p)));
@@ -187,7 +193,8 @@ export default function PrixPage() {
                 level: addForm.level.trim(),
                 subject: addForm.subject.trim(),
                 price: parseFloat(addForm.price) || 0,
-                description: addForm.description.trim()
+                description: addForm.description.trim(),
+                ...(addingCategory === 'FORMATION' ? { installments: paymentMonths({ installments: addForm.installments, duration: addForm.description }) } : {})
             });
             setPrices(prev => [...prev, res.data.data]);
             notify('Matière ajoutée avec succès');
@@ -413,7 +420,7 @@ export default function PrixPage() {
                                 </div>
                                 <div>
                                     <h2 className="text-2xl font-bold text-gray-800">Formations Professionnelles</h2>
-                                    <p className="text-sm text-gray-500">Prix par formation (complète)</p>
+                                    <p className="text-sm text-gray-500">Prix total de chaque formation, payé par mois ou direct</p>
                                 </div>
                             </div>
                             <button
@@ -431,7 +438,8 @@ export default function PrixPage() {
                                     <tr className="bg-gradient-to-r from-orange-100 to-orange-50 border-b-2 border-orange-200">
                                         <th className="text-left py-3 px-4 font-bold text-gray-700 border border-gray-200">FORMATION</th>
                                         <th className="text-left py-3 px-4 font-bold text-gray-700 border border-gray-200">DURÉE</th>
-                                        <th className="text-right py-3 px-4 font-bold text-gray-700 border border-gray-200">PRIX (DH)</th>
+                                        <th className="text-right py-3 px-4 font-bold text-gray-700 border border-gray-200">PRIX TOTAL (DH)</th>
+                                        <th className="text-left py-3 px-4 font-bold text-gray-700 border border-gray-200">PAIEMENT</th>
                                         <th className="text-right py-3 px-4 font-bold text-gray-700 border border-gray-200">ACTIONS</th>
                                     </tr>
                                 </thead>
@@ -462,6 +470,10 @@ export default function PrixPage() {
                                                             className="w-full p-1.5 border rounded text-sm text-right"
                                                         />
                                                     </td>
+                                                    <td className="py-2 px-4 border border-gray-200 min-w-[210px]">
+                                                        <PaymentModePicker months={paymentMonths({ installments: editForm.installments, duration: editForm.description })} price={Number(editForm.price) || 0} duration={editForm.description}
+                                                            onChange={(installments) => setEditForm(f => ({ ...f, installments }))} />
+                                                    </td>
                                                     <td className="py-2 px-4 text-right border border-gray-200">
                                                         <div className="flex items-center justify-end gap-2">
                                                             <button
@@ -485,6 +497,11 @@ export default function PrixPage() {
                                                     <td className="py-4 px-4 font-medium text-gray-800 border border-gray-200">{item.subject}</td>
                                                     <td className="py-4 px-4 text-sm text-gray-600 border border-gray-200">{item.description}</td>
                                                     <td className="py-4 px-4 text-right font-semibold text-gray-800 border border-gray-200">{item.price} DH</td>
+                                                    <td className="py-4 px-4 text-sm text-gray-600 border border-gray-200 whitespace-nowrap">
+                                                        {paymentMonths({ installments: item.installments, duration: item.description }) > 1
+                                                            ? `Par mois : ${paymentMonths({ installments: item.installments, duration: item.description })} × ${dh(firstInstallment(item.price, paymentMonths({ installments: item.installments, duration: item.description })))}`
+                                                            : 'Direct'}
+                                                    </td>
                                                     <td className="py-4 px-4 text-right border border-gray-200">
                                                         <div className="flex items-center justify-end gap-2">
                                                             <button
@@ -533,6 +550,10 @@ export default function PrixPage() {
                                                     placeholder="0"
                                                     className="w-full p-1.5 border rounded text-sm text-right"
                                                 />
+                                            </td>
+                                            <td className="py-2 px-4 border border-gray-200 min-w-[210px]">
+                                                <PaymentModePicker months={paymentMonths({ installments: addForm.installments, duration: addForm.description })} price={Number(addForm.price) || 0} duration={addForm.description}
+                                                    onChange={(installments) => setAddForm(f => ({ ...f, installments }))} />
                                             </td>
                                             <td className="py-2 px-4 text-right border border-gray-200">
                                                 <div className="flex items-center justify-end gap-2">

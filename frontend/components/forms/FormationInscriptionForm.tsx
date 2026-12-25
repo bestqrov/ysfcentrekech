@@ -26,7 +26,8 @@ import { createStudent } from '@/lib/services/students';
 import { createInscription } from '@/lib/services/inscriptions';
 import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
 import { receiptNumberOf } from '@/lib/receiptNumber';
-import { MAX_INSTALLMENTS, dh, firstInstallment, monthsOfDuration } from '@/lib/installments';
+import PaymentModePicker from '@/components/formation/PaymentModePicker';
+import { dh, firstInstallment, paymentMonths } from '@/lib/installments';
 
 // Helper component for modern inputs with icons
 const ModernInput = ({ icon: Icon, label, required, ...props }: any) => (
@@ -78,8 +79,8 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
     const planOf = (id: string) => {
         const f = formations.find(x => x.id === id);
         const price = f?.price || 0;
-        // A training of several months is proposed month by month
-        const months = price > 0 ? plans[id]?.months ?? monthsOfDuration(f?.duration) ?? 1 : 1;
+        // Proposed as chosen for the training; can be changed for this trainee
+        const months = price > 0 ? plans[id]?.months ?? paymentMonths(f) : 1;
         const typed = plans[id]?.paidNow;
         const paidNow = months === 1 ? price : typed !== undefined ? Number(typed) || 0 : firstInstallment(price, months);
         return { price, months, paidNow, left: price - paidNow };
@@ -382,7 +383,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                                         <span className={`font-bold text-lg ${isSelected ? 'text-blue-700' : 'text-gray-700'}`}>
                                                             {opt.name}
                                                         </span>
-                                                        <div className="text-sm text-gray-500">{opt.duration}</div>
+                                                        <div className="text-sm text-gray-500">{opt.duration}{opt.price > 0 ? ` · ${paymentMonths(opt) > 1 ? `${dh(firstInstallment(opt.price, paymentMonths(opt)))} / mois` : `${dh(opt.price)} direct`}` : ''}</div>
                                                     </div>
                                                     <div className={`p-2 rounded-xl ${style.bg}`}>
                                                         <BookOpen size={20} className={style.color} />
@@ -453,12 +454,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                                         <span className="font-bold text-blue-400">{opt?.price} DH</span>
                                                     </div>
                                                     {plan.price > 0 && (
-                                                        <select value={plan.months} onChange={e => setPlan(id, { months: Number(e.target.value), paidNow: undefined })} aria-label={`Paiement ${opt?.name}`}
-                                                            className="w-full rounded-lg bg-gray-900 border border-gray-700 text-gray-200 text-sm px-3 py-2">
-                                                            <option value={1}>Payer en une fois</option>
-                                                            {Array.from({ length: MAX_INSTALLMENTS - 1 }, (_, i) => i + 2).filter(n => n <= 12 || n % 6 === 0 || n === plan.months).map(n =>
-                                                                <option key={n} value={n}>{n} mois × {dh(firstInstallment(plan.price, n))}</option>)}
-                                                        </select>
+                                                        <PaymentModePicker dark months={plan.months} price={plan.price} duration={opt?.duration} onChange={months => setPlan(id, { months, paidNow: undefined })} />
                                                     )}
                                                     {plan.months > 1 && (
                                                         <label className="flex items-center justify-between gap-3 text-sm text-gray-300">

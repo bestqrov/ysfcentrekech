@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { GraduationCap, Save, Clock, DollarSign } from 'lucide-react';
 import Button from '@/components/Button';
 import { formationsService } from '@/lib/services/formations';
+import PaymentModePicker from '@/components/formation/PaymentModePicker';
+import { paymentMonths } from '@/lib/installments';
 
 export default function NewFormationPage() {
     const router = useRouter();
@@ -15,6 +17,8 @@ export default function NewFormationPage() {
         price: '',
         description: '',
     });
+    const [installments, setInstallments] = useState<number | null>(null); // null: follows the duration
+    const months = paymentMonths({ installments, duration: formData.duration });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -29,6 +33,7 @@ export default function NewFormationPage() {
                 name: formData.name,
                 duration: formData.duration,
                 price: parseFloat(formData.price),
+                installments: months,
                 description: formData.description || undefined,
             });
 
@@ -101,7 +106,7 @@ export default function NewFormationPage() {
                                     value={formData.duration}
                                     onChange={handleChange}
                                     required
-                                    placeholder="Ex: 6 mois (paiement par mois proposé)"
+                                    placeholder="Ex: 6 mois"
                                     className="block w-full pl-10 pr-3 py-3 border border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all bg-gray-50/50 focus:bg-white hover:bg-white text-gray-800 placeholder-gray-400"
                                 />
                             </div>
@@ -110,7 +115,7 @@ export default function NewFormationPage() {
                         {/* Price */}
                         <div className="space-y-2">
                             <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
-                                Prix (DH)
+                                Prix total (DH)
                                 <span className="text-red-500">*</span>
                             </label>
                             <div className="relative group">
@@ -130,6 +135,11 @@ export default function NewFormationPage() {
                                 />
                             </div>
                         </div>
+                    </div>
+
+                    <div>
+                        <p className="text-sm font-semibold text-gray-700 mb-1">Paiement</p>
+                        <PaymentModePicker months={months} price={Number(formData.price) || 0} duration={formData.duration} onChange={setInstallments} />
                     </div>
 
                     {/* Description */}

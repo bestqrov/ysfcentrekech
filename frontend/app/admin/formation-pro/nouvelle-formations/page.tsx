@@ -7,6 +7,8 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 
 import { formationsService } from '@/lib/services/formations';
+import PaymentModePicker from '@/components/formation/PaymentModePicker';
+import { paymentMonths } from '@/lib/installments';
 import { useRouter } from 'next/navigation';
 
 export default function NouvelleFormationsPage() {
@@ -18,6 +20,8 @@ export default function NouvelleFormationsPage() {
         duration: '',
         price: '',
     });
+    const [installments, setInstallments] = useState<number | null>(null); // null: follows the duration
+    const months = paymentMonths({ installments, duration: formData.duration });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -33,6 +37,7 @@ export default function NouvelleFormationsPage() {
                 name: formData.name,
                 duration: formData.duration,
                 price: parseFloat(formData.price),
+                installments: months,
             });
             // Reset form and redirect or show success
             setFormData({ name: '', duration: '', price: '' });
@@ -73,7 +78,7 @@ export default function NouvelleFormationsPage() {
                     placeholder="Durée de la formation"
                 />
                 <Input
-                    label={<span>Prix (DH) <span className="text-red-500">*</span></span>}
+                    label={<span>Prix total (DH) <span className="text-red-500">*</span></span>}
                     name="price"
                     type="number"
                     value={formData.price}
@@ -81,6 +86,11 @@ export default function NouvelleFormationsPage() {
                     required
                     placeholder="Ex: 500"
                 />
+                <div>
+                    <p className="text-sm font-semibold text-gray-700 mb-1">Paiement</p>
+                    <PaymentModePicker months={months} price={Number(formData.price) || 0} duration={formData.duration} onChange={setInstallments} />
+                </div>
+
                 <div className="flex justify-end mt-4">
                     <Button type="submit" className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 phone:px-4 py-2">
                         <Save size={18} />

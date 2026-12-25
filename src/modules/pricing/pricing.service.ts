@@ -6,6 +6,7 @@ export interface PricingData {
     subject: string;
     price: number;
     description?: string;
+    installments?: number; // trainings: 1 = paid at once, n = over n months
     active?: boolean;
 }
 
@@ -53,6 +54,7 @@ export const createPricing = async (data: PricingData) => {
             subject: data.subject,
             price: data.price,
             description: data.description,
+            installments: data.installments,
             active: data.active ?? true
         }
     });

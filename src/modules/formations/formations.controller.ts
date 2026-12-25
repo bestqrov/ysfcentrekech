@@ -1,16 +1,24 @@
 import { Request, Response } from 'express';
 import prisma from '../../config/database';
-import { isInstallmentPlan, paymentsOf, withPaid } from '../inscriptions/installments';
+import { isInstallmentPlan, parseInstallments, paymentsOf, withPaid } from '../inscriptions/installments';
 
 export const createFormation = async (req: Request, res: Response) => {
     try {
         const { name, duration, price, description } = req.body;
+        let installments: number | undefined;
+        try {
+            installments = parseInstallments(req.body.installments);
+        } catch (e: any) {
+            res.status(400).json({ error: e.message });
+            return;
+        }
         const formation = await prisma.formation.create({
             data: {
                 name,
                 duration,
                 price: parseFloat(price),
                 description,
+                installments,
             },
         });
         res.status(201).json(formation);
@@ -38,12 +46,12 @@ const syncFormationsFromPricing = async () => {
         const match = byName.get(name.toLowerCase());
 
         if (!match) {
-            const created = await prisma.formation.create({ data: { name, duration, price: row.price } });
+            const created = await prisma.formation.create({ data: { name, duration, price: row.price, installments: row.installments } });
             byName.set(name.toLowerCase(), created);
-        } else if (match.price !== row.price || (duration && match.duration !== duration)) {
+        } else if (match.price !== row.price || (duration && match.duration !== duration) || (row.installments && match.installments !== row.installments)) {
             await prisma.formation.update({
                 where: { id: match.id },
-                data: { price: row.price, ...(duration ? { duration } : {}) },
+                data: { price: row.price, ...(duration ? { duration } : {}), ...(row.installments ? { installments: row.installments } : {}) },
             });
         }
     }
@@ -69,6 +77,13 @@ export const updateFormation = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const { name, duration, price, description } = req.body;
+        let installments: number | undefined;
+        try {
+            installments = parseInstallments(req.body.installments);
+        } catch (e: any) {
+            res.status(400).json({ error: e.message });
+            return;
+        }
         const formation = await prisma.formation.update({
             where: { id },
             data: {
@@ -76,6 +91,7 @@ export const updateFormation = async (req: Request, res: Response) => {
                 duration,
                 price: parseFloat(price),
                 description,
+                installments,
             },
         });
         res.json(formation);
