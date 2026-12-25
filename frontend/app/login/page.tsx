@@ -83,8 +83,8 @@ export default function LoginPage() {
                         window scrolls instead of overlapping) */}
                     <div className="grow shrink-0 flex flex-col justify-center">
                         {/* Welcome Header */}
-                        <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
-                            <h1 className="text-4xl lg:text-5xl font-black tracking-tighter mb-2 text-slate-900 leading-tight">
+                        <div className="mt-2 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
+                            <h1 className="text-2xl sm:text-3xl text-center font-black tracking-tight text-slate-900 leading-tight">
                                 Espace <span className="text-indigo-600">Connexion</span>
                             </h1>
                         </div>
