@@ -94,7 +94,11 @@ export const getSecretariesController = async (req: Request, res: Response): Pro
 export const updateSecretaryController = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const { email, password, name, gsm, whatsapp, address, schoolLevel, certification, permissions } = req.body;
+        const { email, password, name, gsm, whatsapp, address, schoolLevel, certification, permissions, salary } = req.body;
+        if (salary !== undefined && salary !== null && !(Number(salary) >= 0)) {
+            sendError(res, 'Salaire invalide', 'Validation error', 400);
+            return;
+        }
 
         const secretary = await updateSecretary(id, {
             email,
@@ -106,6 +110,7 @@ export const updateSecretaryController = async (req: Request, res: Response): Pr
             schoolLevel,
             certification,
             permissions,
+            ...(salary !== undefined ? { salary: salary === null ? null : Number(salary) } : {}),
         });
 
         sendSuccess(res, secretary, 'Secretary updated successfully', 200);
@@ -114,5 +119,3 @@ export const updateSecretaryController = async (req: Request, res: Response): Pr
     }
 };
 
-
-// Account limits and how many are used (admins, secretaries, teachers, students)

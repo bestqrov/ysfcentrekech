@@ -116,6 +116,37 @@ export const monthReport = async (month: string, now = new Date(), teacherId?: s
     return { month, trackingSince: since, teachers: Array.from(byTeacher.values()).sort((a, b) => a.teacher.localeCompare(b.teacher)) };
 };
 
+// Hours to pay a teacher for a month: sessions he checked in to, plus — for days
+// before the centre started using teacher check-in — the scheduled sessions that
+// are over, holidays excluded.
+export const taughtMinutes = async (month: string, teacherId: string, now = new Date()) => {
+    const [y, m] = month.split('-').map(Number);
+    const last = new Date(y, m, 0).getDate();
+    const today = localDate(now);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const [groups, rows, first, settings] = await Promise.all([
+        prisma.group.findMany({ where: { teacherId } }),
+        prisma.teacherAttendance.findMany({ where: { teacherId, date: { gte: `${month}-01`, lte: `${month}-${pad(last)}` } } }),
+        prisma.teacherAttendance.findFirst({ orderBy: { date: 'asc' }, select: { date: true } }),
+        prisma.settings.findFirst({ select: { holidays: true } }),
+    ]);
+    const holidays = (Array.isArray(settings?.holidays) ? settings!.holidays : []) as { start: string; end: string }[];
+    // Checked-in sessions count even if the timetable changed since
+    const checkedIn = rows.reduce((sum, r) => sum + Math.max(0, toMin(r.endTime) - toMin(r.startTime)), 0);
+    let scheduled = 0;
+    for (let d = 1; d <= last; d++) {
+        const date = `${month}-${pad(d)}`;
+        if (date > today) break;
+        if (first && date >= first.date) break; // tracked from here on
+        if (holidays.some(h => h.start <= date && date <= (h.end || h.start))) continue;
+        for (const g of groups) for (const s of slotsOf(g).filter(x => x.day === dayName(date))) {
+            if (date === today && toMin(s.endTime) > nowMin) continue;
+            scheduled += Math.max(0, toMin(s.endTime) - toMin(s.startTime));
+        }
+    }
+    return { checkedIn, scheduled, total: checkedIn + scheduled };
+};
+
 // ---- Rotating QR shown at reception (changes every 30 s) ----
 const WINDOW_MS = 30_000;
 const qrToken = (centreId: string, w: number) =>

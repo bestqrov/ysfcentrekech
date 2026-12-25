@@ -222,6 +222,7 @@ interface MarkPaymentData {
     amountPaid: number;
     method: string;
     note?: string;
+    receiptOf?: string; // payment already on the same receipt: share its number
 }
 
 export const markTuitionPayment = async (data: MarkPaymentData) => {
@@ -245,12 +246,18 @@ export const markTuitionPayment = async (data: MarkPaymentData) => {
     // Record the money received FIRST. If this throws, nothing else has
     // changed yet, so the caller can safely retry with the same amount —
     // no stuck state where MonthlyTuition looks paid but no Payment exists.
-    await createPayment({
+    const sameReceipt = data.receiptOf
+        ? await prisma.payment.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptNo: true } })
+        : null;
+    const payment = await createPayment({
         studentId,
         amount: delta,
         method,
+        receiptNo: sameReceipt?.studentId === studentId ? sameReceipt.receiptNo : null,
         note: `Mensualité ${subjectLabel} - ${month}${note ? ` (${note})` : ''}`,
     });
+
+    const receipt = { paymentId: payment.id, receiptNo: payment.receiptNo };
 
     // Apply the collected delta as an atomic increment (not a snapshot
     // overwrite) so concurrent marks add up correctly instead of one
@@ -283,12 +290,13 @@ export const markTuitionPayment = async (data: MarkPaymentData) => {
 
     const finalStatus = record.amountPaid >= amountDue && amountDue > 0 ? 'PAID' : record.amountPaid > 0 ? 'PARTIAL' : 'PENDING';
     if (finalStatus !== record.status) {
-        return prisma.monthlyTuition.update({
+        const updated = await prisma.monthlyTuition.update({
             where: { id: record.id },
             data: { status: finalStatus },
         });
+        return { ...updated, ...receipt };
     }
-    return record;
+    return { ...record, ...receipt };
 };
 
 interface TuitionHistoryEntry {

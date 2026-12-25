@@ -9,9 +9,6 @@ import { sendSuccess, sendError } from '../../utils/response';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
     try {
-        console.log('--- Create Transaction Request ---');
-        console.log('Body:', req.body);
-        console.log('Headers:', req.headers);
 
         const { type, amount, category, description, date } = req.body;
 

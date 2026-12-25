@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Button from '@/components/Button';
 import { printSoutienReceipt, buildSoutienReceiptHtml, receiptTitleFor } from '@/lib/printSoutienReceipt';
+import { receiptNumberOf } from '@/lib/receiptNumber';
 import {
     PlusCircle,
     Edit,
@@ -52,6 +53,8 @@ interface Receipt {
     notes?: string;
 }
 
+const AUTO_NUMBER = 'Automatique';
+
 export default function RecuPage() {
     const router = useRouter();
     const [view, setView] = useState<'list' | 'form'>('list');
@@ -72,7 +75,7 @@ export default function RecuPage() {
     const initialFormState = {
         date: new Date().toISOString().substring(0, 10),
         time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-        receiptNumber: '', // Will be calculated on mount or change
+        receiptNumber: AUTO_NUMBER, // given by the server
         issuedTo: '',
         phoneNumber: '',
         studentId: '' as string | undefined,
@@ -165,7 +168,7 @@ export default function RecuPage() {
                         id: ins.id,
                         date: ins.date.substring(0, 10),
                         time: new Date(ins.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-                        receiptNumber: ins.type === 'SOUTIEN' ? `youmedSS ${String(ins.id).slice(-3)}` : `youmedFP ${String(ins.id).slice(-3)}`,
+                        receiptNumber: receiptNumberOf(ins),
                         issuedTo: `${ins.student?.name || ''} ${ins.student?.surname || ''}`.trim() || 'Inconnu',
                         phoneNumber: ins.student?.phone || ins.student?.parentPhone || '',
                         studentId: ins.studentId,
@@ -189,27 +192,6 @@ export default function RecuPage() {
             const stored = localStorage.getItem('receipts');
             if (stored) setReceipts(JSON.parse(stored));
         }
-    };
-
-    const generateReceiptNumber = (type: 'Soutien' | 'Formation' | 'Other') => {
-        let prefix = 'recu';
-        if (type === 'Soutien') prefix = 'youmedSS';
-        else if (type === 'Formation') prefix = 'youmedFP';
-
-        // Filter receipts of the same type (only checking matching prefix to be safe)
-        const relevantReceipts = receipts.filter(r => r.receiptNumber.startsWith(prefix));
-
-        let maxNum = 0;
-        relevantReceipts.forEach(r => {
-            const parts = r.receiptNumber.split(' ');
-            if (parts.length === 2) {
-                const num = parseInt(parts[1]);
-                if (!isNaN(num) && num > maxNum) maxNum = num;
-            }
-        });
-
-        // Format: Prefix + Space + 3 digits (e.g., youmedSS 001)
-        return `${prefix} ${String(maxNum + 1).padStart(3, '0')}`;
     };
 
     const subjectKeyFromDescription = (description: string, taken: Set<string>) => {
@@ -276,18 +258,20 @@ export default function RecuPage() {
                 // Fold that into the baseline too, so the very first reconciliation
                 // only tops up what's genuinely missing (e.g. subjects that were
                 // never paid) instead of double-counting the registration fee.
-                const legacyPrefix = `Paiement pour inscription: ${formData.receiptType === 'Soutien' ? 'SOUTIEN' : formData.receiptType === 'Formation' ? 'FORMATION' : ''}`;
+                const legacyPrefix = `Paiement pour inscription: ${formData.receiptType === 'Soutien' ? 'SOUTIEN' : formData.receiptType === 'Formation' ? 'FORMATION' : '-'}`;
                 const freshStudent = await api.get(`/students/${formData.studentId}`);
                 const existingPayments: any[] = freshStudent.data?.data?.payments || [];
                 const alreadyRecorded = existingPayments
-                    .filter(p => typeof p.note === 'string' && (p.note.startsWith(marker) || (legacyPrefix && p.note.startsWith(legacyPrefix))))
+                    .filter(p => typeof p.note === 'string' && (p.note.startsWith(marker) || p.note.startsWith(legacyPrefix)
+                        // Registration form (Soutien): fee + first month in one payment
+                        || (formData.receiptType === 'Soutien' && p.note.startsWith("Paiement à l'inscription"))))
                     .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
                 const delta = totalAmount - alreadyRecorded;
                 if (Math.abs(delta) > 0.001) {
                     const label = editingReceipt
                         ? `Modification du reçu ${formData.receiptNumber}${delta < 0 ? ' (correction à la baisse)' : ''}`
-                        : `Reçu ${formData.receiptNumber}`;
+                        : 'Paiement par reçu';
                     await api.post('/payments', {
                         studentId: formData.studentId,
                         amount: delta,
@@ -458,7 +442,7 @@ export default function RecuPage() {
                     setFormData({
                         ...initialFormState,
                         receiptType: defaultType,
-                        receiptNumber: generateReceiptNumber(defaultType)
+                        receiptNumber: AUTO_NUMBER
                     });
                     setView('form');
                 }} className="w-full sm:w-auto flex items-center gap-2">
@@ -601,11 +585,9 @@ export default function RecuPage() {
                                         checked={formData.receiptType === type.value}
                                         onChange={e => {
                                             const newType = e.target.value as any;
-                                            const nextNumber = generateReceiptNumber(newType);
                                             setFormData({
                                                 ...formData,
                                                 receiptType: newType,
-                                                receiptNumber: nextNumber, // Auto-update number
                                                 items: [{ description: '', amount: 0 }],
                                                 amountPaid: ''
                                             });
@@ -740,7 +722,7 @@ export default function RecuPage() {
                                 <input
                                     type="text"
                                     value={formData.receiptNumber}
-                                    onChange={e => setFormData({ ...formData, receiptNumber: e.target.value })}
+                                    readOnly
                                     className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200"
                                     required
                                 />

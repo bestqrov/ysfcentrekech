@@ -1,7 +1,9 @@
 import prisma from '../../config/database';
+import { notArchived } from '../../utils/archived';
 
 export const getStudentsForDocuments = async () => {
     const students = await prisma.student.findMany({
+        where: notArchived,
         include: {
             inscriptions: {
                 orderBy: {

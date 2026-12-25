@@ -6,6 +6,7 @@ interface JwtPayload {
     email: string;
     role: string;
     name: string;
+    iat?: number; // set by jsonwebtoken
 }
 
 export const generateToken = (payload: JwtPayload): string => {

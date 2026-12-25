@@ -32,6 +32,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         const inscriptionData: any = { studentId, type, category, amount };
         if (date) inscriptionData.date = new Date(date);
         if (note) inscriptionData.note = note;
+        if (req.body.receiptOf) inscriptionData.receiptOf = String(req.body.receiptOf);
 
         const inscription = await createInscription(inscriptionData);
 

@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import { AuthRequest } from '../../middlewares/auth.middleware';
+import { teachersFor } from '../../utils/teacherPay';
 import * as teachersService from './teachers.service';
 import { sendSuccess, sendError } from '../../utils/response';
 import { errorMessage } from '../../utils/limits';
@@ -12,10 +14,10 @@ export const createTeacher = async (req: Request, res: Response) => {
     }
 };
 
-export const getAllTeachers = async (req: Request, res: Response) => {
+export const getAllTeachers = async (req: AuthRequest, res: Response) => {
     try {
         const teachers = await teachersService.getAllTeachers();
-        sendSuccess(res, teachers, 'Teachers retrieved successfully');
+        sendSuccess(res, teachersFor(req.user?.role, teachers), 'Teachers retrieved successfully');
     } catch (error: any) {
         sendError(res, error.message, 'Failed to retrieve teachers');
     }

@@ -31,6 +31,7 @@ model Centre {
   status      String    @default("TRIAL") // TRIAL | ACTIVE | SUSPENDED
   plan        String    @default("TRIAL") // TRIAL | STARTER | PRO
   trialEndsAt DateTime?
+  receiptSeq  Int?      // last receipt number given (see src/utils/receiptNumber.ts)
   limits      Json?     // { ADMIN, SECRETARY, TEACHER, STUDENT } — overrides the plan defaults
   phone       String?
   city        String?
@@ -54,6 +55,8 @@ model User {
   schoolLevel   String?
   certification String?
   teacherId     String?  @db.ObjectId // TEACHER accounts: the Teacher record they belong to
+  salary        Float?   // SECRETARY accounts: monthly salary
+  passwordChangedAt DateTime? // logins made before this moment are refused
   permissions   Json?    // SECRETARY / TEACHER accounts: sections the admin opened (null = default set)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -83,6 +86,7 @@ model Student {
   photo         String? // Base64 encoded image — never sent in API responses, see src/utils/photos.ts
   photoVersion  String? // changes with the photo; part of its URL so browsers can cache it forever
   active        Boolean   @default(true)
+  archivedAt    DateTime? // deleted by the centre but kept because payments were recorded
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -192,6 +196,7 @@ model Inscription {
   amount    Float
   date      DateTime        @default(now())
   note      String?
+  receiptNo Int?            // number printed on the receipt
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
@@ -206,6 +211,8 @@ model Payment {
   amount    Float
   method    String
   note      String?
+  receiptNo Int?     // number printed on the receipt
+  transactionId String? @db.ObjectId // its mirror INCOME line in Transactions
   date      DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -300,6 +307,7 @@ model SalaryPayment {
   status           SalaryStatus @default(PENDING)
   paymentDate      DateTime?
   notes            String?
+  transactionId    String?      @db.ObjectId // its EXPENSE line in Transactions
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 

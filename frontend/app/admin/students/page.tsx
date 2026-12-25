@@ -65,10 +65,15 @@ export default function StudentsPage() {
     const handleDelete = async (id: string) => {
         if (confirm('Êtes-vous sûr de vouloir supprimer cet élève ?')) {
             try {
-                await deleteStudent(id);
+                const { archived, payments } = await deleteStudent(id);
+                if (archived && confirm(
+                    `Élève retiré. Ses ${payments} paiement(s) restent dans la comptabilité.\n\n`
+                    + "Était-ce une inscription saisie par erreur ?\nOK : effacer aussi ses paiements, reçus et transactions (définitif).\nAnnuler : les garder."
+                )) await deleteStudent(id, true);
                 fetchStudents();
             } catch (error) {
                 console.error('Failed to delete student:', error);
+                alert('Suppression impossible, réessayez.');
             }
         }
     };

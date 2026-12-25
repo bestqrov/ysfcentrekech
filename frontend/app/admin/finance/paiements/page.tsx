@@ -14,24 +14,28 @@ import {
     FileText,
     Percent
 } from 'lucide-react';
-import { getTeachers, createTeacher, updateTeacher, deleteTeacher } from '@/lib/services/teachers';
+import { getTeachers, createTeacher, updateTeacher } from '@/lib/services/teachers';
 import { getSecretaries } from '@/lib/services/users';
+import api from '@/lib/api';
 import {
     createSalaryPayment,
+    getSalaryCalculation,
+    type SalaryLine,
     getSalaryPayments,
     generateMonthlySalaries as generateMonthlySalariesApi,
     paySalaryPayment as paySalaryPaymentApi,
     deleteSalaryPayment as deleteSalaryPaymentApi,
 } from '@/lib/services/payments';
 
+type SalaryType = 'PERCENTAGE' | 'HOURLY' | 'FIXED';
+
 interface Personnel {
     id: string;
     name: string;
     type: 'TEACHER' | 'SECRETARY';
-    salaryType: 'PERCENTAGE' | 'FIXED_MONTHLY' | 'FORFAIT';
+    salaryType: SalaryType;
     salaryAmount?: number;
     salaryPercentage?: number;
-    groupIds?: string[];
 }
 
 interface SalaryPayment {
@@ -51,17 +55,26 @@ interface SalaryPayment {
 const getSalaryTypeLabel = (type: string) => {
     switch (type) {
         case 'PERCENTAGE': return 'Salaire avec %';
-        case 'FIXED_MONTHLY': return 'Mensuel Fixe';
+        case 'HOURLY': return 'Par heure';
+        case 'FIXED': return 'Mensuel fixe';
+        case 'FIXED_MONTHLY': return 'Mensuel Fixe'; // salaries generated before
         case 'FORFAIT': return 'Forfait';
         default: return type;
     }
 };
 
 
+// Amount of the selected month and how it was obtained
+const SalaryDetail = ({ line }: { line?: SalaryLine }) => !line ? null : (
+    <p className={`text-xs mt-1 ${line.amount === null ? 'text-orange-600 font-semibold' : 'text-gray-500'}`}>
+        {line.amount === null ? line.detail : <><b className="text-gray-700">{line.amount.toFixed(2)} MAD</b> = {line.detail}</>}
+    </p>
+);
+
 export default function PaiementsPage() {
     const [personnel, setPersonnel] = useState<Personnel[]>([]);
     const [payments, setPayments] = useState<SalaryPayment[]>([]);
-    const [groups, setGroups] = useState<any[]>([]);
+    const [calculation, setCalculation] = useState<SalaryLine[]>([]); // this month's amount per person, from the server
     const [showPersonnelModal, setShowPersonnelModal] = useState(false);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
     const [editingPersonnel, setEditingPersonnel] = useState<Personnel | null>(null);
@@ -71,15 +84,19 @@ export default function PaiementsPage() {
     const [formData, setFormData] = useState({
         name: '',
         type: 'TEACHER' as 'TEACHER' | 'SECRETARY',
-        salaryType: 'FIXED_MONTHLY' as 'PERCENTAGE' | 'FIXED_MONTHLY' | 'FORFAIT',
+        salaryType: 'FIXED' as SalaryType,
         salaryAmount: '',
-        salaryPercentage: '',
-        groupIds: [] as string[]
+        salaryPercentage: ''
     });
 
     useEffect(() => {
         loadData();
     }, []);
+
+    const loadCalculation = (month: string) =>
+        getSalaryCalculation(month).then(setCalculation).catch(() => setCalculation([]));
+
+    useEffect(() => { loadCalculation(selectedMonth); }, [selectedMonth]);
 
     const loadData = async () => {
         try {
@@ -89,10 +106,9 @@ export default function PaiementsPage() {
                 id: t.id,
                 name: t.name,
                 type: 'TEACHER' as const,
-                salaryType: t.paymentType === 'PERCENTAGE' ? 'PERCENTAGE' : t.paymentType === 'HOURLY' ? 'FIXED_MONTHLY' : 'FORFAIT', // Mapping types
-                salaryAmount: t.hourlyRate, // Using hourlyRate as base amount
+                salaryType: (['PERCENTAGE', 'FIXED'].includes(t.paymentType as string) ? t.paymentType : 'HOURLY') as SalaryType,
+                salaryAmount: t.hourlyRate, // per hour, or per month for a fixed salary
                 salaryPercentage: t.commission,
-                groupIds: [], // Groups not yet linked in simple view
             }));
 
             const secretariesData = await getSecretaries();
@@ -100,8 +116,8 @@ export default function PaiementsPage() {
                 id: s.id,
                 name: s.name,
                 type: 'SECRETARY' as const,
-                salaryType: 'FORFAIT' as const,
-                salaryAmount: 2000, // Default or fetch specific metadata
+                salaryType: 'FIXED' as const,
+                salaryAmount: (s as any).salary ?? undefined,
                 salaryPercentage: 0,
             }));
 
@@ -132,17 +148,6 @@ export default function PaiementsPage() {
             console.error('Failed to load salary payments:', error);
             alert('Erreur lors du chargement des salaires.');
         }
-
-        // Load groups
-        const storedGroups = localStorage.getItem('groups');
-        if (storedGroups) {
-            setGroups(JSON.parse(storedGroups));
-        }
-    };
-
-    const savePersonnel = (data: Personnel[]) => {
-        // This is now handled via API calls in handlers
-        setPersonnel(data);
     };
 
     const savePayments = (data: SalaryPayment[]) => {
@@ -157,19 +162,24 @@ export default function PaiementsPage() {
                 if (editingPersonnel) {
                     await updateTeacher(editingPersonnel.id, {
                         name: formData.name,
-                        paymentType: formData.salaryType === 'PERCENTAGE' ? 'PERCENTAGE' : 'HOURLY',
+                        paymentType: formData.salaryType,
                         hourlyRate: formData.salaryAmount ? parseFloat(formData.salaryAmount) : 0,
                         commission: formData.salaryPercentage ? parseFloat(formData.salaryPercentage) : 0,
                     });
                 } else {
                     await createTeacher({
                         name: formData.name,
-                        paymentType: formData.salaryType === 'PERCENTAGE' ? 'PERCENTAGE' : 'HOURLY',
+                        paymentType: formData.salaryType,
                         hourlyRate: formData.salaryAmount ? parseFloat(formData.salaryAmount) : 0,
                         commission: formData.salaryPercentage ? parseFloat(formData.salaryPercentage) : 0,
                     });
                 }
                 loadData(); // Reload to get fresh data
+                loadCalculation(selectedMonth);
+            } else if (editingPersonnel) {
+                await api.put(`/users/secretaries/${editingPersonnel.id}`, { name: formData.name, salary: parseFloat(formData.salaryAmount) || 0 });
+                loadData();
+                loadCalculation(selectedMonth);
             } else {
                 alert("La création de secrétaires doit se faire via la page Utilisateurs.");
             }
@@ -184,10 +194,9 @@ export default function PaiementsPage() {
         setFormData({
             name: '',
             type: 'TEACHER',
-            salaryType: 'FIXED_MONTHLY',
+            salaryType: 'FIXED',
             salaryAmount: '',
-            salaryPercentage: '',
-            groupIds: []
+            salaryPercentage: ''
         });
         setEditingPersonnel(null);
         setShowPersonnelModal(false);
@@ -200,74 +209,20 @@ export default function PaiementsPage() {
             type: person.type,
             salaryType: person.salaryType,
             salaryAmount: person.salaryAmount?.toString() || '',
-            salaryPercentage: person.salaryPercentage?.toString() || '',
-            groupIds: person.groupIds || []
+            salaryPercentage: person.salaryPercentage?.toString() || ''
         });
         setShowPersonnelModal(true);
     };
 
-    const handleDelete = (id: string) => {
-        if (confirm('Êtes-vous sûr de vouloir supprimer ce personnel ?')) {
-            savePersonnel(personnel.filter(p => p.id !== id));
-        }
-    };
-
-    const calculateSalary = (person: Personnel, month: string): number => {
-        if (person.salaryType === 'FIXED_MONTHLY' || person.salaryType === 'FORFAIT') {
-            return person.salaryAmount || 0;
-        }
-
-        if (person.salaryType === 'PERCENTAGE' && person.groupIds && person.salaryPercentage) {
-            // Calculate from receipts for this person's groups
-            const receipts = JSON.parse(localStorage.getItem('receipts') || '[]');
-            const [year, monthNum] = month.split('-');
-
-            const totalRevenue = receipts
-                .filter((r: any) => {
-                    const receiptDate = new Date(r.createdAt);
-                    return receiptDate.getFullYear() === parseInt(year) &&
-                        receiptDate.getMonth() + 1 === parseInt(monthNum);
-                })
-                .reduce((sum: number, r: any) => sum + r.totalAmount, 0);
-
-            return (totalRevenue * person.salaryPercentage) / 100;
-        }
-
-        return 0;
-    };
-
     const generateMonthlySalaries = async () => {
-        const entries = personnel
-            .filter(person => !payments.some(
-                p => p.personnelId === person.id && p.month === selectedMonth
-            ))
-            .map(person => ({
-                personnelId: person.id,
-                personnelType: person.type,
-                personnelName: person.name,
-                salaryType: person.salaryType,
-                calculatedAmount: calculateSalary(person, selectedMonth),
-            }));
-
-        if (entries.length === 0) {
-            alert('Aucun nouveau salaire à générer pour ce mois : tout le personnel a déjà un salaire calculé.');
-            return;
-        }
-
         try {
-            const created = await generateMonthlySalariesApi(selectedMonth, entries);
-            savePayments([...payments, ...created.map((p: any) => ({
-                id: p.id,
-                personnelId: p.personnelId,
-                personnelName: p.personnelName,
-                personnelType: p.personnelType,
-                salaryType: p.salaryType,
-                month: p.month,
-                calculatedAmount: p.calculatedAmount,
-                paidAmount: p.paidAmount,
-                status: p.status,
-            }))]);
-            alert(`${created.length} salaire(s) généré(s) pour ${selectedMonth}.`);
+            const { created, updated, skipped } = await generateMonthlySalariesApi(selectedMonth);
+            await loadData();
+            const lines = [
+                created || updated ? `${created} salaire(s) généré(s), ${updated} mis à jour.` : 'Aucun salaire à générer pour ce mois.',
+                ...(skipped.length ? ['', 'Non calculés :', ...skipped.map(x => `- ${x.name} : ${x.reason}`)] : []),
+            ];
+            alert(lines.join('\n'));
         } catch (error) {
             console.error('Error generating salaries:', error);
             alert('Erreur lors de la génération des salaires.');
@@ -296,7 +251,7 @@ export default function PaiementsPage() {
     };
 
     const handleDeletePayment = async (id: string) => {
-        if (confirm('Êtes-vous sûr de vouloir supprimer ce paiement ?')) {
+        if (confirm('Supprimer ce salaire ? S\'il est payé, sa dépense est aussi retirée des Transactions.')) {
             try {
                 await deleteSalaryPaymentApi(id);
                 savePayments(payments.filter(p => p.id !== id));
@@ -307,6 +262,7 @@ export default function PaiementsPage() {
         }
     };
 
+    const lineOf = (id: string) => calculation.find(l => l.personnelId === id);
     const teachers = personnel.filter(p => p.type === 'TEACHER');
     const secretaries = personnel.filter(p => p.type === 'SECRETARY');
     const monthlyPayments = payments.filter(p => p.month === selectedMonth);
@@ -422,6 +378,7 @@ export default function PaiementsPage() {
                                         </td>
                                         <td data-label="Salaire" className="py-3 px-4 text-gray-600 text-sm">
                                             {getSalaryTypeLabel(payment.salaryType)}
+                                            {payment.notes && <span className="block text-xs text-gray-400">{payment.notes}</span>}
                                         </td>
                                         <td data-label="Montant" className="py-3 px-4 text-right font-bold text-gray-800">
                                             {payment.calculatedAmount.toFixed(2)} MAD
@@ -491,15 +448,11 @@ export default function PaiementsPage() {
                                             <h3 className="font-bold text-gray-800">{teacher.name}</h3>
                                             <p className="text-sm text-gray-600 mt-1">
                                                 {getSalaryTypeLabel(teacher.salaryType)}
-                                                {teacher.salaryType === 'PERCENTAGE' && ` (${teacher.salaryPercentage}%)`}
-                                                {(teacher.salaryType === 'FIXED_MONTHLY' || teacher.salaryType === 'FORFAIT') &&
-                                                    ` (${teacher.salaryAmount} MAD)`}
+                                                {teacher.salaryType === 'PERCENTAGE' ? ` (${teacher.salaryPercentage || 0}%)`
+                                                    : teacher.salaryType === 'HOURLY' ? ` (${teacher.salaryAmount || 0} MAD/h)`
+                                                        : ` (${teacher.salaryAmount || 0} MAD/mois)`}
                                             </p>
-                                            {teacher.groupIds && teacher.groupIds.length > 0 && (
-                                                <p className="text-xs text-gray-500 mt-1">
-                                                    {teacher.groupIds.length} groupe(s)
-                                                </p>
-                                            )}
+                                            <SalaryDetail line={lineOf(teacher.id)} />
                                         </div>
                                         <div className="flex gap-2">
                                             <button
@@ -507,12 +460,6 @@ export default function PaiementsPage() {
                                                 className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                             >
                                                 <Edit size={16} />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(teacher.id)}
-                                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                            >
-                                                <Trash2 size={16} />
                                             </button>
                                         </div>
                                     </div>
@@ -535,7 +482,7 @@ export default function PaiementsPage() {
                                         <div className="flex-1">
                                             <h3 className="font-bold text-gray-800">{secretary.name}</h3>
                                             <p className="text-sm text-gray-600 mt-1">
-                                                Forfait ({secretary.salaryAmount} MAD/mois)
+                                                {secretary.salaryAmount ? `Mensuel fixe (${secretary.salaryAmount} MAD/mois)` : 'Salaire non défini'}
                                             </p>
                                         </div>
                                         <div className="flex gap-2">
@@ -544,12 +491,6 @@ export default function PaiementsPage() {
                                                 className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                             >
                                                 <Edit size={16} />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(secretary.id)}
-                                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                            >
-                                                <Trash2 size={16} />
                                             </button>
                                         </div>
                                     </div>
@@ -593,7 +534,7 @@ export default function PaiementsPage() {
                                 <div className="grid grid-cols-2 gap-4">
                                     <button
                                         type="button"
-                                        onClick={() => setFormData({ ...formData, type: 'TEACHER', salaryType: 'FIXED_MONTHLY' })}
+                                        onClick={() => setFormData({ ...formData, type: 'TEACHER', salaryType: 'FIXED' })}
                                         className={`py-3 rounded-xl font-bold border-2 transition-all ${formData.type === 'TEACHER'
                                             ? 'border-blue-500 bg-blue-50 text-blue-600'
                                             : 'border-gray-200 text-gray-500 hover:border-gray-300'
@@ -603,7 +544,7 @@ export default function PaiementsPage() {
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setFormData({ ...formData, type: 'SECRETARY', salaryType: 'FORFAIT' })}
+                                        onClick={() => setFormData({ ...formData, type: 'SECRETARY', salaryType: 'FIXED' })}
                                         className={`py-3 rounded-xl font-bold border-2 transition-all ${formData.type === 'SECRETARY'
                                             ? 'border-purple-500 bg-purple-50 text-purple-600'
                                             : 'border-gray-200 text-gray-500 hover:border-gray-300'
@@ -630,8 +571,8 @@ export default function PaiementsPage() {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setFormData({ ...formData, salaryType: 'FIXED_MONTHLY' })}
-                                            className={`py-2 px-3 rounded-lg font-medium border-2 transition-all text-sm ${formData.salaryType === 'FIXED_MONTHLY'
+                                            onClick={() => setFormData({ ...formData, salaryType: 'FIXED' })}
+                                            className={`py-2 px-3 rounded-lg font-medium border-2 transition-all text-sm ${formData.salaryType === 'FIXED'
                                                 ? 'border-blue-500 bg-blue-50 text-blue-600'
                                                 : 'border-gray-200 text-gray-500 hover:border-gray-300'
                                                 }`}
@@ -640,13 +581,13 @@ export default function PaiementsPage() {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setFormData({ ...formData, salaryType: 'FORFAIT' })}
-                                            className={`py-2 px-3 rounded-lg font-medium border-2 transition-all text-sm ${formData.salaryType === 'FORFAIT'
+                                            onClick={() => setFormData({ ...formData, salaryType: 'HOURLY' })}
+                                            className={`py-2 px-3 rounded-lg font-medium border-2 transition-all text-sm ${formData.salaryType === 'HOURLY'
                                                 ? 'border-orange-500 bg-orange-50 text-orange-600'
                                                 : 'border-gray-200 text-gray-500 hover:border-gray-300'
                                                 }`}
                                         >
-                                            Forfait
+                                            Par heure
                                         </button>
                                     </div>
                                 </div>
@@ -667,7 +608,7 @@ export default function PaiementsPage() {
                                 </div>
                             ) : (
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-2">Montant (MAD)</label>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-2">{formData.salaryType === 'HOURLY' ? 'Tarif par heure (MAD)' : 'Montant par mois (MAD)'}</label>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -677,31 +618,6 @@ export default function PaiementsPage() {
                                         placeholder="Ex: 5000"
                                         className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                                     />
-                                </div>
-                            )}
-
-                            {formData.type === 'TEACHER' && groups.length > 0 && (
-                                <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-2">Groupes (optionnel)</label>
-                                    <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-3 space-y-2">
-                                        {groups.map(group => (
-                                            <label key={group.id} className="flex items-center gap-2 cursor-pointer">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={formData.groupIds.includes(group.id)}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            setFormData({ ...formData, groupIds: [...formData.groupIds, group.id] });
-                                                        } else {
-                                                            setFormData({ ...formData, groupIds: formData.groupIds.filter(id => id !== group.id) });
-                                                        }
-                                                    }}
-                                                    className="rounded"
-                                                />
-                                                <span className="text-sm text-gray-700">{group.name}</span>
-                                            </label>
-                                        ))}
-                                    </div>
                                 </div>
                             )}
 
@@ -753,7 +669,8 @@ export default function PaiementsPage() {
                                         personnelType: person.type,
                                         salaryType: person.salaryType,
                                         amount: amount,
-                                        month: date.slice(0, 7),
+                                        // the month being paid, not the day of the payment
+                                        month: editingPayment?.month || selectedMonth,
                                         date: new Date(date),
                                     });
 

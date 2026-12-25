@@ -1,8 +1,10 @@
 import type { SchoolProfile } from '@/hooks/useSchoolProfile';
 import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
+import { receiptNumberOf } from '@/lib/receiptNumber';
 
 interface PaymentForReceipt {
     id: string;
+    receiptNo?: number | null;
     amount: number;
     method: string;
     date: string;
@@ -30,7 +32,7 @@ export function printPaymentReceipt(payment: PaymentForReceipt, student: Student
     printSoutienReceipt(
         {
             receiptTitle: 'Reçu de Paiement',
-            receiptNumber: `PAIE ${String(payment.id).slice(-6).toUpperCase()}`,
+            receiptNumber: receiptNumberOf(payment),
             date: payment.date,
             issuedTo: `${student.name} ${student.surname}`.trim(),
             paymentMethod: METHOD_LABELS[String(payment.method).toUpperCase()] || payment.method,

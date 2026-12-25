@@ -1,5 +1,5 @@
-
 import prisma from '../../config/database';
+import { calculateSalaries } from './salary-calculation';
 import { createTransaction } from '../transactions/transactions.service';
 
 interface CreateSalaryData {
@@ -28,70 +28,67 @@ export const createSalaryPayment = async (data: CreateSalaryData) => {
         personnelName = user.name;
     }
 
-    // Create EXPENSE transaction
-    const transaction = await createTransaction({
-        type: 'EXPENSE',
-        amount: amount,
-        category: 'Salaire',
-        description: `Salaire ${personnelType === 'TEACHER' ? 'Prof' : 'Secrétaire'}: ${personnelName} (${month})`,
-        date: date || new Date(),
-    });
+    if (!(Number(amount) > 0)) throw new Error('Montant invalide');
+    const paidOn = date ? new Date(date) : new Date();
+    const existing = await prisma.salaryPayment.findUnique({ where: { personnelId_month: { personnelId, month } } });
 
-    // Keep the salary record in sync so it shows up as PAID in the salaries list
+    // Correcting a salary already paid updates its expense instead of adding a second one
+    const line = {
+        amount: Number(amount),
+        description: expenseLabel(personnelType, personnelName, month),
+        date: paidOn,
+    };
+    const previous = existing?.status === 'PAID' ? await findExpense(existing) : null;
+    const transaction = previous
+        ? await prisma.transaction.update({ where: { id: previous.id }, data: line })
+        : await createTransaction({ type: 'EXPENSE', category: 'Salaire', ...line });
+
+    const paid = {
+        status: 'PAID' as const,
+        calculatedAmount: line.amount,
+        paidAmount: line.amount,
+        paymentDate: paidOn,
+        transactionId: transaction.id,
+    };
     const salaryPayment = await prisma.salaryPayment.upsert({
         where: { personnelId_month: { personnelId, month } },
-        update: {
-            status: 'PAID',
-            calculatedAmount: amount,
-            paidAmount: amount,
-            paymentDate: date || new Date(),
-        },
-        create: {
-            personnelId,
-            personnelType,
-            personnelName,
-            salaryType: salaryType || 'FORFAIT',
-            month,
-            calculatedAmount: amount,
-            paidAmount: amount,
-            status: 'PAID',
-            paymentDate: date || new Date(),
-        },
+        update: paid,
+        create: { personnelId, personnelType, personnelName, salaryType: salaryType || 'FIXED', month, ...paid },
     });
 
     return { transaction, salaryPayment };
 };
 
-interface GenerateSalaryEntry {
-    personnelId: string;
-    personnelType: 'TEACHER' | 'SECRETARY';
-    personnelName: string;
-    salaryType: string;
-    calculatedAmount: number;
-}
+const expenseLabel = (type: string, name: string, month: string) => `Salaire ${type === 'TEACHER' ? 'Prof' : 'Secrétaire'}: ${name} (${month})`;
 
-export const generateMonthlySalaries = async (month: string, entries: GenerateSalaryEntry[]) => {
-    const existing = await prisma.salaryPayment.findMany({ where: { month } });
-    const existingIds = new Set(existing.map(e => e.personnelId));
+// The expense line of a paid salary (by its text for those paid before transactionId existed)
+const findExpense = async (p: { transactionId: string | null; personnelType: string; personnelName: string; month: string; paidAmount: number }) =>
+    p.transactionId
+        ? prisma.transaction.findUnique({ where: { id: p.transactionId } })
+        : prisma.transaction.findFirst({
+            where: { type: 'EXPENSE', category: 'Salaire', amount: p.paidAmount, description: expenseLabel(p.personnelType, p.personnelName, p.month) },
+            orderBy: { createdAt: 'desc' },
+        });
 
-    const toCreate = entries.filter(e => !existingIds.has(e.personnelId));
-
-    const created = await Promise.all(
-        toCreate.map(e => prisma.salaryPayment.create({
-            data: {
-                personnelId: e.personnelId,
-                personnelType: e.personnelType,
-                personnelName: e.personnelName,
-                salaryType: e.salaryType,
-                month,
-                calculatedAmount: e.calculatedAmount,
-                paidAmount: 0,
-                status: 'PENDING',
-            },
-        }))
-    );
-
-    return created;
+// Creates the month's salaries and refreshes those not paid yet (hours and money
+// collected keep changing until the end of the month). Paid ones are never touched.
+export const generateMonthlySalaries = async (month: string) => {
+    const [lines, existing] = await Promise.all([calculateSalaries(month), prisma.salaryPayment.findMany({ where: { month } })]);
+    const byPerson = new Map(existing.map(e => [e.personnelId, e]));
+    let created = 0, updated = 0;
+    const skipped: { name: string; reason: string }[] = [];
+    for (const l of lines) {
+        const row = byPerson.get(l.personnelId);
+        if (row && row.status !== 'PENDING') continue;
+        if (l.amount === null) { skipped.push({ name: l.personnelName, reason: l.detail }); continue; }
+        const data = { personnelName: l.personnelName, salaryType: l.salaryType, calculatedAmount: l.amount, notes: l.detail };
+        if (row) { await prisma.salaryPayment.update({ where: { id: row.id }, data }); updated++; }
+        else {
+            await prisma.salaryPayment.create({ data: { ...data, personnelId: l.personnelId, personnelType: l.personnelType, month, paidAmount: 0, status: 'PENDING' } });
+            created++;
+        }
+    }
+    return { created, updated, skipped };
 };
 
 export const listSalaryPayments = async (month?: string) => {
@@ -106,11 +103,11 @@ export const paySalaryPayment = async (id: string) => {
     if (!payment) throw new Error('Salary payment not found');
     if (payment.status === 'PAID') throw new Error('Ce salaire est déjà payé');
 
-    await createTransaction({
+    const transaction = await createTransaction({
         type: 'EXPENSE',
         amount: payment.calculatedAmount,
         category: 'Salaire',
-        description: `Salaire ${payment.personnelType === 'TEACHER' ? 'Prof' : 'Secrétaire'}: ${payment.personnelName} (${payment.month})`,
+        description: expenseLabel(payment.personnelType, payment.personnelName, payment.month),
         date: new Date(),
     });
 
@@ -120,11 +117,17 @@ export const paySalaryPayment = async (id: string) => {
             status: 'PAID',
             paidAmount: payment.calculatedAmount,
             paymentDate: new Date(),
+            transactionId: transaction.id,
         },
     });
 };
 
 export const deleteSalaryPayment = async (id: string) => {
+    const payment = await prisma.salaryPayment.findUnique({ where: { id } });
+    if (!payment) throw new Error('Salary payment not found');
+    // Its expense goes with it, otherwise Transactions keeps counting it
+    const expense = payment.status === 'PAID' ? await findExpense(payment) : null;
+    if (expense) await prisma.transaction.deleteMany({ where: { id: expense.id } });
     await prisma.salaryPayment.delete({ where: { id } });
     return { message: 'Salary payment deleted successfully' };
 };

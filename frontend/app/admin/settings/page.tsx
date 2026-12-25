@@ -184,27 +184,16 @@ export default function SettingsPage() {
         setSuccess('');
 
         try {
-            // TODO: Implement backup API call
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            setSuccess('Sauvegarde créée avec succès');
+            const res = await api.get('/settings/export', { responseType: 'blob' });
+            const url = URL.createObjectURL(res.data);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10_000);
+            setSuccess('Sauvegarde téléchargée');
         } catch (err: any) {
             setError('Échec de la création de la sauvegarde');
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const handleRestore = async () => {
-        setSaving(true);
-        setError('');
-        setSuccess('');
-
-        try {
-            // TODO: Implement restore API call
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            setSuccess('Restauration effectuée avec succès');
-        } catch (err: any) {
-            setError('Échec de la restauration');
         } finally {
             setSaving(false);
         }
@@ -778,8 +767,8 @@ export default function SettingsPage() {
                     {activeTab === 'backup' && (
                         <div className="space-y-6">
                             <div>
-                                <h2 className="text-2xl font-bold text-gray-800 mb-2">Sauvegarde et Restauration</h2>
-                                <p className="text-gray-600">Gérer les sauvegardes de la base de données</p>
+                                <h2 className="text-2xl font-bold text-gray-800 mb-2">Sauvegarde</h2>
+                                <p className="text-gray-600">Télécharger les données de votre centre</p>
                             </div>
 
                             {/* Backup Section */}
@@ -791,7 +780,7 @@ export default function SettingsPage() {
                                     <div className="flex-1">
                                         <h3 className="text-lg font-bold text-gray-800 mb-2">Créer une sauvegarde</h3>
                                         <p className="text-sm text-gray-600 mb-4">
-                                            Télécharger une copie complète de la base de données. Cette sauvegarde inclut tous les étudiants, inscriptions, paiements et utilisateurs.
+                                            Un fichier avec les élèves, inscriptions, paiements, mensualités, présences, groupes, notes et salaires de votre centre. Les photos, les fichiers partagés et les mots de passe n&apos;y sont pas.
                                         </p>
                                         <Button
                                             onClick={handleBackup}
@@ -805,42 +794,12 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            {/* Restore Section */}
-                            <div className="bg-orange-50 rounded-xl p-6 phone:p-4 border border-orange-200">
-                                <div className="flex items-start gap-4">
-                                    <div className="bg-orange-100 p-3 rounded-lg">
-                                        <Upload className="text-orange-600" size={24} />
-                                    </div>
-                                    <div className="flex-1">
-                                        <h3 className="text-lg font-bold text-gray-800 mb-2">Restaurer une sauvegarde</h3>
-                                        <p className="text-sm text-gray-600 mb-4">
-                                            Restaurer la base de données à partir d'un fichier de sauvegarde. <strong className="text-orange-700">Attention:</strong> Cette action remplacera toutes les données actuelles.
-                                        </p>
-                                        <div className="flex items-center gap-3">
-                                            <input
-                                                type="file"
-                                                accept=".sql,.backup"
-                                                className="block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-orange-100 file:text-orange-700 hover:file:bg-orange-200 cursor-pointer"
-                                            />
-                                            <Button
-                                                onClick={handleRestore}
-                                                isLoading={saving}
-                                                className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-6 phone:px-4 py-2 rounded-lg font-semibold whitespace-nowrap"
-                                            >
-                                                <Upload size={18} />
-                                                Restaurer
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
                             {/* Warning */}
                             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex items-start gap-3">
                                 <AlertCircle className="text-yellow-600 flex-shrink-0 mt-0.5" size={20} />
                                 <div className="text-sm text-yellow-800">
                                     <p className="font-semibold mb-1">Important</p>
-                                    <p>Assurez-vous de créer des sauvegardes régulières de vos données. Il est recommandé de faire une sauvegarde avant toute modification importante du système.</p>
+                                    <p>Ce fichier contient des données personnelles : gardez-le dans un endroit sûr et ne l&apos;envoyez à personne. Pour restaurer des données, contactez-nous.</p>
                                 </div>
                             </div>
                         </div>

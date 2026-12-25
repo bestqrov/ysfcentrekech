@@ -6,6 +6,7 @@ import { tuitionsService, TuitionRow } from '@/lib/services/tuitions';
 import { formatMonth } from '@/lib/academicMonths';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { printSoutienReceipt, type SoutienReceiptData } from '@/lib/printSoutienReceipt';
+import { receiptNumberOf } from '@/lib/receiptNumber';
 
 interface Props {
     studentId: string;
@@ -168,11 +169,12 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
         setSubmitting(true);
         const receiptItems: { description: string; amount: number }[] = [];
         let total = 0;
+        let firstPayment: { id?: string; receiptNo?: number | null } | null = null; // its number is the receipt's
         let failure: { row: TuitionRow; message: string } | null = null;
 
         for (const { row, newAmountPaid } of items) {
             try {
-                await tuitionsService.mark({
+                const saved = await tuitionsService.mark({
                     studentId: row.studentId,
                     subjectKey: row.subjectKey,
                     subjectLabel: row.subjectLabel,
@@ -180,7 +182,9 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
                     month: row.month,
                     amountPaid: newAmountPaid,
                     method,
+                    receiptOf: firstPayment?.id,
                 });
+                firstPayment = firstPayment || { id: saved.paymentId, receiptNo: saved.receiptNo };
                 const delta = newAmountPaid - row.amountPaid;
                 receiptItems.push({ description: `${row.subjectLabel} - ${formatMonth(row.month)}`, amount: delta });
                 total += delta;
@@ -206,7 +210,7 @@ export default function PaymentChecklist({ studentId, studentName }: Props) {
         }
         if (receiptItems.length > 0) {
             setLastReceipt({
-                receiptNumber: `MENS ${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+                receiptNumber: receiptNumberOf(firstPayment),
                 date: new Date().toISOString(),
                 issuedTo: studentName,
                 paymentMethod: method,

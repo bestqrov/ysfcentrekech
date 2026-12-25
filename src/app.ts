@@ -31,6 +31,11 @@ import { holidayCalendarAdmin, centreFilesRouter } from './modules/documents/cen
 
 const app: Application = express();
 
+// Behind Coolify's reverse proxy (one hop) the visitor's address is in
+// X-Forwarded-For. Without this every centre shares the proxy's address, and the
+// login / sign-up / parents' page rate limits are counted for everybody together.
+app.set('trust proxy', env.TRUST_PROXY);
+
 // ================= MIDDLEWARE =================
 // FRONTEND_URL may hold several origins separated by commas.
 const allowedOrigins = [

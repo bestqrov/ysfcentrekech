@@ -9,6 +9,7 @@ export const env = {
     JWT_SECRET: process.env.JWT_SECRET || '',
     JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
     FRONTEND_URL: process.env.FRONTEND_URL || 'https://inja.morosmartcitys.com',
+    TRUST_PROXY: parseInt(process.env.TRUST_PROXY || '1', 10), // number of reverse proxies in front of the app
     PROXY_TARGET: process.env.PROXY_TARGET || 'http://127.0.0.1:3001',
 };
 

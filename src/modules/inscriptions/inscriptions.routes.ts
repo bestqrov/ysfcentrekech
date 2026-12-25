@@ -19,7 +19,8 @@ const formationOnly = secretaryPermission('formation-inscription');
 router.post('/', (req, res, next) => (req.body?.type === 'FORMATION' ? formationOnly : soutienOnly)(req, res, next), create);
 router.get('/', getAll);
 router.get('/:id', getById);
-router.put('/:id', update);
-router.delete('/:id', remove);
+const manage = secretaryPermission('recus', 'formation-inscrits');
+router.put('/:id', manage, update);
+router.delete('/:id', manage, remove);
 
 export default router;

@@ -2,6 +2,8 @@ import prisma from '../../config/database';
 import { photoLinkOf } from '../../utils/photos';
 import { normalizeCardCode } from '../../utils/token';
 import { studentTuition, unpaidSummary } from '../profiles/profiles.service';
+import { applySheetChanges } from '../attendance/sheet';
+import { localDate } from '../teacher-attendance/teacher-attendance.service';
 import { studentSessionCounts } from '../attendance/held-sessions';
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -47,19 +49,9 @@ export const findNextSession = (groups: any[], now = new Date()) => {
 
 // Mark the student present for this session in the group's monthly Présence sheet
 export const markPresent = async (groupId: string, studentId: string, session: 's1' | 's2', now = new Date(), present = true) => {
-    const month = now.toISOString().slice(0, 7);
+    const month = localDate(now).slice(0, 7);
     const week = `week${Math.min(5, Math.floor((now.getDate() - 1) / 7) + 1)}`;
-    const empty = () => ({ s1: false, s2: false });
-    const existing = await prisma.groupAttendance.findUnique({ where: { groupId_month: { groupId, month } } });
-    const records: any = (existing?.records as any) || {};
-    const rec = records[studentId] || { week1: empty(), week2: empty(), week3: empty(), week4: empty(), week5: empty(), observation: '' };
-    rec[week] = { ...(rec[week] || empty()), [session]: present };
-    records[studentId] = rec;
-    await prisma.groupAttendance.upsert({
-        where: { groupId_month: { groupId, month } },
-        create: { groupId, month, records },
-        update: { records },
-    });
+    await applySheetChanges(groupId, month, [{ studentId, week, session, present }]);
     return { month, week, session };
 };
 

@@ -13,11 +13,11 @@ router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 router.get('/', async (_req: AuthRequest, res: Response) => {
     try { sendSuccess(res, await listAnnouncements('ADMIN')); } catch (e: any) { sendError(res, e.message, 'Failed', 500); }
 });
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Response) => {
     try { sendSuccess(res, await createAnnouncement({ ...req.body, authorName: req.user?.name }), 'Notification envoyée', 201); }
     catch (e: any) { sendError(res, e.message, 'Failed', 400); }
 });
-router.delete('/:id', async (req: AuthRequest, res: Response) => {
+router.delete('/:id', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Response) => {
     try { await prisma.announcement.delete({ where: { id: req.params.id } }); sendSuccess(res, null, 'Supprimée'); }
     catch (e: any) { sendError(res, e.message, 'Failed', 400); }
 });

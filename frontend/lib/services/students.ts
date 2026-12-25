@@ -21,8 +21,10 @@ export async function updateStudent(id: string, data: Partial<StudentFormData>):
     return response.data.data;
 }
 
-export async function deleteStudent(id: string): Promise<void> {
-    await api.delete(`/students/${id}`);
+// A student with payments is archived (payments kept); purge also deletes the payments
+export async function deleteStudent(id: string, purge = false): Promise<{ archived: boolean; payments: number }> {
+    const response = await api.delete(`/students/${id}`, { params: purge ? { purge: true } : undefined });
+    return response.data.data;
 }
 
 export async function searchStudents(query: string): Promise<Student[]> {

@@ -48,6 +48,7 @@ export default function PresencePage() {
     const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
     const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().substring(0, 7)); // YYYY-MM
     const [attendance, setAttendance] = useState<MonthlyAttendance['attendance']>({});
+    const [savedAttendance, setSavedAttendance] = useState<MonthlyAttendance['attendance']>({}); // as last read from the server
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -107,7 +108,7 @@ export default function PresencePage() {
             const records: MonthlyAttendance[] = JSON.parse(localStorage.getItem('monthly-attendance') || '[]');
             const record = records.find(r => r.groupId === groupId && r.month === monthNum && r.year === year);
             if (record) {
-                initializeAttendance(record.attendance);
+                initializeAttendance(record.attendance, false);
                 return;
             }
         } catch { /* ignore */ }
@@ -115,27 +116,24 @@ export default function PresencePage() {
     };
 
     // Empty sheet for every student of the group, filled with saved values when given
-    const initializeAttendance = (saved?: MonthlyAttendance['attendance']) => {
+    const initializeAttendance = (saved?: MonthlyAttendance['attendance'], onServer = true) => {
         if (!selectedGroup) return;
 
         const newAttendance: MonthlyAttendance['attendance'] = {};
         const groupStudents = students.filter(s => selectedGroup.studentIds.includes(s.id));
 
         groupStudents.forEach(student => {
-            if (saved && saved[student.id]) {
-                newAttendance[student.id] = saved[student.id];
-                return;
-            }
+            const row = saved?.[student.id];
+            // A row created by a card scan only holds the sessions scanned
+            const week = (w: WeekKey) => ({ s1: !!row?.[w]?.s1, s2: !!row?.[w]?.s2 });
             newAttendance[student.id] = {
-                week1: { s1: false, s2: false },
-                week2: { s1: false, s2: false },
-                week3: { s1: false, s2: false },
-                week4: { s1: false, s2: false },
-                week5: { s1: false, s2: false },
-                observation: ''
+                week1: week('week1'), week2: week('week2'), week3: week('week3'), week4: week('week4'), week5: week('week5'),
+                observation: row?.observation || ''
             };
         });
 
+        // An old sheet kept only in this browser is entirely "to be saved"
+        setSavedAttendance(onServer ? newAttendance : {});
         setAttendance(newAttendance);
     };
 
@@ -170,7 +168,21 @@ export default function PresencePage() {
     const saveAttendance = async () => {
         if (!selectedGroup) return;
         try {
-            await api.put(`/attendance/group/${selectedGroup.id}`, { month: selectedMonth, records: attendance });
+            // Only the cells changed here are sent: cards scanned since the page was
+            // opened stay marked, and come back in the answer
+            const changes: any[] = [];
+            for (const [studentId, row] of Object.entries(attendance)) {
+                const before = savedAttendance[studentId];
+                for (const week of ['week1', 'week2', 'week3', 'week4', 'week5'] as WeekKey[]) {
+                    for (const session of ['s1', 's2'] as const) {
+                        const present = row[week][session];
+                        if (present !== (before?.[week]?.[session] ?? false)) changes.push({ studentId, week, session, present });
+                    }
+                }
+                if (row.observation !== (before?.observation ?? '')) changes.push({ studentId, observation: row.observation });
+            }
+            const res = await api.put(`/attendance/group/${selectedGroup.id}`, { month: selectedMonth, changes });
+            initializeAttendance(res.data?.data);
             alert('Présence enregistrée avec succès!');
         } catch (e: any) {
             alert(e?.response?.data?.message || "Échec de l'enregistrement de la présence");

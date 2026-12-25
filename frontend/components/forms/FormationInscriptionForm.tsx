@@ -25,6 +25,7 @@ import { loadFormationGroups, groupsOfFormation, addToGroup } from '@/lib/format
 import { createStudent } from '@/lib/services/students';
 import { createInscription } from '@/lib/services/inscriptions';
 import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
+import { receiptNumberOf } from '@/lib/receiptNumber';
 
 // Helper component for modern inputs with icons
 const ModernInput = ({ icon: Icon, label, required, ...props }: any) => (
@@ -141,20 +142,24 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
             } as any);
 
             // 2. Create an inscription for each selected formation
-            await Promise.all(formData.formation.map(async (formationId) => {
+            // (one after the other: they are on the same receipt and share its number)
+            let first: any = null;
+            for (const formationId of formData.formation) {
                 const formation = formations.find(f => f.id === formationId);
-                if (!formation) return;
+                if (!formation) continue;
 
-                await createInscription({
+                const created = await createInscription({
                     studentId: studentData.id,
                     type: 'FORMATION',
                     formationId: formation.id,
                     category: formation.name,
                     amount: formation.price,
                     note: `Inscription Formation: ${formation.name}`,
-                    status: 'ACTIVE'
+                    status: 'ACTIVE',
+                    ...(first ? { receiptOf: first.id } : {}),
                 } as any);
-            }));
+                first = first || created;
+            }
 
             // 3. Put the trainee in the chosen group of each formation
             for (const fid of formData.formation) {
@@ -163,6 +168,8 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
             }
 
             setLastRegisteredStudent({
+                id: first?.id,
+                receiptNo: first?.receiptNo,
                 name: formData.name,
                 phone: formData.gsm,
                 formations: formData.formation.map(id => formations.find(f => f.id === id)).filter(Boolean),
@@ -188,7 +195,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
         printSoutienReceipt(
             {
                 receiptTitle: 'Reçu de Formation',
-                receiptNumber: `youmedFP ${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+                receiptNumber: receiptNumberOf(lastRegisteredStudent),
                 date: new Date().toISOString(),
                 issuedTo: lastRegisteredStudent.name,
                 paymentMethod: 'Cash',

@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { notArchived } from '../../utils/archived';
 import { photoLinkOf } from '../../utils/photos';
 import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
@@ -220,7 +221,7 @@ export const ensureFamilyToken = async (studentId: string, regenerate = false) =
     if (!st) throw new Error('Student not found');
     const key = phoneKey(st.parentPhone || st.phone);
     const siblings = key
-        ? (await prisma.student.findMany({ where: { OR: [{ parentPhone: { not: null } }, { phone: { not: null } }] }, select: { id: true, parentPhone: true, phone: true, familyToken: true } }))
+        ? (await prisma.student.findMany({ where: { AND: [notArchived, { OR: [{ parentPhone: { not: null } }, { phone: { not: null } }] }] }, select: { id: true, parentPhone: true, phone: true, familyToken: true } }))
             .filter(s => phoneKey(s.parentPhone || s.phone) === key)
         : [st];
     const token = (!regenerate && siblings.find(s => s.familyToken)?.familyToken) || newProfileToken();

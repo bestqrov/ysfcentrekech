@@ -1,4 +1,6 @@
 import { assertStudentLimit } from '../../utils/limits';
+import { nextReceiptNo } from '../../utils/receiptNumber';
+import { notArchived } from '../../utils/archived';
 import { creditRegistrationMonth } from '../tuitions/registration-payment';
 import { newProfileToken, newCardCode } from '../../utils/token';
 import prisma from '../../config/database';
@@ -48,6 +50,8 @@ interface UpdateStudentData {
 
 export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number }) => {
     await assertStudentLimit();
+    // The registration and its payment are on one receipt
+    const receiptNo = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptNo() : null;
     return await prisma.$transaction(async (tx) => {
         // 1. Create Student
         const student = await tx.student.create({
@@ -76,9 +80,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
         });
 
         // 2. Create Inscription if fee is provided
-        console.log('DEBUG: inscriptionFee is', data.inscriptionFee);
         if (data.inscriptionFee !== undefined) {
-            console.log('DEBUG: Creating inscription...');
             await tx.inscription.create({
                 data: {
                     studentId: student.id,
@@ -87,13 +89,23 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     amount: data.inscriptionFee,
                     date: new Date(),
                     note: 'Inscription initiale',
+                    receiptNo,
                 },
             });
-            console.log('DEBUG: Inscription created.');
         }
 
         // 3. Create Payment if amount is provided
         if (data.amountPaid !== undefined && data.amountPaid > 0) {
+            // Same mirror INCOME transaction as every other payment (Transactions page)
+            const transaction = await tx.transaction.create({
+                data: {
+                    type: 'INCOME',
+                    amount: data.amountPaid,
+                    category: 'Paiement Scolarité',
+                    description: `Paiement de ${data.name} ${data.surname} (CASH)`,
+                    date: new Date(),
+                },
+            });
             await tx.payment.create({
                 data: {
                     studentId: student.id,
@@ -101,16 +113,8 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     method: 'CASH', // Default to CASH for now
                     date: new Date(),
                     note: 'Paiement à l\'inscription',
-                },
-            });
-            // Same mirror INCOME transaction as every other payment (Transactions page)
-            await tx.transaction.create({
-                data: {
-                    type: 'INCOME',
-                    amount: data.amountPaid,
-                    category: 'Paiement Scolarité',
-                    description: `Paiement de ${data.name} ${data.surname} (CASH)`,
-                    date: new Date(),
+                    receiptNo,
+                    transactionId: transaction.id,
                 },
             });
         }
@@ -120,12 +124,13 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
             await creditRegistrationMonth(tx, student.id, data.subjects as any, data.inscriptionFee || 0, data.amountPaid, new Date());
         }
 
-        return student;
+        return { ...student, receiptNo };
     });
 };
 
 export const getAllStudents = async () => {
     const students = await prisma.student.findMany({
+        where: notArchived,
         include: {
             inscriptions: true,
         },
@@ -172,29 +177,54 @@ export const updateStudent = async (id: string, data: UpdateStudentData) => {
     return student;
 };
 
-export const deleteStudent = async (id: string) => {
-    // Check if student exists
-    const existingStudent = await prisma.student.findUnique({
-        where: { id },
-    });
+// Money received must stay in the accounts. A student with payments is therefore
+// archived: gone from the lists, groups, cards and parents' links, while payments and
+// receipts remain. A student without payments is really deleted.
+// purge (admin, for a registration entered by mistake): deletes the student with the
+// payments and their lines in Transactions, so both totals go down together.
+export const deleteStudent = async (id: string, purge = false) => {
+    const student = await prisma.student.findUnique({ where: { id }, include: { payments: true } });
+    if (!student) throw new Error('Student not found');
 
-    if (!existingStudent) {
-        throw new Error('Student not found');
+    // The groups keep their own list of student ids
+    await prisma.student.update({ where: { id }, data: { groups: { set: [] } } });
+
+    if (student.payments.length && !purge) {
+        await prisma.student.update({
+            where: { id },
+            data: { active: false, archivedAt: new Date(), cardCode: null, profileToken: null, familyToken: null },
+        });
+        return { archived: true, payments: student.payments.length, message: 'Élève retiré, paiements conservés' };
     }
 
-    await prisma.student.delete({
-        where: { id },
-    });
+    for (const p of student.payments) await deleteMirrorTransaction(p, `Paiement de ${student.name} ${student.surname} (${p.method})`);
+    await prisma.student.delete({ where: { id } });
+    return { archived: false, payments: student.payments.length, message: 'Student deleted successfully' };
+};
 
-    return { message: 'Student deleted successfully' };
+// Payments recorded before transactionId existed are matched on their exact text,
+// amount and moment
+const deleteMirrorTransaction = async (p: { transactionId: string | null; amount: number; date: Date }, description: string) => {
+    if (p.transactionId) {
+        await prisma.transaction.deleteMany({ where: { id: p.transactionId } });
+        return;
+    }
+    const near = 5000;
+    const match = await prisma.transaction.findFirst({
+        where: {
+            type: 'INCOME', category: 'Paiement Scolarité', amount: p.amount, description,
+            date: { gte: new Date(p.date.getTime() - near), lte: new Date(p.date.getTime() + near) },
+        },
+    });
+    if (match) await prisma.transaction.deleteMany({ where: { id: match.id } });
 };
 
 // Helpers removed as global pricing is deprecated
 
 export const getStudentAnalytics = async () => {
     // Soutien students only (formation trainees have no school level and no SOUTIEN inscription)
-    const soutienIds = new Set((await prisma.inscription.findMany({ where: { type: 'SOUTIEN' }, select: { studentId: true } })).map(i => i.studentId));
-    const withLevel = await prisma.student.findMany({ where: { schoolLevel: { not: null } }, select: { id: true, schoolLevel: true } });
+    const soutienIds = new Set((await prisma.inscription.findMany({ where: { type: 'SOUTIEN', student: notArchived }, select: { studentId: true } })).map(i => i.studentId));
+    const withLevel = await prisma.student.findMany({ where: { schoolLevel: { not: null }, ...notArchived }, select: { id: true, schoolLevel: true } });
     withLevel.filter(st => st.schoolLevel).forEach(st => soutienIds.add(st.id));
     const totalStudents = soutienIds.size;
     const totalInscriptions = await prisma.inscription.count({

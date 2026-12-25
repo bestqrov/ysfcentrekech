@@ -50,7 +50,7 @@ export const getHistory = async (req: Request, res: Response): Promise<void> => 
 
 export const mark = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { studentId, subjectKey, subjectLabel, groupId, month, amountPaid, method, note } = req.body;
+        const { studentId, subjectKey, subjectLabel, groupId, month, amountPaid, method, note, receiptOf } = req.body;
 
         if (!studentId || !subjectKey || !subjectLabel || !month || amountPaid === undefined || !method) {
             sendError(
@@ -77,6 +77,7 @@ export const mark = async (req: Request, res: Response): Promise<void> => {
             amountPaid: parsedAmount,
             method,
             note,
+            receiptOf: receiptOf ? String(receiptOf) : undefined,
         });
         sendSuccess(res, record, 'Tuition payment recorded successfully', 201);
     } catch (error: any) {

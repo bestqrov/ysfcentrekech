@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../../config/database';
+import { applySheetChanges } from './sheet';
 import { sendSuccess, sendError } from '../../utils/response';
 
 const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -18,21 +19,23 @@ export const getGroupSheet = async (req: Request, res: Response): Promise<void> 
     }
 };
 
-// PUT /attendance/group/:groupId { month, records } -> upsert the monthly sheet
+// PUT /attendance/group/:groupId { month, changes } -> apply the cells changed on the page
 export const saveGroupSheet = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { month, records } = req.body || {};
-        if (!MONTH_RE.test(String(month || '')) || typeof records !== 'object' || records === null) {
-            sendError(res, 'month (YYYY-MM) and records are required', 'Validation error', 400);
+        const { month, changes } = req.body || {};
+        if (!MONTH_RE.test(String(month || '')) || !Array.isArray(changes)) {
+            // Also what a page opened before this version sends: it must be reloaded
+            sendError(res, 'month (YYYY-MM) and changes are required', 'Rechargez la page puis réessayez', 400);
             return;
         }
         const groupId = req.params.groupId;
-        const sheet = await prisma.groupAttendance.upsert({
-            where: { groupId_month: { groupId, month } },
-            create: { groupId, month, records },
-            update: { records },
-        });
-        sendSuccess(res, sheet.records, 'Attendance saved');
+        if (!(await prisma.group.findUnique({ where: { id: groupId }, select: { id: true } }))) {
+            sendError(res, 'Groupe introuvable', 'Not found', 404);
+            return;
+        }
+        await applySheetChanges(groupId, month, changes);
+        const sheet = await prisma.groupAttendance.findUnique({ where: { groupId_month: { groupId, month } } });
+        sendSuccess(res, sheet?.records || {}, 'Attendance saved');
     } catch (error: any) {
         sendError(res, error.message, 'Failed to save attendance', 400);
     }

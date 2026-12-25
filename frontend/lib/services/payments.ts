@@ -21,8 +21,20 @@ export async function getSalaryPayments(month?: string): Promise<any[]> {
     return response.data.data;
 }
 
-export async function generateMonthlySalaries(month: string, entries: any[]): Promise<any[]> {
-    const response = await api.post('/payments/salary/generate', { month, entries });
+// What each person should get for a month, and how it was obtained (server calculation)
+export interface SalaryLine {
+    personnelId: string;
+    amount: number | null; // null: cannot be calculated, see detail
+    detail: string;
+}
+
+export async function getSalaryCalculation(month: string): Promise<SalaryLine[]> {
+    const response = await api.get('/payments/salary/calculation', { params: { month } });
+    return response.data.data;
+}
+
+export async function generateMonthlySalaries(month: string): Promise<{ created: number; updated: number; skipped: { name: string; reason: string }[] }> {
+    const response = await api.post('/payments/salary/generate', { month });
     return response.data.data;
 }
 

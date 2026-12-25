@@ -8,6 +8,7 @@ import {
     getStudentAnalytics,
 } from './students.service';
 import { sendSuccess, sendError } from '../../utils/response';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 import { errorMessage } from '../../utils/limits';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
@@ -106,10 +107,18 @@ export const update = async (req: Request, res: Response): Promise<void> => {
     }
 };
 
-export const remove = async (req: Request, res: Response): Promise<void> => {
+export const remove = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const result = await deleteStudent(id);
+        if (req.user?.role === 'SECRETARY') {
+            const student: any = await getStudentById(id);
+            const soutien = student.inscriptions.some((i: any) => i.type === 'SOUTIEN') || Object.keys(student.subjects || {}).length > 0;
+            if (soutien) {
+                sendError(res, 'Permission denied', "Seul l'administrateur peut supprimer un élève du soutien", 403);
+                return;
+            }
+        }
+        const result = await deleteStudent(id, req.query.purge === 'true' && req.user?.role !== 'SECRETARY');
         sendSuccess(res, result, 'Student deleted successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to delete student', 404);

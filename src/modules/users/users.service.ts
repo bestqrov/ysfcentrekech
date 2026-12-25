@@ -2,6 +2,7 @@ import prisma from '../../config/database';
 import { hashPassword } from '../../utils/bcrypt';
 import { UserRole } from '@prisma/client';
 import { assertUserRoleLimit } from '../../utils/limits';
+import { forgetUser } from '../../middlewares/auth.middleware';
 import { effectivePermissions, sanitizePermissions } from '../../utils/secretaryPermissions';
 
 interface CreateUserData {
@@ -150,8 +151,10 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
 
     // Hash password if it's being updated
     const updateData: any = { ...data };
+    delete updateData.password;
     if (data.password) {
         updateData.password = await hashPassword(data.password);
+        updateData.passwordChangedAt = new Date(); // logs out the other devices
     }
 
     const user = await prisma.user.update({
@@ -172,6 +175,7 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
         },
     });
 
+    forgetUser(id);
     return user;
 };
 
@@ -189,6 +193,7 @@ export const deleteUser = async (id: string) => {
         where: { id },
     });
 
+    forgetUser(id);
     return { message: 'User deleted successfully' };
 };
 
@@ -208,6 +213,7 @@ export const getSecretaries = async () => {
             schoolLevel: true,
             certification: true,
             permissions: true,
+            salary: true,
             createdAt: true,
         },
         orderBy: {
@@ -229,6 +235,7 @@ export const updateSecretary = async (id: string, data: {
     schoolLevel?: string;
     certification?: string;
     permissions?: unknown;
+    salary?: number | null;
 }) => {
     // Check if user exists and is a secretary
     const existingUser = await prisma.user.findUnique({
@@ -265,8 +272,10 @@ export const updateSecretary = async (id: string, data: {
     } else {
         delete updateData.permissions;
     }
+    delete updateData.password;
     if (data.password) {
         updateData.password = await hashPassword(data.password);
+        updateData.passwordChangedAt = new Date(); // logs out the other devices
     }
 
     const secretary = await prisma.user.update({
@@ -284,10 +293,12 @@ export const updateSecretary = async (id: string, data: {
             schoolLevel: true,
             certification: true,
             permissions: true,
+            salary: true,
             createdAt: true,
         },
     });
 
+    forgetUser(id);
     return { ...secretary, permissions: effectivePermissions(secretary.permissions) };
 };
 

@@ -6,13 +6,17 @@ interface CreatePaymentData {
     method: string;
     note?: string;
     date?: Date;
+    receiptNo?: number | null; // payments printed on one receipt share its number
 }
 
 import { createTransaction, getMonthlyTransactionStats } from '../transactions/transactions.service';
-import { calculateMonthlyTeacherExpenses } from '../teachers/teachers.service';
+import { nextReceiptNo } from '../../utils/receiptNumber';
+import { calculateTeacherSalaries } from './salary-calculation';
+import { localDate } from '../teacher-attendance/teacher-attendance.service';
 
 export const createPayment = async (data: CreatePaymentData) => {
-    const { studentId, amount, method, note, date } = data;
+    const { studentId, amount, method, note } = data;
+    const date = data.date || new Date();
 
     // Check if student exists
     const student = await prisma.student.findUnique({
@@ -23,29 +27,29 @@ export const createPayment = async (data: CreatePaymentData) => {
         throw new Error('Student not found');
     }
 
-    const payment = await prisma.payment.create({
+    // Mirror INCOME transaction, linked so both can be corrected together
+    const transaction = await createTransaction({
+        type: 'INCOME',
+        amount,
+        category: 'Paiement Scolarité',
+        description: `Paiement de ${student.name} ${student.surname} (${method})`,
+        date,
+    });
+
+    return prisma.payment.create({
         data: {
             studentId,
             amount,
             method,
             note,
-            date: date || new Date(),
+            date,
+            transactionId: transaction.id,
+            receiptNo: data.receiptNo ?? (await nextReceiptNo()),
         },
         include: {
             student: true,
         },
     });
-
-    // Automatically create an INCOME transaction
-    await createTransaction({
-        type: 'INCOME',
-        amount: amount,
-        category: 'Paiement Scolarité',
-        description: `Paiement de ${student.name} ${student.surname} (${method})`,
-        date: date || new Date(),
-    });
-
-    return payment;
 };
 
 export const getAllPayments = async () => {
@@ -168,9 +172,6 @@ export const getPaymentAnalytics = async () => {
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     endOfMonth.setHours(23, 59, 59, 999);
 
-    console.log('--- Payment Analytics Debug ---');
-    console.log('Start Date:', startOfMonth);
-    console.log('End Date:', endOfMonth);
 
     // Get total payments this month
     const paymentsThisMonth = await prisma.payment.aggregate({
@@ -185,7 +186,6 @@ export const getPaymentAnalytics = async () => {
         }
     });
 
-    console.log('Total Payments Found:', paymentsThisMonth._sum.amount);
 
     const totalReceived = paymentsThisMonth._sum.amount || 0;
 
@@ -193,7 +193,7 @@ export const getPaymentAnalytics = async () => {
     const transactionStats = await getMonthlyTransactionStats();
 
     // Get teacher expenses
-    const teacherExpenses = await calculateMonthlyTeacherExpenses();
+    const teacherExpenses = (await calculateTeacherSalaries(localDate(now).slice(0, 7))).reduce((s, l) => s + (l.amount || 0), 0);
 
     // Total expenses should simply be the tracked EXPENSE transactions
     // We should NOT add theoretical teacher expenses to the "Actual Cash Out"
@@ -213,7 +213,7 @@ export const getPaymentAnalytics = async () => {
         manualIncomeMonth: manualIncome,
         totalExpenses: totalExpenses,
         totalIncome: transactionStats.totalIncome,
-        teacherExpenses: teacherExpenses.totalTeacherExpenses, // Keep this as "Projected" or "Liabilities"
+        teacherExpenses: teacherExpenses, // Keep this as "Projected" or "Liabilities"
         otherExpenses: transactionStats.totalExpense,
         soutienRevenueMonth: revenueBreakdown.soutien,
         formationRevenueMonth: revenueBreakdown.formation,

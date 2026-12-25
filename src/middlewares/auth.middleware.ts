@@ -15,17 +15,19 @@ export interface AuthRequest extends Request {
     };
 }
 
-// userId -> centreId (a user never changes centre; short cache so a deleted
-// account stops working quickly)
-const userCentre = new Map<string, { at: number; centreId: string | null }>();
-const centreOfUser = async (userId: string): Promise<string | null | undefined> => {
-    const hit = userCentre.get(userId);
-    if (hit && Date.now() - hit.at < 60_000) return hit.centreId;
-    const user = await rootPrisma.user.findUnique({ where: { id: userId }, select: { centreId: true } });
-    if (!user) return undefined;
-    userCentre.set(userId, { at: Date.now(), centreId: user.centreId });
-    return user.centreId;
+// What the server knows about the account now (the token may be up to 7 days old).
+// Short cache; forgetUser() empties it when an account is changed or deleted.
+interface Account { centreId: string | null; role: string; passwordChangedAt: Date | null }
+const accounts = new Map<string, { at: number; account: Account }>();
+const accountOf = async (userId: string): Promise<Account | undefined> => {
+    const hit = accounts.get(userId);
+    if (hit && Date.now() - hit.at < 60_000) return hit.account;
+    const account = await rootPrisma.user.findUnique({ where: { id: userId }, select: { centreId: true, role: true, passwordChangedAt: true } });
+    if (!account) return undefined;
+    accounts.set(userId, { at: Date.now(), account });
+    return account;
 };
+export const forgetUser = (userId: string) => { accounts.delete(userId); };
 
 export const authMiddleware = async (
     req: AuthRequest,
@@ -47,11 +49,18 @@ export const authMiddleware = async (
 
     try {
         // Multi-centre: the request works for the user's centre only
-        const centreId = await centreOfUser(decoded.id);
-        if (centreId === undefined) {
+        const account = await accountOf(decoded.id);
+        if (!account) {
             sendError(res, 'Account not found', 'Authentication failed', 401);
             return;
         }
+        // Password changed since this login: the device must log in again
+        // (token times are in whole seconds)
+        if (account.passwordChangedAt && (decoded.iat || 0) < Math.floor(account.passwordChangedAt.getTime() / 1000)) {
+            sendError(res, 'Mot de passe modifié, reconnectez-vous', 'Authentication failed', 401);
+            return;
+        }
+        const centreId = account.centreId;
         if (!centreId) {
             // Only possible for an account created outside the app before the
             // startup backfill ran — refuse rather than run unscoped.
@@ -64,7 +73,7 @@ export const authMiddleware = async (
             sendError(res, access.reason, 'Subscription required', 402);
             return;
         }
-        req.user = { ...decoded, centreId };
+        req.user = { ...decoded, role: account.role, centreId };
         tenantStorage.run({ centreId }, () => next());
     } catch (error: any) {
         next(error);

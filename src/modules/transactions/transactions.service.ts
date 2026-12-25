@@ -61,9 +61,6 @@ export const getMonthlyTransactionStats = async () => {
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     endOfMonth.setHours(23, 59, 59, 999);
 
-    console.log('=== Monthly Transaction Stats Debug ===');
-    console.log('Start of month:', startOfMonth);
-    console.log('End of month:', endOfMonth);
 
     const transactions = await prisma.transaction.findMany({
         where: {
@@ -74,10 +71,6 @@ export const getMonthlyTransactionStats = async () => {
         }
     });
 
-    console.log('Transactions found:', transactions.length);
-    transactions.forEach(t => {
-        console.log(`- Type: ${t.type}, Amount: ${t.amount}, Date: ${t.date}`);
-    });
 
     const totalIncome = transactions
         .filter(t => t.type === 'INCOME')
@@ -89,9 +82,6 @@ export const getMonthlyTransactionStats = async () => {
 
     const balance = totalIncome - totalExpense;
 
-    console.log('Total Income:', totalIncome);
-    console.log('Total Expense:', totalExpense);
-    console.log('Balance:', balance);
 
     return {
         totalIncome,

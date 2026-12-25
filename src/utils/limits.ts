@@ -1,4 +1,5 @@
 import prisma from '../config/database';
+import { notArchived } from './archived';
 import { currentCentreId } from '../config/tenant';
 import { getCentre, limitsOf, PLAN_LIMITS, LimitKind } from '../modules/centres/centres.service';
 
@@ -33,7 +34,7 @@ export const assertUserRoleLimit = async (role: string) => {
 
 export const assertTeacherLimit = async () => check('TEACHER', await prisma.teacher.count());
 
-export const assertStudentLimit = async () => check('STUDENT', await prisma.student.count());
+export const assertStudentLimit = async () => check('STUDENT', await prisma.student.count({ where: notArchived }));
 
 // Current usage (for the future platform panel — not exposed to centres)
 export const getUsage = async () => {
@@ -42,7 +43,7 @@ export const getUsage = async () => {
         prisma.user.count({ where: { role: 'ADMIN' } }),
         prisma.user.count({ where: { role: 'SECRETARY' } }),
         prisma.teacher.count(),
-        prisma.student.count(),
+        prisma.student.count({ where: notArchived }),
     ]);
     return {
         ADMIN: { used: ADMIN, max: limits.ADMIN },

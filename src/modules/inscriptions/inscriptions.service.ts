@@ -1,5 +1,6 @@
 import prisma from '../../config/database';
 import { InscriptionType } from '@prisma/client';
+import { nextReceiptNo } from '../../utils/receiptNumber';
 import { createPayment } from '../payments/payments.service';
 
 interface CreateInscriptionData {
@@ -9,6 +10,7 @@ interface CreateInscriptionData {
     amount: number;
     date?: Date;
     note?: string;
+    receiptOf?: string; // inscription already on the same receipt: share its number
 }
 
 interface UpdateInscriptionData {
@@ -59,6 +61,11 @@ export const createInscription = async (data: CreateInscriptionData) => {
         throw new Error('Student not found');
     }
 
+    const sameReceipt = data.receiptOf
+        ? await prisma.inscription.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptNo: true } })
+        : null;
+    const receiptNo = (sameReceipt?.studentId === studentId ? sameReceipt.receiptNo : null) ?? (await nextReceiptNo());
+
     const inscription = await prisma.inscription.create({
         data: {
             studentId,
@@ -67,6 +74,7 @@ export const createInscription = async (data: CreateInscriptionData) => {
             amount,
             date: date || new Date(),
             note,
+            receiptNo,
         },
         include: {
             student: true,
@@ -84,6 +92,7 @@ export const createInscription = async (data: CreateInscriptionData) => {
                 method: 'CASH', // Default to CASH
                 date: date || new Date(),
                 note: `Paiement pour inscription: ${type} - ${category}`,
+                receiptNo,
             });
         } catch (error) {
             console.error('Failed to auto-create payment for inscription:', error);

@@ -7,7 +7,21 @@ import {
     paySalaryPayment,
     deleteSalaryPayment,
 } from './salary-payments.service';
+import { calculateSalaries } from './salary-calculation';
 import { sendSuccess, sendError } from '../../utils/response';
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+// GET /payments/salary/calculation?month=YYYY-MM -> what each person should get, and why
+export const salaryCalculation = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const month = String(req.query.month || '');
+        if (!MONTH.test(month)) { sendError(res, 'month (YYYY-MM) is required', 'Invalid request', 400); return; }
+        sendSuccess(res, await calculateSalaries(month));
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to calculate salaries', 500);
+    }
+};
 
 export const createSalary = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -21,13 +35,13 @@ export const createSalary = async (req: Request, res: Response): Promise<void> =
 
 export const generateSalaries = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { month, entries } = req.body;
-        if (!month || !Array.isArray(entries)) {
-            sendError(res, 'month and entries are required', 'Invalid request', 400);
+        const { month } = req.body;
+        if (!MONTH.test(String(month || ''))) {
+            sendError(res, 'month (YYYY-MM) is required', 'Invalid request', 400);
             return;
         }
-        const result = await generateMonthlySalaries(month, entries);
-        sendSuccess(res, result, `${result.length} salaire(s) généré(s)`, 201);
+        const result = await generateMonthlySalaries(month);
+        sendSuccess(res, result, `${result.created} salaire(s) généré(s)`, 201);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to generate salaries', 400);
     }

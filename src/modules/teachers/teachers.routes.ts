@@ -11,9 +11,10 @@ router.use(authMiddleware);
 // Both ADMIN and SECRETARY can access teachers
 router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 
-router.post('/', teachersController.createTeacher);
+const adminOnly = roleMiddleware('ADMIN');
+router.post('/', adminOnly, teachersController.createTeacher);
 router.get('/', teachersController.getAllTeachers);
-router.put('/:id', teachersController.updateTeacher);
-router.delete('/:id', teachersController.deleteTeacher);
+router.put('/:id', adminOnly, teachersController.updateTeacher);
+router.delete('/:id', adminOnly, teachersController.deleteTeacher);
 
 export default router;

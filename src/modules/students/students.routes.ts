@@ -17,7 +17,8 @@ router.get('/analytics', getAnalytics);
 router.post('/', secretaryPermission('soutien-inscriptions', 'formation-inscription', 'eleves'), create);
 router.get('/', getAll);
 router.get('/:id', getById);
-router.put('/:id', update);
-router.delete('/:id', remove);
+router.put('/:id', secretaryPermission('eleves', 'soutien-inscriptions', 'formation-inscrits', 'recus'), update);
+// A secretary only removes trainees (list of formation inscriptions); see the controller
+router.delete('/:id', secretaryPermission('formation-inscrits'), remove);
 
 export default router;

@@ -11,6 +11,7 @@ import api from '@/lib/api';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { printSoutienReceipt, type SoutienReceiptData } from '@/lib/printSoutienReceipt';
+import { receiptNumberOf } from '@/lib/receiptNumber';
 import {
     Save,
     Printer,
@@ -202,7 +203,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
         printSoutienReceipt(
             {
                 receiptTitle: 'Reçu de Soutien',
-                receiptNumber: `youmedSS ${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+                receiptNumber: receiptNumberOf(lastRegisteredStudent),
                 date: new Date().toISOString(),
                 issuedTo: `${lastRegisteredStudent.name} ${lastRegisteredStudent.surname}`.trim(),
                 paymentMethod: 'Cash',
@@ -244,6 +245,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
             const created = response.data?.data;
             setLastRegisteredStudent({
                 id: created?.id,
+                receiptNo: created?.receiptNo,
                 name: formData.name,
                 surname: formData.surname,
                 phone: formData.phone,

@@ -26,12 +26,24 @@ export interface UpdateGroupData {
     timeSlots?: any;
 }
 
+// Nested connections are not limited to the centre by the Prisma extension
+// (src/config/database.ts): keep only this centre's students, and refuse another
+// centre's teacher or formation. Also drops ids of students deleted meanwhile.
+const ownStudentIds = async (ids: string[]) =>
+    ids.length ? (await prisma.student.findMany({ where: { id: { in: ids } }, select: { id: true } })).map(s => s.id) : [];
+const checkLinks = async (data: { teacherId?: string; formationId?: string }) => {
+    if (data.teacherId && !(await prisma.teacher.findUnique({ where: { id: data.teacherId } }))) throw new Error('Professeur introuvable');
+    if (data.formationId && !(await prisma.formation.findUnique({ where: { id: data.formationId } }))) throw new Error('Formation introuvable');
+};
+
 export const createGroup = async (data: CreateGroupData) => {
     // Basic validation
     if (data.type === 'FORMATION' && !data.formationId) {
         throw new Error('Formation Group requires a formationId');
     }
 
+    await checkLinks(data);
+    const studentIds = await ownStudentIds(data.studentIds || []);
     return await prisma.group.create({
         data: {
             name: data.name,
@@ -45,7 +57,7 @@ export const createGroup = async (data: CreateGroupData) => {
             timeSlots: data.timeSlots,
             // Connect existing students
             students: {
-                connect: data.studentIds?.map(id => ({ id })) || []
+                connect: studentIds.map(id => ({ id }))
             }
         },
         include: {
@@ -90,14 +102,17 @@ export const getGroupById = async (id: string) => {
 };
 
 export const updateGroup = async (id: string, data: UpdateGroupData) => {
+    await checkLinks(data);
+    const { studentIds: sentIds, ...fields } = data;
+    const studentIds = sentIds ? await ownStudentIds(sentIds) : null;
     return await prisma.group.update({
         where: { id },
         data: {
-            ...data,
+            ...fields,
             formationId: data.formationId || undefined,
             teacherId: data.teacherId || undefined,
-            students: data.studentIds ? {
-                set: data.studentIds.map(sid => ({ id: sid }))
+            students: studentIds ? {
+                set: studentIds.map(sid => ({ id: sid }))
             } : undefined
         },
         include: {

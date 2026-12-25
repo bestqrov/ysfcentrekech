@@ -6,7 +6,7 @@ import { effectiveTeacherPermissions, sanitizeTeacherPermissions, TeacherPermiss
 import { studentSessionCounts } from '../attendance/held-sessions';
 import { photoLinkOf } from '../../utils/photos';
 import prisma from '../../config/database';
-import { authMiddleware, AuthRequest } from '../../middlewares/auth.middleware';
+import { authMiddleware, AuthRequest, forgetUser } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 import { hashPassword } from '../../utils/bcrypt';
@@ -357,7 +357,7 @@ teacherAccessRouter.put('/:teacherId', async (req: AuthRequest, res: Response) =
         if (!existing && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
         if (existing && password && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
         const data: any = { email, name: teacher.name };
-        if (password) data.password = await hashPassword(password);
+        if (password) { data.password = await hashPassword(password); data.passwordChangedAt = new Date(); }
         if (req.body?.permissions !== undefined) {
             try { data.permissions = sanitizeTeacherPermissions(req.body.permissions); }
             catch (err: any) { sendError(res, err.message, 'Validation error', 400); return; }
@@ -365,6 +365,7 @@ teacherAccessRouter.put('/:teacherId', async (req: AuthRequest, res: Response) =
         const user = existing
             ? await prisma.user.update({ where: { id: existing.id }, data })
             : await prisma.user.create({ data: { ...data, role: 'TEACHER', teacherId: teacher.id } });
+        forgetUser(user.id);
         sendSuccess(res, { email: user.email, permissions: effectiveTeacherPermissions(user.permissions) }, existing ? 'Accès mis à jour' : 'Accès créé');
     } catch (e: any) { fail(res, e, 'Failed to save access'); }
 });

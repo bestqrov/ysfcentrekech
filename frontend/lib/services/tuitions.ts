@@ -45,7 +45,8 @@ export const tuitionsService = {
         amountPaid: number;
         method: string;
         note?: string;
-    }): Promise<TuitionRow> => {
+        receiptOf?: string; // first payment of the same receipt
+    }): Promise<TuitionRow & { paymentId?: string; receiptNo?: number | null }> => {
         const response = await api.post('/tuitions/mark', data);
         return response.data.data;
     },
