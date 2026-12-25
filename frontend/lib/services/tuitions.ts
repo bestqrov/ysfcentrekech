@@ -25,7 +25,24 @@ export interface TuitionRow {
     subjectMismatch?: boolean;
 }
 
+export interface UnpaidStudent {
+    studentId: string;
+    name: string;
+    surname: string;
+    schoolLevel: string | null;
+    parentName: string | null;
+    phone: string | null;
+    groups: { id: string; name: string }[];
+    lines: { month: string; subject: string; remaining: number }[];
+    totalDue: number;
+    lastReminderAt: string | null;
+}
+
 export const tuitionsService = {
+    getUnpaid: async (): Promise<UnpaidStudent[]> => (await api.get('/tuitions/unpaid')).data.data,
+    markReminded: async (studentId: string): Promise<{ lastReminderAt: string }> =>
+        (await api.post(`/tuitions/unpaid/${studentId}/reminded`)).data.data,
+
     getByGroup: async (groupId: string, month: string): Promise<TuitionRow[]> => {
         const response = await api.get(`/tuitions/group/${groupId}`, { params: { month } });
         return response.data.data;

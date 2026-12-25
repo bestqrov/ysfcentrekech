@@ -41,6 +41,10 @@ export const studentTuition = async (studentId: string, createdAt: Date) => {
             month: r.month, subject: r.subjectLabel, amountDue: r.amountDue, amountPaid: r.amountPaid, status: r.status,
         }));
     } catch { rows = []; }
+    return sinceJoined(rows, createdAt);
+};
+
+export const sinceJoined = <T extends { month: string; amountPaid: number }>(rows: T[], createdAt: Date): T[] => {
     const paidMonths = rows.filter(t => (t.amountPaid || 0) > 0).map(t => t.month).sort();
     const joined = createdAt.toISOString().slice(0, 7);
     const startMonth = paidMonths[0] && paidMonths[0] < joined ? paidMonths[0] : joined;

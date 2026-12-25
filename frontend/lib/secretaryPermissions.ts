@@ -11,7 +11,7 @@ export const SECRETARY_SECTIONS: SecretarySection[] = [
     { key: 'pointage', label: 'Pointage (cartes)', description: 'Scanner les cartes des élèves', paths: ['/secretary/pointage'] },
     { key: 'emploi-du-temps', label: 'Emploi du temps', description: "Voir l'emploi du temps de l'école", paths: ['/secretary/emploi-du-temps'] },
     { key: 'soutien-inscriptions', label: 'Inscriptions Soutien', description: 'Inscrire un élève au soutien scolaire', paths: ['/secretary/inscriptions'] },
-    { key: 'mensualites', label: 'Mensualités', description: 'Voir et encaisser les mensualités du soutien', paths: ['/secretary/soutien-scolaire/mensualite'] },
+    { key: 'mensualites', label: 'Mensualités', description: 'Voir et encaisser les mensualités du soutien, rappeler les impayés', paths: ['/secretary/soutien-scolaire/mensualite', '/secretary/impayes'] },
     { key: 'eleves', label: 'Liste des élèves', description: 'Voir les élèves, cartes et liens parents', paths: ['/secretary/students'] },
     { key: 'formation-inscrits', label: 'Inscrits Formation Pro', description: 'Voir les stagiaires et leurs paiements', paths: ['/secretary/formation-pro'] },
     { key: 'formation-inscription', label: 'Inscription Formation Pro', description: 'Inscrire un stagiaire', paths: ['/secretary/formation-pro/inscription'] },

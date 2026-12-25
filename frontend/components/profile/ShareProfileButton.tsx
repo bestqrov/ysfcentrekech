@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { Link2, Copy, ExternalLink, RefreshCw, X, Check } from 'lucide-react';
 import api from '@/lib/api';
+import { waNumber } from '@/lib/whatsapp';
 
 interface Props {
     kind: 'student' | 'teacher';
@@ -12,15 +13,6 @@ interface Props {
     phone?: string | null;   // parent phone (student) or teacher phone, for WhatsApp
     compact?: boolean;       // icon-only button
 }
-
-// Moroccan numbers: 06XXXXXXXX / 07XXXXXXXX -> 2126XXXXXXXX for wa.me
-const waNumber = (phone?: string | null) => {
-    const d = String(phone || '').replace(/\D/g, '');
-    if (!d) return '';
-    if (d.startsWith('212')) return d;
-    if (d.startsWith('0')) return '212' + d.slice(1);
-    return d;
-};
 
 export const profileUrl = (kind: 'student' | 'teacher', token: string) =>
     `${typeof window !== 'undefined' ? window.location.origin : ''}/profil/${kind === 'student' ? 'eleve' : 'prof'}?t=${encodeURIComponent(token)}`;

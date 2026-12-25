@@ -86,6 +86,7 @@ model Student {
   photo         String? // Base64 encoded image — never sent in API responses, see src/utils/photos.ts
   photoVersion  String? // changes with the photo; part of its URL so browsers can cache it forever
   active        Boolean   @default(true)
+  lastReminderAt DateTime? // last time the unpaid-fees WhatsApp message was opened for the parents
   archivedAt    DateTime? // deleted by the centre but kept because payments were recorded
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

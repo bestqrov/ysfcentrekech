@@ -5,6 +5,7 @@ import {
     markTuitionPayment,
     getTuitionHistory,
 } from './tuitions.service';
+import { listUnpaid, markReminded } from './unpaid.service';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const getByGroup = async (req: Request, res: Response): Promise<void> => {
@@ -83,5 +84,23 @@ export const mark = async (req: Request, res: Response): Promise<void> => {
     } catch (error: any) {
         const status = error.message?.toLowerCase().includes('not found') ? 404 : 400;
         sendError(res, error.message, 'Failed to record tuition payment', status);
+    }
+};
+
+// GET /tuitions/unpaid -> students owing tuition up to this month
+export const getUnpaid = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await listUnpaid());
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to load unpaid tuition', 500);
+    }
+};
+
+// POST /tuitions/unpaid/:studentId/reminded -> remember when the reminder was opened
+export const reminded = async (req: Request, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await markReminded(req.params.studentId));
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to save the reminder', 400);
     }
 };

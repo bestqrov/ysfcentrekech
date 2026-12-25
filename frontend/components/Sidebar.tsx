@@ -14,7 +14,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart } from 'lucide-react';
+import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -57,6 +57,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
     { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/admin/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
     { id: 'mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
+    { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/admin/impayes', activeColor: 'bg-[#334155]/50 border-[#F87171]', iconColor: 'text-[#F87171]' },
     { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
     { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },
     { id: 'presence', label: 'Présence', icon: Calendar, path: '/admin/presence', activeColor: 'bg-[#334155]/50 border-[#F472B6]', iconColor: 'text-[#F472B6]' },
@@ -100,6 +101,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/secretary', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
     { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/secretary/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
     { id: 'mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
+    { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/secretary/impayes', activeColor: 'bg-[#334155]/50 border-[#F87171]', iconColor: 'text-[#F87171]' },
     { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
     { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },
     { id: 'recus', label: 'Reçus', icon: Receipt, path: '/secretary/recus', activeColor: 'bg-[#334155]/50 border-[#2DD4BF]', iconColor: 'text-[#2DD4BF]' },
