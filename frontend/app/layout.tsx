@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import ThemeApplier from '@/components/ThemeApplier';
 import { EARLY_THEME_SCRIPT } from '@/lib/theme';
+import { PLATFORM_NAME } from '@/lib/platform';
 
 // Fonts offered in Paramètres › Thème. The files are in app/fonts (latin and
 // arabic subsets from Google Fonts, OFL licence), so the build needs no network
@@ -48,7 +49,7 @@ const tajawalAr = localFont({
 const fontVariables = [inter, poppins, montserrat, nunito, roboto, cairo, cairoAr, tajawal, tajawalAr].map(f => f.variable).join(' ');
 
 export const metadata: Metadata = {
-    title: 'ArwaEduc — Plateforme de gestion scolaire',
+    title: PLATFORM_NAME,
     description: 'ArwaEduc : inscriptions, mensualités, cartes QR, présence, espace professeurs et parents.',
 };
 

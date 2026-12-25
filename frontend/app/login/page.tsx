@@ -73,7 +73,9 @@ export default function LoginPage() {
                     {/* Top Section: Banner */}
                     <div className="shrink-0 mb-4 lg:mb-6 animate-in fade-in slide-in-from-top-6 duration-700">
                         <div className="rounded-[2.5rem] overflow-hidden shadow-[0_15px_45px_rgba(0,0,0,0.08)] border-[3px] border-slate-50 transform hover:scale-[1.01] transition-all duration-500">
-                            <img src="/assets/youmed-logo.jpg" alt="YouMed Académie Privée" className="w-full h-[160px] object-contain bg-white py-2" />
+                            <p className="w-full h-[160px] flex items-center justify-center bg-white text-5xl sm:text-6xl font-black tracking-tight text-slate-900">
+                                <span>Arwa<span className="text-indigo-600">Educ</span></span>
+                            </p>
                         </div>
                     </div>
 
