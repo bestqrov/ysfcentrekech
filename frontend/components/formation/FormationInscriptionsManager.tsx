@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { X, Search, Edit, Trash2, Save, Loader2, ArrowRight } from 'lucide-react';
+import { X, Search, Edit, Trash2, Save, Loader2, ArrowRight, Wallet } from 'lucide-react';
 import StudentGroupModal from '@/components/StudentGroupModal';
 import { loadFormationGroups, groupsOfFormation, groupOfStudent, addToGroup, removeFromGroup } from '@/lib/formationGroups';
 import api from '@/lib/api';
+import { InstallmentPaymentModal } from './InstallmentPayment';
+import { MAX_INSTALLMENTS, dh } from '@/lib/installments';
 import { formationsService, Formation } from '@/lib/services/formations';
 
 interface InscriptionRow {
@@ -12,6 +14,9 @@ interface InscriptionRow {
     studentId: string;
     category: string;
     amount: number;
+    installments?: number | null; // paid over this many months
+    amountPaid: number;
+    remaining: number;
     date: string;
     note?: string;
     createdAt: string;
@@ -45,7 +50,8 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState('');
     const [editing, setEditing] = useState<InscriptionRow | null>(null);
-    const [form, setForm] = useState({ fullName: '', phone: '', category: '', amount: '', date: '', note: '', groupId: '' });
+    const [form, setForm] = useState({ fullName: '', phone: '', category: '', amount: '', date: '', note: '', groupId: '', installments: '' });
+    const [paying, setPaying] = useState<InscriptionRow | null>(null);
     const [groups, setGroups] = useState<any[]>([]); // Formation Pro groups
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -93,6 +99,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
             amount: String(r.amount ?? ''),
             date: (r.date || r.createdAt || '').slice(0, 10),
             note: r.note || '',
+            installments: r.installments ? String(r.installments) : '',
             // current formation group of the trainee (for this formation if possible)
             groupId: (groupOfStudent(groupsOfFormation(groups, { name: r.category }), r.studentId) || groupOfStudent(groups, r.studentId))?.id || '',
         });
@@ -112,6 +119,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                 amount: parseFloat(form.amount) || 0,
                 date: form.date || undefined,
                 note: form.note,
+                ...(editing.installments ? { installments: Number(form.installments) } : {}),
             });
             // Formation group: move the trainee to the chosen one (or out of his group)
             const current = groupOfStudent(groupsOfFormation(groups, { name: editing.category }), editing.studentId)
@@ -179,7 +187,13 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                             </label>
                             <label className="text-sm font-semibold text-gray-700">Montant (DH)
                                 <input type="number" className="mt-1 w-full p-2.5 border rounded-lg" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
+                                {editing.installments && <span className="block mt-1 text-xs font-normal text-gray-500">Prix total ; déjà payé : {dh(editing.amountPaid)}</span>}
                             </label>
+                            {editing.installments && (
+                                <label className="text-sm font-semibold text-gray-700">Nombre de mois
+                                    <input type="number" min="2" max={MAX_INSTALLMENTS} className="mt-1 w-full p-2.5 border rounded-lg" value={form.installments} onChange={e => setForm({ ...form, installments: e.target.value })} />
+                                </label>
+                            )}
                             <label className="text-sm font-semibold text-gray-700">Date
                                 <input type="date" className="mt-1 w-full p-2.5 border rounded-lg" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
                             </label>
@@ -224,15 +238,19 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                             ) : filtered.length === 0 ? (
                                 <p className="text-center text-gray-500 py-8">Aucune inscription trouvée</p>
                             ) : filtered.map(r => (
-                                <div key={r.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100">
+                                <div key={r.id} className="flex phone:flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100">
                                     <div className="min-w-0">
                                         <p className="font-semibold text-gray-800 truncate">{fullName(r.student)}</p>
                                         <p className="text-sm text-gray-500 truncate">
                                             {r.category} · {new Date(r.date || r.createdAt).toLocaleDateString('fr-FR')}{r.student?.phone ? ` · ${r.student.phone}` : ''}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <span className="font-bold text-gray-800 mr-2">{r.amount} DH</span>
+                                    <div className="flex items-center gap-2 phone:gap-0.5 shrink-0 phone:w-full">
+                                        <span className="text-right mr-2 phone:text-left phone:mr-auto">
+                                            <span className="block font-bold text-gray-800 whitespace-nowrap">{dh(r.amountPaid)}</span>
+                                            {r.remaining > 0 && <span className="block text-xs text-orange-700 whitespace-nowrap">Reste {dh(r.remaining)}</span>}
+                                        </span>
+                                        {r.remaining > 0 && <button onClick={() => setPaying(r)} title="Encaisser" className="p-2 text-green-700 hover:bg-green-100 rounded-lg"><Wallet size={16} /></button>}
                                         <button onClick={() => setAssigning({ student: r.student, formation: r.category })} title="Ajouter à un groupe de formation"
                                             className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg ${(r.student as any)?.groupIds?.length ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
                                             {(r.student as any)?.groupIds?.length ? `✓ ${(r.student as any).groupIds.length}` : 'Groupe'} <ArrowRight size={13} />
@@ -246,6 +264,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                     </>
                 )}
             </div>
+            {paying && <InstallmentPaymentModal inscriptionId={paying.id} studentName={fullName(paying.student)} onClose={() => setPaying(null)} onPaid={() => { load(); onChanged(); }} />}
             <StudentGroupModal isOpen={!!assigning} onClose={() => setAssigning(null)} student={assigning?.student} formation={assigning?.formation} onAssigned={() => load()} />
         </div>
     );

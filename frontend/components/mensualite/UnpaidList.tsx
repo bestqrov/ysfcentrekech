@@ -7,6 +7,7 @@ import { formatMonth } from '@/lib/academicMonths';
 import { waLink } from '@/lib/whatsapp';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import PaymentChecklist from './PaymentChecklist';
+import InstallmentPayment from '@/components/formation/InstallmentPayment';
 
 const now = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const fullName = (s: UnpaidStudent) => `${s.name} ${s.surname}`.trim();
@@ -202,8 +203,10 @@ export default function UnpaidList() {
                             <h2 className="text-lg font-bold text-gray-900">Encaisser : {fullName(paying)}</h2>
                             <button onClick={() => { setPaying(null); load(); }} aria-label="Fermer" className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
                         </div>
-                        <div className="p-6 phone:p-4">
-                            <PaymentChecklist studentId={paying.studentId} studentName={fullName(paying)} />
+                        <div className="p-6 phone:p-4 space-y-5">
+                            {Array.from(new Set(paying.lines.flatMap(l => (l.inscriptionId ? [l.inscriptionId] : [])))).map(id =>
+                                <InstallmentPayment key={id} inscriptionId={id} studentName={fullName(paying)} />)}
+                            {paying.lines.some(l => !l.inscriptionId) && <PaymentChecklist studentId={paying.studentId} studentName={fullName(paying)} />}
                         </div>
                     </div>
                 </div>

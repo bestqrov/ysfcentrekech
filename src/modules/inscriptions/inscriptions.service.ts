@@ -1,7 +1,8 @@
 import prisma from '../../config/database';
 import { InscriptionType } from '@prisma/client';
 import { nextReceiptNo } from '../../utils/receiptNumber';
-import { createPayment } from '../payments/payments.service';
+import { createPayment, studentReceipts } from '../payments/payments.service';
+import { MAX_INSTALLMENTS, isInstallmentPlan, paidFor, scheduleOf, splitAmount, withPaid } from './installments';
 
 interface CreateInscriptionData {
     studentId: string;
@@ -11,6 +12,8 @@ interface CreateInscriptionData {
     date?: Date;
     note?: string;
     receiptOf?: string; // inscription already on the same receipt: share its number
+    installments?: number; // months over which a training is paid
+    paidNow?: number; // with installments: money received at registration (default: first month)
 }
 
 interface UpdateInscriptionData {
@@ -19,7 +22,12 @@ interface UpdateInscriptionData {
     amount?: number;
     date?: Date;
     note?: string;
+    installments?: number;
 }
+
+const checkInstallments = (n: number) => {
+    if (!Number.isInteger(n) || n < 2 || n > MAX_INSTALLMENTS) throw new Error(`Le nombre de mois doit être entre 2 et ${MAX_INSTALLMENTS}`);
+};
 
 // Category validation rules
 const SOUTIEN_CATEGORIES = [
@@ -52,6 +60,17 @@ export const createInscription = async (data: CreateInscriptionData) => {
     // Validate category based on type
     validateCategory(type, category);
 
+    const installments = data.installments && data.installments !== 1 ? data.installments : undefined;
+    if (installments !== undefined) {
+        if (type !== 'FORMATION') throw new Error('Le paiement par mois est réservé aux formations');
+        checkInstallments(installments);
+        if (!(amount > 0)) throw new Error('Le prix de la formation doit être supérieur à 0');
+    }
+    const paidNow = installments ? data.paidNow ?? splitAmount(amount, installments)[0] : amount;
+    if (!Number.isFinite(paidNow) || paidNow < 0 || (installments && paidNow > amount)) {
+        throw new Error(`Le montant payé doit être entre 0 et ${amount} DH`);
+    }
+
     // Check if student exists
     const student = await prisma.student.findUnique({
         where: { id: studentId },
@@ -75,6 +94,7 @@ export const createInscription = async (data: CreateInscriptionData) => {
             date: date || new Date(),
             note,
             receiptNo,
+            installments,
         },
         include: {
             student: true,
@@ -84,15 +104,16 @@ export const createInscription = async (data: CreateInscriptionData) => {
     // Automatically create a payment for the inscription amount
     // checking if amount > 0 to avoid zero-value payments if that's undesired, 
     // but usually inscription implies payment.
-    if (amount > 0) {
+    if (paidNow > 0) {
         try {
             await createPayment({
                 studentId,
-                amount,
+                amount: paidNow,
                 method: 'CASH', // Default to CASH
                 date: date || new Date(),
                 note: `Paiement pour inscription: ${type} - ${category}`,
                 receiptNo,
+                inscriptionId: inscription.id,
             });
         } catch (error) {
             console.error('Failed to auto-create payment for inscription:', error);
@@ -115,7 +136,7 @@ export const getAllInscriptions = async () => {
         },
     });
 
-    return inscriptions;
+    return withPaid(inscriptions);
 };
 
 export const getInscriptionById = async (id: string) => {
@@ -130,7 +151,8 @@ export const getInscriptionById = async (id: string) => {
         throw new Error('Inscription not found');
     }
 
-    return inscription;
+    const [detail] = await withPaid([inscription]);
+    return { ...detail, schedule: isInstallmentPlan(inscription) ? scheduleOf(inscription, detail.amountPaid) : [] };
 };
 
 export const updateInscription = async (
@@ -151,6 +173,16 @@ export const updateInscription = async (
     const newCategory = data.category || existingInscription.category;
     validateCategory(newType, newCategory);
 
+    if (isInstallmentPlan(existingInscription)) {
+        if (data.installments !== undefined) checkInstallments(data.installments);
+        const paid = await paidFor(id);
+        if (data.amount !== undefined && (!(data.amount > 0) || data.amount < paid)) {
+            throw new Error(`${paid} DH sont déjà payés : le prix ne peut pas être inférieur`);
+        }
+    } else if (data.installments !== undefined) {
+        throw new Error('Cette inscription est déjà enregistrée comme payée en une fois');
+    }
+
     const inscription = await prisma.inscription.update({
         where: { id },
         data,
@@ -160,6 +192,51 @@ export const updateInscription = async (
     });
 
     return inscription;
+};
+
+// Money received for a training paid by months. paidBefore is the total the page showed:
+// if someone else recorded a payment meanwhile, it is refused instead of counted twice.
+export const payInstallment = async (
+    id: string,
+    data: { amount: number; method: string; paidBefore?: number; receiptOf?: string }
+) => {
+    const inscription = await prisma.inscription.findUnique({ where: { id } });
+    if (!inscription) throw new Error('Inscription not found');
+    if (!isInstallmentPlan(inscription)) throw new Error('Cette inscription est déjà payée');
+    if (!Number.isFinite(data.amount) || data.amount <= 0) throw new Error('Montant invalide');
+
+    const paid = await paidFor(id);
+    if (data.paidBefore !== undefined && Math.abs(data.paidBefore - paid) > 0.001) {
+        throw new Error('Un autre paiement vient d\'être enregistré : rechargez la page');
+    }
+    const remaining = Math.round((inscription.amount - paid) * 100) / 100;
+    if (data.amount > remaining) throw new Error(`Le montant dépasse le reste à payer (${remaining} DH)`);
+
+    const before = scheduleOf(inscription, paid);
+    const after = scheduleOf(inscription, paid + data.amount);
+    const lines = after
+        .map((row, i) => ({ month: row.month, subject: row.subject, number: row.number, amount: Math.round((row.amountPaid - before[i].amountPaid) * 100) / 100 }))
+        .filter(l => l.amount > 0);
+    const first = lines[0].number, last = lines[lines.length - 1].number;
+
+    const sameReceipt = data.receiptOf
+        ? await prisma.payment.findUnique({ where: { id: data.receiptOf }, select: { studentId: true, receiptNo: true } })
+        : null;
+    const payment = await createPayment({
+        studentId: inscription.studentId,
+        amount: data.amount,
+        method: data.method,
+        note: `Versement formation: ${inscription.category} (mois ${first === last ? first : `${first} à ${last}`} sur ${inscription.installments})`,
+        inscriptionId: id,
+        receiptNo: sameReceipt?.studentId === inscription.studentId ? sameReceipt.receiptNo : undefined,
+    });
+    return {
+        paymentId: payment.id,
+        receiptNo: payment.receiptNo,
+        lines,
+        amountPaid: Math.round((paid + data.amount) * 100) / 100,
+        remaining: Math.round((remaining - data.amount) * 100) / 100,
+    };
 };
 
 export const deleteInscription = async (id: string) => {
@@ -213,6 +290,7 @@ export const getInscriptionAnalytics = async () => {
     const monthlyFormation = monthlyInscriptions.filter(i => i.type === 'FORMATION').length;
 
     return {
+        receivedToday: await studentReceipts(startOfDay),
         daily: {
             count: dailyCount,
             total: dailyTotal,

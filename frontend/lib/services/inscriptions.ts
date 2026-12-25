@@ -25,7 +25,24 @@ export async function deleteInscription(id: string): Promise<void> {
     await api.delete(`/inscriptions/${id}`);
 }
 
+export interface InstallmentDetail extends Inscription {
+    amountPaid: number;
+    remaining: number;
+    schedule: { month: string; subject: string; number: number; amountDue: number; amountPaid: number; status: 'PENDING' | 'PARTIAL' | 'PAID' }[];
+}
+
+export async function getInstallments(id: string): Promise<InstallmentDetail> {
+    return (await api.get(`/inscriptions/${id}`)).data.data;
+}
+
+export async function payInstallment(id: string, data: { amount: number; method: string; paidBefore: number }): Promise<{
+    paymentId: string; receiptNo: number | null; lines: { month: string; subject: string; amount: number }[]; amountPaid: number; remaining: number;
+}> {
+    return (await api.post(`/inscriptions/${id}/pay`, data)).data.data;
+}
+
 export interface InscriptionAnalytics {
+    receivedToday: { soutien: number; formation: number; other: number; total: number };
     daily: {
         count: number;
         total: number;

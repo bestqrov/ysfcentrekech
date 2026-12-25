@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../../config/database';
+import { isInstallmentPlan, paymentsOf, withPaid } from '../inscriptions/installments';
 
 export const createFormation = async (req: Request, res: Response) => {
     try {
@@ -101,27 +102,16 @@ export const getAnalytics = async (req: Request, res: Response) => {
         const totalInscriptions = await prisma.inscription.count({
             where: { type: 'FORMATION' }
         });
-        const revenue = await prisma.inscription.aggregate({
+        // Money really received: registrations paid in full, and the installments paid
+        const inscriptions = await prisma.inscription.findMany({
             where: { type: 'FORMATION' },
-            _sum: { amount: true }
+            select: { id: true, amount: true, createdAt: true, installments: true },
         });
-
-        // Calculate Monthly Revenue
+        const full = inscriptions.filter(i => !isInstallmentPlan(i));
+        const installments = await paymentsOf(inscriptions.filter(isInstallmentPlan).map(i => i.id));
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        endOfMonth.setHours(23, 59, 59, 999);
-
-        const monthlyRevenue = await prisma.inscription.aggregate({
-            where: {
-                type: 'FORMATION',
-                createdAt: {
-                    gte: startOfMonth,
-                    lte: endOfMonth
-                }
-            },
-            _sum: { amount: true }
-        });
+        const sum = (list: { amount: number }[]) => list.reduce((s, x) => s + x.amount, 0);
 
         // Get recent inscriptions
         const recentInscriptions = await prisma.inscription.findMany({
@@ -136,9 +126,9 @@ export const getAnalytics = async (req: Request, res: Response) => {
         res.json({
             totalFormations,
             totalInscriptions,
-            totalRevenue: revenue._sum.amount || 0,
-            monthlyRevenue: monthlyRevenue._sum.amount || 0,
-            recentInscriptions
+            totalRevenue: sum(full) + sum(installments),
+            monthlyRevenue: sum(full.filter(i => i.createdAt >= startOfMonth)) + sum(installments.filter(p => p.date >= startOfMonth)),
+            recentInscriptions: await withPaid(recentInscriptions)
         });
     } catch (error) {
         console.error('Analytics error:', error);

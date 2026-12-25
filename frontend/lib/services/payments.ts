@@ -55,6 +55,8 @@ export async function createPayment(data: PaymentFormData): Promise<Payment> {
 export async function getPaymentAnalytics() {
     const response = await api.get<ApiResponse<{
         totalReceivedMonth: number;
+        today: { soutien: number; formation: number; other: number; total: number };
+        receivedYesterday: number;
     }>>('/payments/analytics');
     return response.data.data;
 }

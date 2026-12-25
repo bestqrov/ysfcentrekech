@@ -1,15 +1,20 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Users, DollarSign, BookOpen, Loader2, ArrowRight } from 'lucide-react';
+import { Search, Users, DollarSign, BookOpen, Loader2, ArrowRight, Clock, Wallet } from 'lucide-react';
 import StudentGroupModal from '@/components/StudentGroupModal';
 import api from '@/lib/api';
+import { InstallmentPaymentModal } from './InstallmentPayment';
+import { dh } from '@/lib/installments';
 
 interface InscriptionRow {
     id: string;
     studentId: string;
     category: string;
     amount: number;
+    installments?: number | null; // paid over this many months
+    amountPaid: number;
+    remaining: number;
     date: string;
     note?: string;
     createdAt: string;
@@ -19,8 +24,7 @@ interface InscriptionRow {
 const fullName = (s?: InscriptionRow['student']) =>
     `${s?.name || ''} ${s?.surname && s.surname !== '.' ? s.surname : ''}`.trim() || 'Inconnu';
 
-// Read-only list of Formation Pro trainees and what they paid (the inscription amount is
-// paid at registration, which also records the matching payment).
+// Formation Pro trainees: what they paid, what is left, and the button to receive it.
 export default function FormationInscritsList() {
     const [rows, setRows] = useState<InscriptionRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -28,6 +32,7 @@ export default function FormationInscritsList() {
     const [search, setSearch] = useState('');
     const [formation, setFormation] = useState('');
     const [assigning, setAssigning] = useState<any>(null); // { student, formation }
+    const [paying, setPaying] = useState<InscriptionRow | null>(null);
     const [reload, setReload] = useState(0);
 
     useEffect(() => {
@@ -47,7 +52,8 @@ export default function FormationInscritsList() {
         );
     }, [rows, search, formation]);
 
-    const total = filtered.reduce((t, r) => t + (Number(r.amount) || 0), 0);
+    const total = filtered.reduce((t, r) => t + (Number(r.amountPaid) || 0), 0);
+    const left = filtered.reduce((t, r) => t + (Number(r.remaining) || 0), 0);
     const trainees = new Set(filtered.map(r => r.studentId)).size;
 
     if (loading) {
@@ -58,17 +64,18 @@ export default function FormationInscritsList() {
         <div className="space-y-6">
             {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 phone:gap-3">
                 {[
                     { label: 'Inscrits', value: trainees, icon: Users, color: 'text-purple-600 bg-purple-50' },
                     { label: 'Inscriptions', value: filtered.length, icon: BookOpen, color: 'text-blue-600 bg-blue-50' },
                     { label: 'Total payé', value: `${total.toLocaleString('fr-FR')} DH`, icon: DollarSign, color: 'text-green-600 bg-green-50' },
+                    { label: 'Reste à payer', value: dh(left), icon: Clock, color: 'text-orange-600 bg-orange-50' },
                 ].map(c => (
-                    <div key={c.label} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
-                        <div className={`p-3 rounded-xl ${c.color}`}><c.icon size={22} /></div>
+                    <div key={c.label} className="bg-white p-5 phone:p-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 phone:gap-2">
+                        <div className={`p-3 phone:p-2 rounded-xl ${c.color}`}><c.icon size={22} /></div>
                         <div>
                             <p className="text-sm text-gray-500">{c.label}</p>
-                            <p className="text-xl font-bold text-gray-800">{c.value}</p>
+                            <p className="text-xl phone:text-base font-bold text-gray-800">{c.value}</p>
                         </div>
                     </div>
                 ))}
@@ -117,9 +124,16 @@ export default function FormationInscritsList() {
                                     <td data-label="Téléphone" className="px-4 py-3 text-gray-600">{r.student?.phone || '—'}</td>
                                     <td data-label="Formation" className="px-4 py-3 text-gray-600">{r.category}</td>
                                     <td data-label="Date" className="px-4 py-3 text-gray-600">{new Date(r.date || r.createdAt).toLocaleDateString('fr-FR')}</td>
-                                    <td data-label="Montant payé" className="px-4 py-3 text-right font-semibold text-gray-800">{(Number(r.amount) || 0).toLocaleString('fr-FR')} DH</td>
+                                    <td data-label="Montant payé" className="px-4 py-3 text-right font-semibold text-gray-800">
+                                        <div>
+                                            {dh(r.amountPaid)}
+                                            {!!r.installments && <span className="block text-xs font-normal text-gray-500 whitespace-nowrap">sur {dh(r.amount)}, {r.installments} mois</span>}
+                                        </div>
+                                    </td>
                                     <td data-label="Statut" className="px-4 py-3">
-                                        {Number(r.amount) > 0
+                                        {r.remaining > 0
+                                            ? <button onClick={() => setPaying(r)} className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 hover:bg-orange-100 whitespace-nowrap" title="Encaisser"><Wallet size={13} /> Reste {dh(r.remaining)}</button>
+                                            : Number(r.amount) > 0
                                             ? <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Payé</span>
                                             : <span className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded-full">Gratuit</span>}
                                     </td>
@@ -136,6 +150,7 @@ export default function FormationInscritsList() {
                     </table>
                 </div>
             </div>
+            {paying && <InstallmentPaymentModal inscriptionId={paying.id} studentName={fullName(paying.student)} onClose={() => setPaying(null)} onPaid={() => setReload(n => n + 1)} />}
             <StudentGroupModal isOpen={!!assigning} onClose={() => setAssigning(null)} student={assigning?.student} formation={assigning?.formation} onAssigned={() => setReload(n => n + 1)} />
         </div>
     );

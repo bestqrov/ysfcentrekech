@@ -51,6 +51,8 @@ interface Receipt {
     receiptType: 'Soutien' | 'Formation' | 'Other';
     checkNumber?: string;
     notes?: string;
+    byInstallments?: boolean; // edited in Formation Pro, where the months are
+    category?: string; // formation name
 }
 
 const AUTO_NUMBER = 'Automatique';
@@ -144,7 +146,8 @@ export default function RecuPage() {
                         }, 0)
                         : 0;
 
-                    const inscriptionAmount = Number(ins.amount) || 0;
+                    // Training paid by months: this receipt is for the money given at registration
+                    const inscriptionAmount = Number(ins.amountOnReceipt ?? ins.amount) || 0;
                     const totalCalc = inscriptionAmount + subjectTotal;
 
                     const subjectsItems: ReceiptItem[] = ins.student?.subjects
@@ -157,7 +160,7 @@ export default function RecuPage() {
 
                     const items: ReceiptItem[] = [
                         {
-                            description: `${ins.type === 'SOUTIEN' ? 'Inscription Soutien' : 'Inscription Formation'}`,
+                            description: ins.type === 'SOUTIEN' ? 'Inscription Soutien' : ins.installments > 1 ? `${ins.category} (1er versement)` : 'Inscription Formation',
                             amount: inscriptionAmount,
                             source: { type: 'inscription', inscriptionId: ins.id }
                         },
@@ -178,6 +181,8 @@ export default function RecuPage() {
                         paymentMethod: 'Cash',
                         receiptType: ins.type === 'SOUTIEN' ? 'Soutien' : ins.type === 'FORMATION' ? 'Formation' : 'Other',
                         notes: ins.note || '',
+                        byInstallments: ins.installments > 1,
+                        category: ins.category,
                     };
                 });
                 setReceipts(mappedReceipts);
@@ -258,11 +263,15 @@ export default function RecuPage() {
                 // Fold that into the baseline too, so the very first reconciliation
                 // only tops up what's genuinely missing (e.g. subjects that were
                 // never paid) instead of double-counting the registration fee.
-                const legacyPrefix = `Paiement pour inscription: ${formData.receiptType === 'Soutien' ? 'SOUTIEN' : formData.receiptType === 'Formation' ? 'FORMATION' : '-'}`;
+                const legacyPrefix = `Paiement pour inscription: ${formData.receiptType === 'Soutien' ? 'SOUTIEN' : formData.receiptType === 'Formation' ? 'FORMATION' : '-'}${formData.receiptType === 'Formation' && editingReceipt?.category ? ` - ${editingReceipt.category}` : ''}`;
+                const receiptInscriptionId = formData.items.map(i => i.source).find((s): s is { type: 'inscription'; inscriptionId: string } => s?.type === 'inscription')?.inscriptionId;
                 const freshStudent = await api.get(`/students/${formData.studentId}`);
                 const existingPayments: any[] = freshStudent.data?.data?.payments || [];
                 const alreadyRecorded = existingPayments
-                    .filter(p => typeof p.note === 'string' && (p.note.startsWith(marker) || p.note.startsWith(legacyPrefix)
+                    .filter(p => p.inscriptionId
+                        // Money known to be for one registration only counts for that one
+                        ? p.inscriptionId === receiptInscriptionId
+                        : typeof p.note === 'string' && (p.note.startsWith(marker) || p.note.startsWith(legacyPrefix)
                         // Registration form (Soutien): fee + first month in one payment
                         || (formData.receiptType === 'Soutien' && p.note.startsWith("Paiement à l'inscription"))))
                     .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
@@ -278,6 +287,7 @@ export default function RecuPage() {
                         method: formData.paymentMethod === 'Cash' ? 'CASH' : 'CHECK',
                         date: formData.date,
                         note: `${marker}${label}`,
+                        ...(receiptInscriptionId ? { inscriptionId: receiptInscriptionId } : {}),
                     });
                 }
             }
@@ -410,7 +420,7 @@ export default function RecuPage() {
             <div className="border-t border-gray-100 px-2 py-1.5 flex justify-around">
                 <button onClick={() => setViewingReceipt(receipt)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg" title="Voir"><Eye size={16} /></button>
                 <button onClick={() => handlePrint(receipt)} className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" title="Imprimer"><Printer size={16} /></button>
-                <button onClick={() => {
+                {!receipt.byInstallments && <button onClick={() => {
                         setEditingReceipt(receipt);
                         setFormData({
                             date: receipt.date,
@@ -427,7 +437,7 @@ export default function RecuPage() {
                             notes: receipt.notes || '',
                         });
                         setView('form');
-                    }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={16} /></button>
+                    }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={16} /></button>}
                 <button onClick={() => handleDelete(receipt)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={16} /></button>
             </div>
         </div>

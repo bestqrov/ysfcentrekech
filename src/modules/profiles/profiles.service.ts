@@ -4,6 +4,7 @@ import { photoLinkOf } from '../../utils/photos';
 import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
 import { getStudentTuitionGrid } from '../tuitions/tuitions.service';
+import { installmentRowsByStudent } from '../inscriptions/installments';
 import { studentSessionCounts } from '../attendance/held-sessions';
 import { studentLearning, getMaterialFile } from '../learning/learning.service';
 
@@ -33,7 +34,7 @@ export const upcomingHolidays = (holidays: { label: string; start: string; end: 
 
 // Monthly fees of the academic year, only from the month the student joined
 // (or the first payment if entered later): a child registered in December
-// does not owe September-November.
+// does not owe September-November. Trainings paid by installments follow.
 export const studentTuition = async (studentId: string, createdAt: Date) => {
     let rows: { month: string; subject: string; amountDue: number; amountPaid: number; status: string }[] = [];
     try {
@@ -41,7 +42,8 @@ export const studentTuition = async (studentId: string, createdAt: Date) => {
             month: r.month, subject: r.subjectLabel, amountDue: r.amountDue, amountPaid: r.amountPaid, status: r.status,
         }));
     } catch { rows = []; }
-    return sinceJoined(rows, createdAt);
+    const installments = (await installmentRowsByStudent([studentId])).get(studentId) || [];
+    return [...sinceJoined(rows, createdAt), ...installments];
 };
 
 export const sinceJoined = <T extends { month: string; amountPaid: number }>(rows: T[], createdAt: Date): T[] => {
@@ -52,11 +54,11 @@ export const sinceJoined = <T extends { month: string; amountPaid: number }>(row
 };
 
 // Unpaid amounts up to the current month
-export const unpaidSummary = (tuition: { month: string; subject: string; amountDue: number; amountPaid: number; status: string }[]) => {
+export const unpaidSummary = (tuition: { month: string; subject: string; amountDue: number; amountPaid: number; status: string; inscriptionId?: string }[]) => {
     const month = new Date().toISOString().slice(0, 7);
     const unpaid = tuition.filter(t => t.status !== 'PAID' && t.month <= month);
     return {
-        unpaid: unpaid.map(t => ({ month: t.month, subject: t.subject, remaining: Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)), status: t.status })),
+        unpaid: unpaid.map(t => ({ month: t.month, subject: t.subject, remaining: Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)), status: t.status, inscriptionId: t.inscriptionId })),
         totalDue: unpaid.reduce((s, t) => s + Math.max(0, (t.amountDue || 0) - (t.amountPaid || 0)), 0),
     };
 };
@@ -158,7 +160,7 @@ export const getStudentProfile = async (token: string) => {
         groups: groupInfo,
         tuition,
         payments: student.payments.map(p => ({ date: p.date, amount: p.amount, method: p.method, note: (p.note || '').replace(/^\[recu:[^\]]*\]\s*/, '') })),
-        inscriptions: student.inscriptions.map(i => ({ type: i.type, category: i.category, amount: i.amount, date: i.date })),
+        inscriptions: student.inscriptions.map(i => ({ type: i.type, category: i.category, amount: i.amount, date: i.date, installments: i.installments || null })),
         attendance,
         stats: {
             attendanceRate: present + absent > 0 ? Math.round((present / (present + absent)) * 100) : null,

@@ -1,5 +1,6 @@
 import prisma from '../../config/database';
 import { normalizeSubjectKey } from '../tuitions/tuitions.service';
+import { isInstallmentPlan, paymentsOf } from '../inscriptions/installments';
 import { taughtMinutes } from '../teacher-attendance/teacher-attendance.service';
 
 export interface SalaryLine {
@@ -17,7 +18,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const MAX_HOURLY_RATE = 1000;
 
 // Money collected for the month in the teacher's groups: tuition of the group's
-// subject, and formation registrations made that month
+// subject, formations paid in full that month and installments received that month
 const collectedFor = async (teacherId: string, month: string) => {
     const groups = await prisma.group.findMany({
         where: { teacherId },
@@ -37,14 +38,18 @@ const collectedFor = async (teacherId: string, month: string) => {
     const ids = Array.from(new Set(groups.flatMap(g => g.students.map(s => s.id))));
     if (!ids.length) return 0;
     const [y, m] = month.split('-').map(Number);
+    const from = new Date(y, m - 1, 1), before = new Date(y, m, 1);
     const [tuitions, inscriptions] = await Promise.all([
         prisma.monthlyTuition.findMany({ where: { month, studentId: { in: ids }, amountPaid: { gt: 0 } } }),
         formationKeys.size
-            ? prisma.inscription.findMany({ where: { type: 'FORMATION', studentId: { in: ids }, date: { gte: new Date(y, m - 1, 1), lt: new Date(y, m, 1) } } })
+            ? prisma.inscription.findMany({ where: { type: 'FORMATION', studentId: { in: ids }, date: { lt: before } } })
             : [],
     ]);
+    const own = inscriptions.filter(i => formationKeys.has(`${i.studentId}::${i.category}`));
+    const installments = (await paymentsOf(own.filter(isInstallmentPlan).map(i => i.id))).filter(p => p.date >= from && p.date < before);
     return tuitions.filter(t => tuitionKeys.has(`${t.studentId}::${t.subjectKey}`)).reduce((s, t) => s + t.amountPaid, 0)
-        + inscriptions.filter(i => formationKeys.has(`${i.studentId}::${i.category}`)).reduce((s, i) => s + i.amount, 0);
+        + own.filter(i => !isInstallmentPlan(i) && i.date >= from).reduce((s, i) => s + i.amount, 0)
+        + installments.reduce((s, p) => s + p.amount, 0);
 };
 
 export const calculateTeacherSalaries = async (month: string): Promise<SalaryLine[]> => {

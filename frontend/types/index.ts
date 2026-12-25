@@ -48,6 +48,10 @@ export interface Inscription {
     amount: number;
     date: string;
     note?: string;
+    receiptNo?: number | null;
+    installments?: number | null;
+    amountPaid?: number;
+    remaining?: number;
     createdAt: string;
     updatedAt: string;
 }
@@ -144,6 +148,9 @@ export interface InscriptionFormData {
     amount: number;
     date?: string;
     note?: string;
+    installments?: number; // training paid over this many months
+    paidNow?: number;      // with installments: money received at registration
+    receiptOf?: string;    // inscription already on the same receipt
 }
 
 export interface PaymentFormData {

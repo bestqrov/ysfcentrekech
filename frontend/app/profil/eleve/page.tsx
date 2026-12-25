@@ -214,7 +214,7 @@ function StudentProfile() {
                                 {data.inscriptions.map((i: any, k: number) => (
                                     <div key={k} className="py-2 flex justify-between text-sm">
                                         <span className="text-gray-600">{i.type === 'FORMATION' ? i.category : 'Soutien scolaire'} · {dateLabel(i.date)}</span>
-                                        <b>{i.amount} DH</b>
+                                        <b>{i.amount} DH{i.installments ? ` en ${i.installments} mois` : ''}</b>
                                     </div>
                                 ))}
                             </div>

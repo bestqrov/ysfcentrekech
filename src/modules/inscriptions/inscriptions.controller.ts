@@ -5,6 +5,7 @@ import {
     getInscriptionById,
     updateInscription,
     deleteInscription,
+    payInstallment,
     getInscriptionAnalytics,
 } from './inscriptions.service';
 import { sendSuccess, sendError } from '../../utils/response';
@@ -33,6 +34,9 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         if (date) inscriptionData.date = new Date(date);
         if (note) inscriptionData.note = note;
         if (req.body.receiptOf) inscriptionData.receiptOf = String(req.body.receiptOf);
+
+        if (req.body.installments) inscriptionData.installments = Number(req.body.installments);
+        if (req.body.paidNow !== undefined) inscriptionData.paidNow = Number(req.body.paidNow);
 
         const inscription = await createInscription(inscriptionData);
 
@@ -78,11 +82,28 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (date) updateData.date = new Date(date);
         if (note !== undefined) updateData.note = note;
 
+        if (req.body.installments) updateData.installments = Number(req.body.installments);
+
         const inscription = await updateInscription(id, updateData);
 
         sendSuccess(res, inscription, 'Inscription updated successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to update inscription', 400);
+    }
+};
+
+export const pay = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { amount, method, paidBefore, receiptOf } = req.body;
+        const result = await payInstallment(req.params.id, {
+            amount: Number(amount),
+            method: String(method || 'Cash'),
+            paidBefore: paidBefore === undefined ? undefined : Number(paidBefore),
+            receiptOf: receiptOf ? String(receiptOf) : undefined,
+        });
+        sendSuccess(res, result, 'Paiement enregistré', 201);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to record the payment', 400);
     }
 };
 

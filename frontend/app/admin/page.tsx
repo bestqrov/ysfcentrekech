@@ -14,7 +14,8 @@ import {
     RefreshCw,
     Wallet,
     GraduationCap,
-    FileText
+    FileText,
+    Coins
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -38,6 +39,8 @@ export default function AdminDashboard() {
         totalReceivedMonth: 0, // Actual Cash In (all sources)
         expenses: 0, // Total Expenses
         netCash: 0, // Net de Mois
+        today: { soutien: 0, formation: 0, other: 0, total: 0 }, // Money received today
+        receivedYesterday: 0,
     });
 
     const [loading, setLoading] = useState(true);
@@ -133,6 +136,8 @@ export default function AdminDashboard() {
                     totalReceivedMonth: totalReceived,
                     expenses: totalExpenses,
                     netCash,
+                    today: paymentAnalytics.today || prev.today,
+                    receivedYesterday: paymentAnalytics.receivedYesterday || 0,
                 }));
 
             } catch (error) {
@@ -253,6 +258,28 @@ export default function AdminDashboard() {
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            {/* RECETTE DU JOUR */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 phone:p-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+                <div className="flex items-center gap-4">
+                    <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><Coins size={28} /></div>
+                    <div>
+                        <h3 className="text-gray-500 text-sm font-medium">Recette du jour</h3>
+                        <p className="text-3xl phone:text-2xl font-bold text-gray-900">
+                            {stats.today.total.toLocaleString('fr-FR')} <span className="text-sm font-normal text-gray-500">MAD</span>
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">Hier : {stats.receivedYesterday.toLocaleString('fr-FR')} MAD</p>
+                    </div>
+                </div>
+                <div className="flex gap-8 phone:gap-3 phone:w-full phone:justify-between">
+                    {[['Soutien', stats.today.soutien], ['Formations', stats.today.formation], ['Autres', stats.today.other]].map(([label, value]) => (
+                        <div key={label as string}>
+                            <p className="text-xs text-gray-500">{label}</p>
+                            <p className="text-lg phone:text-base font-bold text-gray-800">{(value as number).toLocaleString('fr-FR')} <span className="text-xs font-normal text-gray-500">MAD</span></p>
+                        </div>
+                    ))}
                 </div>
             </div>
 

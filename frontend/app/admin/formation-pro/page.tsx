@@ -177,9 +177,11 @@ export default function FormationDashboard() {
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-bold text-gray-800">{inscription.amount} DH</p>
+                                                <p className="font-bold text-gray-800">{inscription.amountPaid} DH</p>
                                                 <div className="flex items-center justify-end gap-1 mt-1">
-                                                    <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Payé</span>
+                                                    {inscription.remaining > 0
+                                                        ? <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">Reste {inscription.remaining} DH</span>
+                                                        : <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Payé</span>}
                                                     <button onClick={() => { setManageEditId(inscription.id); setIsManagerOpen(true); }} title="Modifier" className="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg"><EditIcon size={14} /></button>
                                                     <button
                                                         onClick={async () => {

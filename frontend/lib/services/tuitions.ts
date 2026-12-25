@@ -33,7 +33,7 @@ export interface UnpaidStudent {
     parentName: string | null;
     phone: string | null;
     groups: { id: string; name: string }[];
-    lines: { month: string; subject: string; remaining: number }[];
+    lines: { month: string; subject: string; remaining: number; inscriptionId?: string }[]; // inscriptionId: training paid by months
     totalDue: number;
     lastReminderAt: string | null;
 }

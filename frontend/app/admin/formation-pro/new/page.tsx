@@ -101,7 +101,7 @@ export default function NewFormationPage() {
                                     value={formData.duration}
                                     onChange={handleChange}
                                     required
-                                    placeholder="Ex: 3 mois"
+                                    placeholder="Ex: 6 mois (paiement par mois proposé)"
                                     className="block w-full pl-10 pr-3 py-3 border border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all bg-gray-50/50 focus:bg-white hover:bg-white text-gray-800 placeholder-gray-400"
                                 />
                             </div>

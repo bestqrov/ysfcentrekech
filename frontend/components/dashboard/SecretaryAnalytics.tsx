@@ -74,8 +74,9 @@ export default function SecretaryAnalytics() {
                         color="border-blue-500"
                     />
                     <StatCard
-                        title="Montant Total"
-                        value={`${analytics.daily.total.toFixed(2)} DH`}
+                        title="Recette du jour"
+                        value={`${analytics.receivedToday.total.toLocaleString('fr-FR')} DH`}
+                        subtitle={`Soutien ${analytics.receivedToday.soutien.toLocaleString('fr-FR')} · Formation ${analytics.receivedToday.formation.toLocaleString('fr-FR')}`}
                         icon={DollarSign}
                         color="border-green-500"
                     />
@@ -110,7 +111,7 @@ export default function SecretaryAnalytics() {
                         color="border-blue-500"
                     />
                     <StatCard
-                        title="Montant Total"
+                        title="Montant des inscriptions"
                         value={`${analytics.monthly.total.toFixed(2)} DH`}
                         icon={DollarSign}
                         color="border-green-500"

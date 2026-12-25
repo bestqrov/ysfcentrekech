@@ -6,6 +6,7 @@ interface CreatePaymentData {
     method: string;
     note?: string;
     date?: Date;
+    inscriptionId?: string; // registration this money is for
     receiptNo?: number | null; // payments printed on one receipt share its number
 }
 
@@ -27,6 +28,10 @@ export const createPayment = async (data: CreatePaymentData) => {
         throw new Error('Student not found');
     }
 
+    if (data.inscriptionId && !(await prisma.inscription.count({ where: { id: data.inscriptionId, studentId } }))) {
+        throw new Error('Inscription not found');
+    }
+
     // Mirror INCOME transaction, linked so both can be corrected together
     const transaction = await createTransaction({
         type: 'INCOME',
@@ -43,6 +48,7 @@ export const createPayment = async (data: CreatePaymentData) => {
             method,
             note,
             date,
+            inscriptionId: data.inscriptionId,
             transactionId: transaction.id,
             receiptNo: data.receiptNo ?? (await nextReceiptNo()),
         },
@@ -88,6 +94,7 @@ export const getPaymentById = async (id: string) => {
 //   - "Paiement à l'inscription"                -> createStudent (students.service.ts, Soutien registration only — Formation registration never sets amountPaid there)
 //   - "Paiement pour inscription: SOUTIEN ..."   -> createInscription (inscriptions.service.ts)
 //   - "Paiement pour inscription: FORMATION ..." -> createInscription (inscriptions.service.ts)
+//   - "Versement formation: ..."              -> payInstallment (inscriptions.service.ts)
 //   - "[recu:Soutien:...] ..." / "[recu:Formation:...] ..." -> reçu reconciliation (admin/finance/recu page)
 // Anything else (e.g. the generic "Ajouter un paiement" form, free text) is
 // "OTHER" from this function alone — getRevenueBreakdownForMonth below adds
@@ -100,19 +107,20 @@ export const classifyPaymentNote = (note: string | null | undefined): PaymentCat
     if (note.startsWith("Paiement à l'inscription")) return 'SOUTIEN';
     if (note.startsWith('Paiement pour inscription: SOUTIEN')) return 'SOUTIEN';
     if (note.startsWith('Paiement pour inscription: FORMATION')) return 'FORMATION';
+    if (note.startsWith('Versement formation:')) return 'FORMATION';
     if (note.startsWith('[recu:Soutien:')) return 'SOUTIEN';
     if (note.startsWith('[recu:Formation:')) return 'FORMATION';
     return 'OTHER';
 };
 
-export const getRevenueBreakdownForMonth = async (): Promise<{ soutien: number; formation: number; other: number }> => {
+export const getRevenueBreakdownForMonth = () => {
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    endOfMonth.setHours(23, 59, 59, 999);
+    return getRevenueBreakdown(new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1));
+};
 
+export const getRevenueBreakdown = async (from: Date, before: Date): Promise<{ soutien: number; formation: number; other: number }> => {
     const payments = await prisma.payment.findMany({
-        where: { date: { gte: startOfMonth, lte: endOfMonth } },
+        where: { date: { gte: from, lt: before } },
         select: { studentId: true, amount: true, note: true },
     });
 
@@ -166,6 +174,27 @@ export const getRevenueBreakdownForMonth = async (): Promise<{ soutien: number; 
     return breakdown;
 };
 
+// Income entered by hand in Transactions (e.g. books sold). Payments already create
+// their own mirror INCOME transaction ('Paiement Scolarité'), so those are excluded.
+const manualIncomeBetween = async (from: Date, before: Date) =>
+    (await prisma.transaction.aggregate({
+        where: { type: 'INCOME', category: { not: 'Paiement Scolarité' }, date: { gte: from, lt: before } },
+        _sum: { amount: true },
+    }))._sum.amount || 0;
+
+const dayOf = (d: Date, offset = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset);
+
+// Money received from students on one day (the secretary's till: no other income)
+export const studentReceipts = async (day: Date) => {
+    const received = await getRevenueBreakdown(dayOf(day), dayOf(day, 1));
+    return { ...received, total: received.soutien + received.formation + received.other };
+};
+
+const receiptsOfDay = async (day: Date) => {
+    const [students, manual] = await Promise.all([studentReceipts(day), manualIncomeBetween(dayOf(day), dayOf(day, 1))]);
+    return { soutien: students.soutien, formation: students.formation, other: students.other + manual, total: students.total + manual };
+};
+
 export const getPaymentAnalytics = async () => {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -201,14 +230,13 @@ export const getPaymentAnalytics = async () => {
 
     const revenueBreakdown = await getRevenueBreakdownForMonth();
 
-    // Income entered by hand in Transactions (e.g. books sold). Payments already create
-    // their own mirror INCOME transaction ('Paiement Scolarité'), so those are excluded.
-    const manualIncome = (await prisma.transaction.aggregate({
-        where: { type: 'INCOME', category: { not: 'Paiement Scolarité' }, date: { gte: startOfMonth, lte: endOfMonth } },
-        _sum: { amount: true },
-    }))._sum.amount || 0;
+    const manualIncome = await manualIncomeBetween(startOfMonth, new Date(now.getFullYear(), now.getMonth() + 1, 1));
+
+    const [today, yesterday] = await Promise.all([receiptsOfDay(now), receiptsOfDay(dayOf(now, -1))]);
 
     return {
+        today,
+        receivedYesterday: yesterday.total,
         totalReceivedMonth: totalReceived + manualIncome,
         manualIncomeMonth: manualIncome,
         totalExpenses: totalExpenses,

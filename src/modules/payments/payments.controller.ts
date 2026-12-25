@@ -9,7 +9,7 @@ import { sendSuccess, sendError } from '../../utils/response';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { studentId, amount, method, note, date } = req.body;
+        const { studentId, amount, method, note, date, inscriptionId } = req.body;
 
         // Validate required fields
         if (!studentId || amount === undefined || !method) {
@@ -23,6 +23,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         }
 
         const paymentData: any = { studentId, amount, method };
+        if (inscriptionId) paymentData.inscriptionId = String(inscriptionId);
         if (note) paymentData.note = note;
         if (date) paymentData.date = new Date(date);
 

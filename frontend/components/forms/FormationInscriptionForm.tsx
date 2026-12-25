@@ -26,6 +26,7 @@ import { createStudent } from '@/lib/services/students';
 import { createInscription } from '@/lib/services/inscriptions';
 import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
 import { receiptNumberOf } from '@/lib/receiptNumber';
+import { MAX_INSTALLMENTS, dh, firstInstallment, monthsOfDuration } from '@/lib/installments';
 
 // Helper component for modern inputs with icons
 const ModernInput = ({ icon: Icon, label, required, ...props }: any) => (
@@ -71,6 +72,18 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
     const [photo, setPhoto] = useState<string | null>(null); // printed on the trainee card
     const [groups, setGroups] = useState<any[]>([]); // Formation Pro groups
     const [groupChoice, setGroupChoice] = useState<Record<string, string>>({}); // formationId -> groupId
+    // How each formation is paid: over `months` (1 = everything now), `paidNow` typed by hand
+    const [plans, setPlans] = useState<Record<string, { months?: number; paidNow?: string }>>({});
+    const setPlan = (id: string, p: { months?: number; paidNow?: string }) => setPlans(prev => ({ ...prev, [id]: { ...prev[id], ...p } }));
+    const planOf = (id: string) => {
+        const f = formations.find(x => x.id === id);
+        const price = f?.price || 0;
+        // A training of several months is proposed month by month
+        const months = price > 0 ? plans[id]?.months ?? monthsOfDuration(f?.duration) ?? 1 : 1;
+        const typed = plans[id]?.paidNow;
+        const paidNow = months === 1 ? price : typed !== undefined ? Number(typed) || 0 : firstInstallment(price, months);
+        return { price, months, paidNow, left: price - paidNow };
+    };
     useEffect(() => { loadFormationGroups().then(setGroups).catch(() => { }); }, []);
     // A formation with a single group: pre-select it
     useEffect(() => {
@@ -127,6 +140,8 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const wrong = formData.formation.find(id => planOf(id).paidNow < 0 || planOf(id).left < 0);
+        if (wrong) { alert(`${formations.find(f => f.id === wrong)?.name} : le montant payé dépasse le prix`); return; }
         try {
             setLoading(true);
 
@@ -148,6 +163,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 const formation = formations.find(f => f.id === formationId);
                 if (!formation) continue;
 
+                const plan = planOf(formationId);
                 const created = await createInscription({
                     studentId: studentData.id,
                     type: 'FORMATION',
@@ -156,6 +172,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                     amount: formation.price,
                     note: `Inscription Formation: ${formation.name}`,
                     status: 'ACTIVE',
+                    ...(plan.months > 1 ? { installments: plan.months, paidNow: plan.paidNow } : {}),
                     ...(first ? { receiptOf: first.id } : {}),
                 } as any);
                 first = first || created;
@@ -172,7 +189,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 receiptNo: first?.receiptNo,
                 name: formData.name,
                 phone: formData.gsm,
-                formations: formData.formation.map(id => formations.find(f => f.id === id)).filter(Boolean),
+                formations: formData.formation.filter(id => formations.some(f => f.id === id)).map(id => ({ name: formations.find(f => f.id === id)!.name, ...planOf(id) })),
                 total,
             });
             setShowSuccessModal(true);
@@ -189,8 +206,8 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
     const handlePrint = () => {
         if (!lastRegisteredStudent) return;
         const items = (lastRegisteredStudent.formations || []).map((f: any) => ({
-            description: f.name,
-            amount: Number(f.price) || 0,
+            description: f.months > 1 ? `${f.name} (reste ${dh(f.left)})` : f.name,
+            amount: f.paidNow,
         }));
         printSoutienReceipt(
             {
@@ -200,7 +217,7 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 issuedTo: lastRegisteredStudent.name,
                 paymentMethod: 'Cash',
                 items,
-                totalAmount: Number(lastRegisteredStudent.total) || items.reduce((t: number, i: { amount: number }) => t + i.amount, 0),
+                totalAmount: items.reduce((t: number, i: { amount: number }) => t + i.amount, 0),
             },
             {
                 schoolName: schoolProfile.schoolName,
@@ -222,10 +239,8 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
         }
     };
 
-    const total = formData.formation.reduce((sum, id) => {
-        const opt = formations.find(o => o.id === id);
-        return sum + (opt?.price || 0);
-    }, 0);
+    const total = formData.formation.reduce((sum, id) => sum + planOf(id).paidNow, 0);
+    const totalLeft = formData.formation.reduce((sum, id) => sum + planOf(id).left, 0);
 
     return (
         <div className="max-w-6xl mx-auto p-6 phone:p-0">
@@ -430,12 +445,28 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                                     ) : (
                                         formData.formation.map(id => {
                                             const opt = formations.find(o => o.id === id);
+                                            const plan = planOf(id);
                                             return (
                                                 <div key={id} className="bg-gray-800/50 p-4 rounded-xl border border-gray-700/50 space-y-2">
                                                     <div className="flex justify-between items-center">
                                                         <span className="font-medium text-gray-200">{opt?.name}</span>
                                                         <span className="font-bold text-blue-400">{opt?.price} DH</span>
                                                     </div>
+                                                    {plan.price > 0 && (
+                                                        <select value={plan.months} onChange={e => setPlan(id, { months: Number(e.target.value), paidNow: undefined })} aria-label={`Paiement ${opt?.name}`}
+                                                            className="w-full rounded-lg bg-gray-900 border border-gray-700 text-gray-200 text-sm px-3 py-2">
+                                                            <option value={1}>Payer en une fois</option>
+                                                            {Array.from({ length: MAX_INSTALLMENTS - 1 }, (_, i) => i + 2).filter(n => n <= 12 || n % 6 === 0 || n === plan.months).map(n =>
+                                                                <option key={n} value={n}>{n} mois × {dh(firstInstallment(plan.price, n))}</option>)}
+                                                        </select>
+                                                    )}
+                                                    {plan.months > 1 && (
+                                                        <label className="flex items-center justify-between gap-3 text-sm text-gray-300">
+                                                            Payé aujourd&apos;hui (DH)
+                                                            <input type="number" min="0" max={plan.price} value={plans[id]?.paidNow ?? String(plan.paidNow)} onChange={e => setPlan(id, { paidNow: e.target.value })}
+                                                                className="w-28 rounded-lg bg-gray-900 border border-gray-700 text-white text-right px-3 py-2" />
+                                                        </label>
+                                                    )}
                                                     {groupsOfFormation(groups, { id }).length > 0 ? (
                                                         <select value={groupChoice[id] || ''} onChange={e => setGroupChoice(c => ({ ...c, [id]: e.target.value }))}
                                                             className="w-full rounded-lg bg-gray-900 border border-gray-700 text-gray-200 text-sm px-3 py-2">
@@ -451,12 +482,17 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
 
                                 <div className="bg-gray-800 rounded-2xl p-6 phone:p-4 border border-gray-700">
                                     <div className="flex justify-between items-end">
-                                        <span className="text-gray-400 font-medium">Total à payer</span>
+                                        <span className="text-gray-400 font-medium">À payer aujourd&apos;hui</span>
                                         <div className="text-right">
                                             <span className="text-3xl phone:text-2xl font-bold text-white block">{total}</span>
                                             <span className="text-sm text-gray-400 font-medium">Dirhams (DH)</span>
                                         </div>
                                     </div>
+                                    {totalLeft > 0 && (
+                                        <p className="mt-3 pt-3 border-t border-gray-700 flex justify-between text-sm text-gray-300">
+                                            <span>Reste, par mois</span><b>{dh(totalLeft)}</b>
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>

@@ -198,6 +198,7 @@ model Inscription {
   date      DateTime        @default(now())
   note      String?
   receiptNo Int?            // number printed on the receipt
+  installments Int?         // training paid over this many months; absent = paid at registration
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
@@ -213,6 +214,7 @@ model Payment {
   method    String
   note      String?
   receiptNo Int?     // number printed on the receipt
+  inscriptionId String? @db.ObjectId // the registration this money is for
   transactionId String? @db.ObjectId // its mirror INCOME line in Transactions
   date      DateTime @default(now())
   createdAt DateTime @default(now())

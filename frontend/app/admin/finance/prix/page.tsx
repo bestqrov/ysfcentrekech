@@ -521,7 +521,7 @@ export default function PrixPage() {
                                                 <input
                                                     value={addForm.description}
                                                     onChange={(e) => setAddForm(f => ({ ...f, description: e.target.value }))}
-                                                    placeholder="Durée"
+                                                    placeholder="Ex : 6 mois"
                                                     className="w-full p-1.5 border rounded text-sm"
                                                 />
                                             </td>
