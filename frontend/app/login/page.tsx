@@ -67,22 +67,23 @@ export default function LoginPage() {
             </div>
 
             {/* Right Column: Login Form Container */}
-            <div className="w-full lg:w-1/2 h-screen flex flex-col px-8 sm:px-16 lg:px-24 py-4 lg:py-8 bg-white relative z-10 border-l border-slate-50 shadow-[-50px_0_100px_-50px_rgba(0,0,0,0.05)] overflow-y-auto lg:overflow-hidden custom-scrollbar">
-                <div className="max-w-md w-full mx-auto flex flex-col h-full">
+            <div className="w-full lg:w-1/2 h-screen flex flex-col px-8 sm:px-16 lg:px-24 py-4 lg:py-8 bg-white relative z-10 border-l border-slate-50 shadow-[-50px_0_100px_-50px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
+                <div className="max-w-md w-full mx-auto flex flex-col min-h-full shrink-0">
 
                     {/* Top Section: Banner */}
                     <div className="shrink-0 mb-4 lg:mb-6 animate-in fade-in slide-in-from-top-6 duration-700">
                         <div className="rounded-[2.5rem] overflow-hidden shadow-[0_15px_45px_rgba(0,0,0,0.08)] border-[3px] border-slate-50 transform hover:scale-[1.01] transition-all duration-500">
-                            <p className="w-full h-[160px] flex items-center justify-center bg-white text-5xl sm:text-6xl font-black tracking-tight text-slate-900">
+                            <p className="w-full h-[110px] sm:h-[120px] flex items-center justify-center bg-white text-5xl sm:text-6xl font-black tracking-tight text-slate-900">
                                 <span>Arwa<span className="text-indigo-600">Educ</span></span>
                             </p>
                         </div>
                     </div>
 
-                    {/* Middle Section: Header & Form (Grows to fill space) */}
-                    <div className="flex-1 flex flex-col justify-center min-h-0">
+                    {/* Middle Section: Header & Form (grows to fill the space, never shrinks: a short
+                        window scrolls instead of overlapping) */}
+                    <div className="grow shrink-0 flex flex-col justify-center">
                         {/* Welcome Header */}
-                        <div className="mb-6 lg:mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
+                        <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
                             <h1 className="text-4xl lg:text-5xl font-black tracking-tighter mb-2 text-slate-900 leading-tight">
                                 Espace <span className="text-indigo-600">Connexion</span>
                             </h1>
@@ -99,7 +100,7 @@ export default function LoginPage() {
                         )}
 
                         {/* Credentials Input Form */}
-                        <form onSubmit={handleSubmit} className="space-y-4 lg:space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
+                        <form onSubmit={handleSubmit} className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
                             <Input
                                 type="email"
                                 value={email}
@@ -120,8 +121,8 @@ export default function LoginPage() {
                                 placeholder="Mot de passe"
                             />
 
-                            <div className="pt-4 lg:pt-6">
-                                <Button className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2rem] font-black text-xl shadow-[0_20px_45px_-10px_rgba(79,70,229,0.4)] transform active:scale-[0.97] transition-all duration-300 flex items-center justify-center gap-4 group">
+                            <div className="pt-2">
+                                <Button className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2rem] font-black text-xl shadow-lg shadow-indigo-600/25 transform active:scale-[0.97] transition-all duration-300 flex items-center justify-center gap-4 group">
                                     Accéder au portail
                                     <svg className="w-6 h-6 transform group-hover:translate-x-1.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -137,8 +138,8 @@ export default function LoginPage() {
                     </div>
 
                     {/* Bottom Section: Footer/Hint (Stays at bottom) */}
-                    <div className="shrink-0 mt-8 pt-6 border-t border-slate-50 flex flex-col items-center gap-4 animate-in fade-in duration-1000 delay-500 text-center">
-                        <div className="flex flex-col gap-2 text-slate-400 font-medium text-xs mt-2">
+                    <div className="shrink-0 mt-6 pt-4 border-t border-slate-50 flex flex-col items-center gap-4 animate-in fade-in duration-1000 delay-500 text-center">
+                        <div className="flex flex-col gap-2 text-slate-400 font-medium text-xs">
                             <div className="flex items-center justify-center gap-2">
                                 <span>📧 Email :</span>
                                 <a href="mailto:advicermano@gmail.com" className="text-indigo-600 hover:underline font-bold">advicermano@gmail.com</a>
