@@ -3,7 +3,7 @@ import PhotoPicker from '@/components/cards/PhotoPicker';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
-import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail, CLASS_OPTIONS, yearOfPricingLevel } from '@/lib/levels';
+import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail, CLASS_OPTIONS, classesOfPricingLevel } from '@/lib/levels';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -61,7 +61,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         parentPhone: '',
         parentRelation: '',
         schoolLevel: '',
-        schoolYear: '', // Collège class (1 ASC…) or Lycée year (Tronc Commun…)
+        schoolYear: '', // class: CP… (Primaire), 1 ASC… (Collège), Tronc Commun… (Lycée)
         currentSchool: '',
     });
 
@@ -71,7 +71,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const [inscriptionFee, setInscriptionFee] = useState(100);
 
     // Dynamic subjects list from backend (price is now ignored/manual)
-    const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string, baseKey?: string }>>>({});
+    const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, years?: string[], baseKey?: string }>>>({});
 
     useEffect(() => {
         const fetchSubjects = async () => {
@@ -79,7 +79,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                 const response = await api.get('/pricing');
                 if (response.data.success) {
                     const pricingData = response.data.data;
-                    const newSubjects: Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string, baseKey?: string }>> = {};
+                    const newSubjects: Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, years?: string[], baseKey?: string }>> = {};
 
                     console.log("Pricing API response:", response.data);
                     pricingData.forEach((item: any) => {
@@ -130,8 +130,8 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                             price: item.price || 0,
                             subject: item.subject,
                             baseKey,
-                            // Lycée price reserved for one year ("1ère BAC"…), '' = every year
-                            year: CLASS_OPTIONS[level] ? yearOfPricingLevel(levelRaw) : '',
+                            // Price reserved for some classes ("CE1", "2 ASC", "1ère BAC"…), [] = every class
+                            years: CLASS_OPTIONS[level] ? classesOfPricingLevel(levelRaw) : [],
                         });
                     });
                     console.log("Processed Subjects:", newSubjects);
@@ -150,11 +150,12 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         const level = formData.schoolLevel;
         if (!level) return [];
         let list = availableSubjectsByLevel[level] || [];
-        // Collège / Lycée: prices of the chosen class; a class's own price replaces the general one
+        // Primaire / Collège / Lycée: prices of the chosen class; a class's own price replaces the general one
         const year = formData.schoolYear;
         if (CLASS_OPTIONS[level] && year) {
-            const own = new Set(list.filter(s => s.year === year).map(s => normalizeLevel(s.subject || '')));
-            list = list.filter(s => s.year ? s.year === year : !own.has(normalizeLevel(s.subject || '')));
+            const forYear = (s: { years?: string[] }) => !!s.years?.includes(year);
+            const own = new Set(list.filter(forYear).map(s => normalizeLevel(s.subject || '')));
+            list = list.filter(s => s.years?.length ? forYear(s) : !own.has(normalizeLevel(s.subject || '')));
         }
         return [
             ...list,
@@ -534,7 +535,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                                 <>
                                                                     <tr className="bg-blue-50">
                                                                         <td className="border border-gray-200 p-3 font-bold text-blue-800" colSpan={3}>
-                                                                            📐 LES Matières scientifiques
+                                                                            {isCom ? 'Communication' : 'Soutien scolaire'}
                                                                         </td>
                                                                     </tr>
                                                                     {scientificSubjects.map((subject) => (

@@ -645,3 +645,11 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - Prix › Communication › Ajouter une langue: نفس لائحة الأقسام ديال Soutien (CP… CE6، 1 ASC… 3 ASC، TRONC COMMUN، 1 BAC…، 2 BAC…) + **AUTRE** (خارج المدرسة). التسجيل في Communication يعرض «Classe (Collège)» / «Année (Lycée)» ولغات القسم المختار.
 - إصلاح: مادة/لغة موجودة في السلك كاملاً وفي قسم («COLLÈGE» و«2 ASC») كانت تُحفظ بمفتاح معدّل (`com_anglaise_2_asc`) فلا تطابق مجموعتها في Mensualités. الآن يُحفظ المفتاح العادي (`com_anglaise`) بثمن القسم، إلا إذا اختار التلميذ الثمنين معاً.
 
+---
+
+## 34. أقسام الابتدائي (Primaire) وعنوان المواد
+
+- مع Primaire في التسجيل (Soutien وCommunication) وفي تعديل التلميذ: **Classe (Primaire)** = CP، CE1، CE2، CM1، CM2، CE6.
+- مستوى Prix يمكن أن يخص عدة أقسام: «PRIMAIRE (CP-CE1-CE2)» يظهر لـ CP وCE1 وCE2، و«PRIMAIRE (CM1-CM2-6ème)» لـ CM1 وCM2 وCE6؛ «CE1» لـ CE1 وحده؛ «PRIMAIRE» لكل الأقسام (ويُعوَّض بثمن القسم إن وُجد لنفس المادة). نفس القاعدة في الاستيراد (CP، CE6، CM2…).
+- في جدول المواد عند التسجيل: «📐 LES Matières scientifiques» صار «Soutien scolaire» (و«Communication» في تسجيل Communication). الاختبار: 5/5.
+

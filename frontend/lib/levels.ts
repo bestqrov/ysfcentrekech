@@ -43,10 +43,12 @@ export const levelLabel = (raw?: string | null): string => {
 
 // Lycée years (client request): chosen under "Lycée" at registration
 export const LYCEE_YEARS = ['Tronc Commun', '1ère année Bac', '2ème année Bac', 'Bac Libre'];
-// Collège classes (client request)
+// Primaire and Collège classes (client request)
+export const PRIMAIRE_CLASSES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', 'CE6'];
 export const COLLEGE_CLASSES = ['1 ASC', '2 ASC', '3 ASC'];
 // Class choices shown under a level at registration (stored in Student.schoolYear)
 export const CLASS_OPTIONS: Record<string, { label: string; options: string[] }> = {
+    PRIMAIRE: { label: 'Classe (Primaire)', options: PRIMAIRE_CLASSES },
     COLLEGE: { label: 'Classe (Collège)', options: COLLEGE_CLASSES },
     LYCEE: { label: 'Année (Lycée)', options: LYCEE_YEARS },
 };
@@ -62,6 +64,16 @@ export const yearOfPricingLevel = (raw: string): string => {
     if (/\b1 ?(ERE|ER|E)?( ANNEE)? ?BAC\b|\bPREMIERE\b/.test(n)) return '1ère année Bac';
     if (/\b2 ?(EME|E)?( ANNEE)? ?BAC\b|\bDEUXIEME\b/.test(n)) return '2ème année Bac';
     return '';
+};
+
+// Classes a Prix level is reserved for: "CE1" -> [CE1], "PRIMAIRE (CP-CE1-CE2)" -> [CP, CE1, CE2],
+// "2 ASC" -> [2 ASC], "1ère BAC" -> [1ère année Bac]; [] = every class of the cycle
+export const classesOfPricingLevel = (raw: string): string[] => {
+    const n = normalizeLevel(raw).replace(/[^A-Z0-9]+/g, ' ');
+    const primaire = Array.from(new Set((n.match(/\b(CP|CE[1-6]|CM[12]|6 ?EME)\b/g) || []).map(t => (/^6/.test(t) ? 'CE6' : t))));
+    if (primaire.length) return primaire;
+    const one = yearOfPricingLevel(raw);
+    return one ? [one] : [];
 };
 
 // "Lycée · 1ère année Bac", "Collège"…

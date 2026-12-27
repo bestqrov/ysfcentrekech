@@ -97,8 +97,8 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (schoolLevel !== undefined) updateData.schoolLevel = schoolLevel;
         if (currentSchool !== undefined) updateData.currentSchool = currentSchool;
         if (schoolYear !== undefined) updateData.schoolYear = schoolYear || null;
-        // A class only exists for Collège (1 ASC…) and Lycée (Tronc Commun…)
-        if (schoolLevel !== undefined && schoolLevel !== 'LYCEE' && schoolLevel !== 'COLLEGE') updateData.schoolYear = null;
+        // A class only exists for Primaire (CP…), Collège (1 ASC…) and Lycée (Tronc Commun…)
+        if (schoolLevel !== undefined && !['PRIMAIRE', 'COLLEGE', 'LYCEE'].includes(schoolLevel)) updateData.schoolYear = null;
         if (subjects !== undefined) updateData.subjects = subjects;
         if (photo !== undefined) updateData.photo = photo;
         if (parentName !== undefined) updateData.parentName = parentName;

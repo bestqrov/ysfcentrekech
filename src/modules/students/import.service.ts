@@ -70,10 +70,21 @@ const dateOf = (raw: unknown): Date | undefined => {
 
 const levelOfPricing = (raw: string) => mapLevel(raw) || 'ALL';
 
-// Lycée year from the level cell or a Prix level: "1BAC", "1ère année Bac", "TC", "Bac libre"… ('' = not given)
-// Also the Collège class: "1AC", "2 ASC", "3ème année collège" -> "1 ASC"…
+// Classes a Prix level is for: "PRIMAIRE (CP-CE1-CE2)" -> [CP, CE1, CE2], "2 ASC" -> [2 ASC]; [] = whole cycle
+const classesOf = (raw: string): string[] => {
+    const n = norm(raw).toUpperCase().replace(/[^A-Z0-9]+/g, ' ');
+    const primaire = Array.from(new Set((n.match(/\b(CP|CE[1-6]|CM[12]|6 ?EME)\b/g) || []).map(t => (/^6/.test(t) ? 'CE6' : t))));
+    if (primaire.length) return primaire;
+    const one = lyceeYearOf(raw);
+    return one ? [one] : [];
+};
+
+// Class from the level cell or a Prix level: "1BAC", "1ère année Bac", "TC", "Bac libre"… ('' = not given)
+// Also the Collège class: "1AC", "2 ASC", "3ème année collège" -> "1 ASC"…, and the Primaire class (CP… CE6)
 export const lyceeYearOf = (raw: unknown): string => {
     const n = norm(raw).toUpperCase().replace(/[^A-Z0-9]+/g, ' ');
+    const primaire = /^(CP|CE[1-6]|CM[12])\b/.exec(n);
+    if (primaire) return primaire[1];
     const college = /^([123]) ?(A ?S?C|(EME|ERE|E)? ?ANNEE COLLEGE)\b/.exec(n);
     if (college) return `${college[1]} ASC`;
     if (/\bLIBRE\b/.test(n)) return 'Bac Libre';
@@ -114,15 +125,15 @@ export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
         // for this level (or for all levels). Languages are stored under a com_ key,
         // like a registration from Communication › Nouvelle inscription.
         const subjects: RowReport['subjects'] = [];
-        const year = level === 'LYCEE' || level === 'COLLEGE' ? lyceeYearOf(r.level) : '';
+        const year = level ? lyceeYearOf(r.level) : '';
         const pick = (raw: unknown, category: 'SOUTIEN' | 'COMMUNICATION') => {
             const com = category === 'COMMUNICATION';
             for (const label of clean(raw).split(/[,;/]|\s-\s/).map(clean).filter(Boolean)) {
                 // Lycée: a price reserved for the student's year comes before the general one
                 const forLevel = (level ? pricing.filter(p => (p.category || 'SOUTIEN') === category && [level, 'ALL'].includes(levelOfPricing(p.level || ''))
-                    && (!year || !lyceeYearOf(p.level) || lyceeYearOf(p.level) === year)) : [])
-                    // no year given: the general Lycée price first
-                    .sort((a, b) => (Number(!!lyceeYearOf(b.level)) - Number(!!lyceeYearOf(a.level))) * (year ? 1 : -1));
+                    && (!year || !classesOf(p.level).length || classesOf(p.level).includes(year))) : [])
+                    // no class given: the general price of the cycle first
+                    .sort((a, b) => (Number(!!classesOf(b.level).length) - Number(!!classesOf(a.level).length)) * (year ? 1 : -1));
                 const match = forLevel.find(p => tight(p.subject) === tight(label))
                     || (tight(label).length >= 3 ? forLevel.find(p => tight(p.subject).startsWith(tight(label))) : undefined);
                 if (!match) { if (level) warnings.push(`${com ? 'Langue' : 'Matière'} inconnue pour ce niveau : « ${label} » (ignorée)`); continue; }
@@ -177,7 +188,7 @@ export const importRows = async (rows: ImportRow[]) => {
                 parentPhone: phoneOf(src.parentPhone) || undefined,
                 parentRelation: clean(src.parentRelation) || undefined,
                 schoolLevel: r.level || undefined,
-                schoolYear: r.level === 'LYCEE' || r.level === 'COLLEGE' ? lyceeYearOf(src.level) || undefined : undefined,
+                schoolYear: r.level ? lyceeYearOf(src.level) || undefined : undefined,
                 currentSchool: clean(src.currentSchool) || undefined,
                 subjects: Object.fromEntries(r.subjects.map(s => [s.key, s.price])),
             } as any);
