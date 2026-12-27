@@ -83,7 +83,10 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
 
                     console.log("Pricing API response:", response.data);
                     pricingData.forEach((item: any) => {
-                        if (item.category !== department) return;
+                        // Soutien registration also offers the Communication languages of the level
+                        // (client request); the Communication form offers only them
+                        const comItem = item.category === 'COMMUNICATION';
+                        if (item.category !== department && !(department === 'SOUTIEN' && comItem)) return;
 
                         // Map the Prix page level (e.g. "LYCÉE", "PRIMAIRE (CP-CE1-CE2)",
                         // "1ère BAC", "DIVERS") to the form's level codes.
@@ -101,7 +104,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                             .replace(/[\u0300-\u036f]/g, "")
                             .replace(/\s+/g, '_');
                         // Communication keys are prefixed so they never mix with Soutien subjects
-                        if (isCom) key = `com_${key}`;
+                        if (comItem) key = `com_${key}`;
 
                         // Show the sub-level when the Prix level is more specific than the code
                         const detail = levelDetail(levelRaw, level);
@@ -117,7 +120,9 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                         // Determine category for UI grouping
                         let category = 'other';
                         const lowerSub = item.subject.toLowerCase();
-                        if (['maths', 'physique', 'svt', 'sciences'].some(s => lowerSub.includes(s))) {
+                        if (comItem) {
+                            category = 'communication';
+                        } else if (['maths', 'physique', 'svt', 'sciences'].some(s => lowerSub.includes(s))) {
                             category = 'scientific';
                         } else if (['francais', 'anglais', 'arabe', 'espagnole', 'allemande'].some(s => lowerSub.includes(s))) {
                             category = 'language';
@@ -171,7 +176,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
             .map(([key, price]) => {
                 const subjectInfo = getAvailableSubjects().find(s => s.key === key);
                 return {
-                    name: subjectInfo ? subjectInfo.label : key.replace('_', ' ').toUpperCase(),
+                    name: subjectInfo ? (subjectInfo.category === 'communication' && !isCom ? `Communication · ${subjectInfo.label}` : subjectInfo.label) : key.replace('_', ' ').toUpperCase(),
                     price: price
                 };
             });
@@ -528,6 +533,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                     const scientificSubjects = availableSubjects.filter(s => s.category === 'scientific');
                                                     const languageSubjects = availableSubjects.filter(s => s.category === 'language');
                                                     const otherSubjects = availableSubjects.filter(s => s.category === 'other');
+                                                    const communicationSubjects = availableSubjects.filter(s => s.category === 'communication');
 
                                                     return (
                                                         <>
@@ -607,6 +613,40 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                                         </td>
                                                                     </tr>
                                                                     {otherSubjects.map((subject) => (
+                                                                        <tr key={subject.key} className="hover:bg-gray-50 transition-colors">
+                                                                            <td className="border border-gray-200 p-3 pl-8">- {subject.label}</td>
+                                                                            <td className="border border-gray-200 p-3 text-center">
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    name={subject.key}
+                                                                                    checked={subjects[subject.key] !== undefined}
+                                                                                    onChange={handleSubjectChange}
+                                                                                    className="w-6 h-6 text-green-600 rounded focus:ring-green-500 cursor-pointer"
+                                                                                />
+                                                                            </td>
+                                                                            <td className="border border-gray-200 p-3 text-center">
+                                                                                <input
+                                                                                    type="number"
+                                                                                    value={subjects[subject.key] !== undefined ? subjects[subject.key] : ''}
+                                                                                    onChange={(e) => handlePriceChange(subject.key, e.target.value)}
+                                                                                    disabled={subjects[subject.key] === undefined}
+                                                                                    placeholder="0"
+                                                                                    className="w-full px-2 py-1 border border-gray-300 rounded text-right focus:border-green-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                                                                                />
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))}
+                                                                </>
+                                                            )}
+
+                                                            {communicationSubjects.length > 0 && (
+                                                                <>
+                                                                    <tr className="bg-cyan-50">
+                                                                        <td className="border border-gray-200 p-3 font-bold text-cyan-800" colSpan={3}>
+                                                                            🗣️ Communication (langues)
+                                                                        </td>
+                                                                    </tr>
+                                                                    {communicationSubjects.map((subject) => (
                                                                         <tr key={subject.key} className="hover:bg-gray-50 transition-colors">
                                                                             <td className="border border-gray-200 p-3 pl-8">- {subject.label}</td>
                                                                             <td className="border border-gray-200 p-3 text-center">
