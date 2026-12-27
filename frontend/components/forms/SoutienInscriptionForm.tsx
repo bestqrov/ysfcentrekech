@@ -653,6 +653,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                         <span className="font-semibold text-gray-700">Frais d'inscription</span>
                                     </div>
                                 </div>
+                                <p className="-mt-2 mb-3 ml-7 text-xs text-gray-500">Modifiable selon votre besoin</p>
                                 <div className="flex items-center gap-2">
                                     <input
                                         type="number"
