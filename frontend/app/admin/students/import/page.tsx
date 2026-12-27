@@ -35,26 +35,34 @@ export default function ImportStudentsPage() {
     const [groups, setGroups] = useState<any[]>([]);
 
     useEffect(() => {
-        api.get('/pricing').then(r => setPricing((r.data?.data || []).filter((p: any) => p.category === 'SOUTIEN'))).catch(() => { });
-        api.get('/groups', { params: { type: 'SOUTIEN' } }).then(r => setGroups(r.data?.data || [])).catch(() => { });
+        api.get('/pricing').then(r => setPricing((r.data?.data || []).filter((p: any) => ['SOUTIEN', 'COMMUNICATION'].includes(p.category)))).catch(() => { });
+        // Soutien and Communication groups (a student can be put in one from the file)
+        Promise.all(['SOUTIEN', 'COMMUNICATION'].map(type => api.get('/groups', { params: { type } })))
+            .then(rs => setGroups(rs.flatMap(r => r.data?.data || []))).catch(() => { });
     }, []);
 
     const downloadTemplate = async () => {
         const head = (v: string) => ({ value: v, fontWeight: 'bold' as const, backgroundColor: '#e0f2fe' });
         const sheet1 = [TEMPLATE.map(c => head(c.header)), ...[0, 1].map(i => TEMPLATE.map(c => ({ value: c.example[i] })))];
-        const subjectsByLevel = SCHOOL_LEVELS.map(l => [l.label, Array.from(new Set(pricing.filter(p => ['ALL', l.key].includes(mapPricingLevel(p.level || ''))).map(p => p.subject))).join(', ')]);
+        const namesByLevel = (category: string) => SCHOOL_LEVELS.map(l => [l.label, Array.from(new Set(pricing.filter(p => p.category === category && ['ALL', l.key].includes(mapPricingLevel(p.level || ''))).map(p => p.subject))).join(', ')]);
+        const subjectsByLevel = namesByLevel('SOUTIEN');
+        const languagesByLevel = namesByLevel('COMMUNICATION');
         const help = [
             [head('Colonne'), head('À remplir')],
             [{ value: 'Prénom' }, { value: 'Obligatoire' }],
             [{ value: 'Niveau' }, { value: 'Obligatoire : Primaire, Collège ou Lycée (CP… CE6, 1AC… 3AC, TC, 1BAC, 2BAC sont aussi acceptés)' }],
-            [{ value: 'Matières' }, { value: 'Séparées par des virgules, avec les noms de Finance › Prix (liste ci-dessous)' }],
-            [{ value: 'Groupe' }, { value: 'Facultatif : nom exact d’un groupe de soutien' }],
+            [{ value: 'Matières (Soutien)' }, { value: 'Séparées par des virgules, avec les noms de Finance › Prix (liste ci-dessous). Vide si l’élève ne fait que les langues' }],
+            [{ value: 'Langues (Communication)' }, { value: 'Séparées par des virgules : Française, Anglaise, Allemande… (section Communication de Finance › Prix). Vide si l’élève ne fait que le soutien' }],
+            [{ value: 'Groupe' }, { value: 'Facultatif : nom exact d’un groupe (soutien ou langues)' }],
             [{ value: '' }, { value: '' }],
             [head('Niveau'), head('Matières disponibles (Finance › Prix)')],
             ...subjectsByLevel.map(([a, b]) => [{ value: a }, { value: b || '—' }]),
             [{ value: '' }, { value: '' }],
-            [head('Groupes de soutien'), { value: '' }],
-            ...groups.map(g => [{ value: g.name }, { value: [g.subject, g.level].filter(Boolean).join(' · ') }]),
+            [head('Niveau'), head('Langues disponibles (Communication)')],
+            ...languagesByLevel.map(([a, b]) => [{ value: a }, { value: b || '—' }]),
+            [{ value: '' }, { value: '' }],
+            [head('Groupes'), { value: '' }],
+            ...groups.map(g => [{ value: g.name }, { value: [g.type === 'COMMUNICATION' ? 'Communication' : 'Soutien', g.subject, g.level].filter(Boolean).join(' · ') }]),
         ];
         await writeXlsxFile([sheet1, help] as any, {
             sheets: ['Élèves', 'Aide'],
@@ -148,7 +156,7 @@ export default function ImportStudentsPage() {
                     {!busy && <button onClick={() => fileRef.current?.click()} className="mt-3 rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">Choisir un fichier (.xlsx ou .csv)</button>}
                     <ol className="mt-6 mx-auto max-w-xl text-left text-sm text-gray-500 list-decimal ps-5 space-y-1">
                         <li>Téléchargez le modèle et remplissez une ligne par élève (Prénom et Niveau obligatoires).</li>
-                        <li>Matières : les noms de Finance › Prix, séparés par des virgules (voir l&apos;onglet « Aide » du modèle).</li>
+                        <li>Matières (Soutien) et Langues (Communication) : les noms de Finance › Prix, séparés par des virgules (voir l&apos;onglet « Aide » du modèle).</li>
                         <li>Envoyez le fichier : rien n&apos;est enregistré avant votre confirmation.</li>
                     </ol>
                 </div>
@@ -191,7 +199,7 @@ export default function ImportStudentsPage() {
                     <div className="overflow-x-auto rounded-2xl border bg-white dark:bg-gray-800">
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50 dark:bg-gray-900 text-left text-xs uppercase text-gray-500">
-                                <tr><th className="p-3">Ligne</th><th className="p-3">Élève</th><th className="p-3">Niveau</th><th className="p-3">Matières (mensualité)</th><th className="p-3">Groupe</th><th className="p-3">Statut</th>{!done && <th className="p-3"></th>}</tr>
+                                <tr><th className="p-3">Ligne</th><th className="p-3">Élève</th><th className="p-3">Niveau</th><th className="p-3">Matières / Langues (mensualité)</th><th className="p-3">Groupe</th><th className="p-3">Statut</th>{!done && <th className="p-3"></th>}</tr>
                             </thead>
                             <tbody className="divide-y dark:divide-gray-700">
                                 {shown.map(r => {
@@ -216,7 +224,7 @@ export default function ImportStudentsPage() {
                                                             </select>
                                                         </label>
                                                         {f('parentPhone', 'Téléphone parent', 'w-36')}{f('currentSchool', 'Établissement')}
-                                                        {f('subjects', 'Matières (virgules)', 'w-56')}{f('group', 'Groupe')}
+                                                        {f('subjects', 'Matières (virgules)', 'w-56')}{f('languages', 'Langues (virgules)', 'w-40')}{f('group', 'Groupe')}
                                                         <button onClick={saveEdit} className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">Valider</button>
                                                         <button onClick={() => setEditing(null)} className="rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold text-gray-600">Annuler</button>
                                                     </div>

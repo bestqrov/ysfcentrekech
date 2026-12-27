@@ -582,3 +582,12 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - السكرتيرة: نفس التقسيم حسب صلاحياتها.
 - صفحة Mensualités تعرض مجموعات الشعبة المختارة فقط (`?type=COMMUNICATION` أو الدعم). القائمة تميّز الصفحة النشطة حسب `?type=` أيضاً.
 
+---
+
+## 27. نموذج Excel للاستيراد: الأعمدة الجديدة
+
+- الأعمدة: Prénom، Nom، Téléphone élève، Fille ou fils de، Téléphone parent، Niveau، Établissement، **Matières (Soutien)**، **Langues (Communication)**، Groupe، Adresse (بدون تاريخ الازدياد، CIN، Lien de parenté).
+- «Langues (Communication)»: اللغات من قسم Communication في Prix لنفس المستوى، تُحفظ بمفتاح `com_` مع الثمن الشهري، والتلميذ يمكن أن يكون في القسمين في نفس السطر. Groupe يقبل مجموعة دعم أو مجموعة لغات.
+- ورقة «Aide»: المواد المتاحة لكل مستوى، اللغات المتاحة لكل مستوى، وكل المجموعات (Soutien / Communication).
+- الملفات القديمة («Matières»، «Langues») تُقرأ دائماً. الاختبار: 10/10.
+

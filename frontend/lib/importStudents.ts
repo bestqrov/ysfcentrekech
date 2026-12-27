@@ -2,7 +2,7 @@
 // row extraction, shared by the page and its tests.
 
 export type Field = 'name' | 'surname' | 'fullName' | 'birthDate' | 'birthPlace' | 'phone' | 'email' | 'cin' | 'address'
-    | 'parentName' | 'parentPhone' | 'parentRelation' | 'level' | 'currentSchool' | 'subjects' | 'group';
+    | 'parentName' | 'parentPhone' | 'parentRelation' | 'level' | 'currentSchool' | 'subjects' | 'languages' | 'group';
 
 // Template columns, in order
 export const TEMPLATE: { field: Field; header: string; example: [string, string] }[] = [
@@ -13,7 +13,8 @@ export const TEMPLATE: { field: Field; header: string; example: [string, string]
     { field: 'parentPhone', header: 'Téléphone parent', example: ['0612345678', '0698765432'] },
     { field: 'level', header: 'Niveau', example: ['Collège', 'Lycée'] },
     { field: 'currentSchool', header: 'Établissement', example: ['Collège Ibn Sina', 'Lycée Hassan II'] },
-    { field: 'subjects', header: 'Matières', example: ['Maths, Français', 'Physique, SVT'] },
+    { field: 'subjects', header: 'Matières (Soutien)', example: ['Maths, Français', 'Physique, SVT'] },
+    { field: 'languages', header: 'Langues (Communication)', example: ['Anglaise', ''] },
     { field: 'group', header: 'Groupe', example: ['', ''] },
     { field: 'address', header: 'Adresse', example: ['', ''] },
 ];
@@ -36,7 +37,8 @@ add('parentPhone', 'téléphone parent', 'tel parent', 'gsm parent', 'téléphon
 add('parentRelation', 'lien de parenté', 'lien', 'relation', 'صلة القرابة');
 add('level', 'niveau', 'niveau scolaire', 'classe', 'المستوى');
 add('currentSchool', 'établissement', 'etablissement', 'école', 'ecole', 'المؤسسة');
-add('subjects', 'matières', 'matieres', 'matière', 'cours', 'المواد');
+add('subjects', 'matières', 'matieres', 'matière', 'cours', 'matières (soutien)', 'matières soutien', 'المواد');
+add('languages', 'langues (communication)', 'langues', 'langue', 'communication', 'langues communication', 'اللغات');
 add('group', 'groupe', 'المجموعة');
 
 export const cellText = (v: unknown) => {

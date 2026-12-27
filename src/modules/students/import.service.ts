@@ -17,7 +17,7 @@ export interface ImportRow {
     phone?: string; email?: string; cin?: string; address?: string;
     parentName?: string; parentPhone?: string; parentRelation?: string;
     level?: string; currentSchool?: string;
-    subjects?: string; group?: string;
+    subjects?: string; languages?: string; group?: string;
 }
 
 export type RowStatus = 'ok' | 'duplicate' | 'error';
@@ -71,7 +71,7 @@ const levelOfPricing = (raw: string) => mapLevel(raw) || 'ALL';
 
 export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
     const [pricing, groups, existing] = await Promise.all([
-        prisma.pricing.findMany({ where: { category: 'SOUTIEN' }, select: { subject: true, level: true, price: true } }),
+        prisma.pricing.findMany({ where: { category: { in: ['SOUTIEN', 'COMMUNICATION'] } }, select: { subject: true, level: true, price: true, category: true } }),
         prisma.group.findMany({ where: { type: { not: 'FORMATION' } }, select: { id: true, name: true } }),
         prisma.student.findMany({ where: notArchived, select: { name: true, surname: true, phone: true, parentPhone: true } }),
     ]);
@@ -96,16 +96,23 @@ export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
         if (!parentPhone && !phone) warnings.push('Aucun téléphone');
         if (clean(r.birthDate) && !dateOf(r.birthDate)) warnings.push(`Date de naissance illisible : « ${clean(r.birthDate)} »`);
 
-        // Subjects: names from Finance › Prix for this level (or for all levels)
+        // Subjects (Soutien) and languages (Communication): names from Finance › Prix
+        // for this level (or for all levels). Languages are stored under a com_ key,
+        // like a registration from Communication › Nouvelle inscription.
         const subjects: RowReport['subjects'] = [];
-        for (const label of clean(r.subjects).split(/[,;/]|\s-\s/).map(clean).filter(Boolean)) {
-            const forLevel = level ? pricing.filter(p => [level, 'ALL'].includes(levelOfPricing(p.level || ''))) : [];
-            const match = forLevel.find(p => tight(p.subject) === tight(label))
-                || (tight(label).length >= 3 ? forLevel.find(p => tight(p.subject).startsWith(tight(label))) : undefined);
-            if (!match) { if (level) warnings.push(`Matière inconnue pour ce niveau : « ${label} » (ignorée)`); continue; }
-            const key = normalizeSubjectKey(match.subject);
-            if (!subjects.some(s => s.key === key)) subjects.push({ key, label: match.subject, price: Number(match.price) || 0 });
-        }
+        const pick = (raw: unknown, category: 'SOUTIEN' | 'COMMUNICATION') => {
+            const com = category === 'COMMUNICATION';
+            for (const label of clean(raw).split(/[,;/]|\s-\s/).map(clean).filter(Boolean)) {
+                const forLevel = level ? pricing.filter(p => (p.category || 'SOUTIEN') === category && [level, 'ALL'].includes(levelOfPricing(p.level || ''))) : [];
+                const match = forLevel.find(p => tight(p.subject) === tight(label))
+                    || (tight(label).length >= 3 ? forLevel.find(p => tight(p.subject).startsWith(tight(label))) : undefined);
+                if (!match) { if (level) warnings.push(`${com ? 'Langue' : 'Matière'} inconnue pour ce niveau : « ${label} » (ignorée)`); continue; }
+                const key = (com ? 'com_' : '') + normalizeSubjectKey(match.subject);
+                if (!subjects.some(s => s.key === key)) subjects.push({ key, label: com ? `Communication · ${match.subject}` : match.subject, price: Number(match.price) || 0 });
+            }
+        };
+        pick(r.subjects, 'SOUTIEN');
+        pick(r.languages, 'COMMUNICATION');
 
         let group: string | null = null;
         if (clean(r.group)) {
