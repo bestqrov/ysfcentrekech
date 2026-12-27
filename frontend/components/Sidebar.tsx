@@ -14,7 +14,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages } from 'lucide-react';
+import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages, PlusCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -49,83 +49,71 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     );
   };
 
-  // Menu ordered by how often each page is used: the reception's daily work
-  // first, then organisation, then the pages opened now and then.
-  // `section` starts a heading in the menu.
+  // Menu by department: the pages every department shares first, then one
+  // section per department (Soutien scolaire, Communication, Formation Pro)
+  // with only its own pages, then organisation, money and set-up.
+  // `section` starts a heading in the menu (collapsible, remembered).
+  const c = (border: string, text: string) => ({ activeColor: `bg-[#334155]/50 ${border}`, iconColor: text });
   const adminMenuItems = [
     // Dashboard on its own at the top (always visible, opened after login)
-    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
-    { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/admin/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
-    { id: 'mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
-    { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/admin/impayes', activeColor: 'bg-[#334155]/50 border-[#F87171]', iconColor: 'text-[#F87171]' },
-    { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
-    { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },
-    { id: 'presence', label: 'Présence', icon: Calendar, path: '/admin/presence', activeColor: 'bg-[#334155]/50 border-[#F472B6]', iconColor: 'text-[#F472B6]' },
-    { id: 'presence-profs', label: 'Présence profs', icon: UserCheck, path: '/admin/presence-professeurs', activeColor: 'bg-[#334155]/50 border-[#4ADE80]', iconColor: 'text-[#4ADE80]' },
-    { id: 'recus', label: 'Reçus', icon: Receipt, path: '/admin/finance/recu', activeColor: 'bg-[#334155]/50 border-[#2DD4BF]', iconColor: 'text-[#2DD4BF]' },
+    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', ...c('border-[#60A5FA]', 'text-[#60A5FA]') },
+    // ---- Shared by all departments ----
+    { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/admin/pointage', ...c('border-[#F97316]', 'text-[#F97316]') },
+    { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', ...c('border-[#A5B4FC]', 'text-[#A5B4FC]') },
+    { id: 'presence', label: 'Présence', icon: Calendar, path: '/admin/presence', ...c('border-[#F472B6]', 'text-[#F472B6]') },
+    { id: 'presence-profs', label: 'Présence profs', icon: UserCheck, path: '/admin/presence-professeurs', ...c('border-[#4ADE80]', 'text-[#4ADE80]') },
+    { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/admin/impayes', ...c('border-[#F87171]', 'text-[#F87171]') },
+    { id: 'recus', label: 'Reçus', icon: Receipt, path: '/admin/finance/recu', ...c('border-[#2DD4BF]', 'text-[#2DD4BF]') },
+    // ---- Soutien scolaire ----
+    { section: 'Soutien scolaire', id: 'soutien-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', ...c('border-[#818CF8]', 'text-[#818CF8]') },
+    { id: 'soutien-mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite', ...c('border-[#34D399]', 'text-[#34D399]') },
+    { id: 'soutien-groupes', label: 'Groupes', icon: Layers, path: '/admin/groups', ...c('border-[#818CF8]', 'text-[#818CF8]') },
+    { id: 'etat-soutien', label: 'État du soutien', icon: BarChart3, path: '/admin/soutien-scolaire', ...c('border-[#34D399]', 'text-[#34D399]') },
+    // ---- Communication (languages) ----
+    { section: 'Communication', id: 'com-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/communication/inscription', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { id: 'com-mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite?type=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { id: 'com-groupes', label: 'Groupes de langues', icon: Languages, path: '/admin/groups?type=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    // ---- Formation Pro ----
+    { section: 'Formation Pro', id: 'fp-inscrits', label: 'Inscrits & état', icon: Briefcase, path: '/admin/formation-pro', ...c('border-[#C084FC]', 'text-[#C084FC]') },
+    { id: 'fp-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/formation-pro/inscription', ...c('border-[#C084FC]', 'text-[#C084FC]') },
+    { id: 'fp-new', label: 'Nouvelle formation', icon: PlusCircle, path: '/admin/formation-pro/new', ...c('border-[#C084FC]', 'text-[#C084FC]') },
+    { id: 'fp-groupes', label: 'Groupes de formation', icon: Layers, path: '/admin/groups?type=FORMATION', ...c('border-[#C084FC]', 'text-[#C084FC]') },
     // ---- Organisation ----
-    { section: 'Organisation', id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/admin/emploi-du-temps', activeColor: 'bg-[#334155]/50 border-[#A78BFA]', iconColor: 'text-[#A78BFA]' },
-    { id: 'groupes', label: 'Groupes', icon: Layers, path: '/admin/groups', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
-    { id: 'notifications', label: 'Notifications', icon: Megaphone, path: '/admin/notifications', activeColor: 'bg-[#334155]/50 border-[#38BDF8]', iconColor: 'text-[#38BDF8]' },
-    { id: 'vacances', label: 'Vacances & fêtes', icon: CalendarHeart, path: '/admin/vacances', activeColor: 'bg-[#334155]/50 border-[#FB7185]', iconColor: 'text-[#FB7185]' },
-    {
-      id: 'formation', label: 'Formation Pro', icon: Briefcase, activeColor: 'bg-[#334155]/50 border-[#C084FC]', iconColor: 'text-[#C084FC]',
-      submenu: [
-        { label: 'Inscrits & état', path: '/admin/formation-pro' },
-        { label: 'Nouvelle inscription', path: '/admin/formation-pro/inscription' },
-        { label: 'Nouvelle formation', path: '/admin/formation-pro/new' },
-        { label: 'Groupes de formation', path: '/admin/groups?type=FORMATION' },
-      ]
-    },
-    {
-      id: 'communication', label: 'Communication', icon: Languages, activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]',
-      submenu: [
-        { label: 'Nouvelle inscription', path: '/admin/communication/inscription' },
-        { label: 'Groupes de langues', path: '/admin/groups?type=COMMUNICATION' },
-      ]
-    },
-    { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents', activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]' },
+    { section: 'Organisation', id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/admin/emploi-du-temps', ...c('border-[#A78BFA]', 'text-[#A78BFA]') },
+    { id: 'notifications', label: 'Notifications', icon: Megaphone, path: '/admin/notifications', ...c('border-[#38BDF8]', 'text-[#38BDF8]') },
+    { id: 'vacances', label: 'Vacances & fêtes', icon: CalendarHeart, path: '/admin/vacances', ...c('border-[#FB7185]', 'text-[#FB7185]') },
+    { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
     // ---- Money ----
-    { section: 'Finance', id: 'etat-soutien', label: 'État du soutien', icon: BarChart3, path: '/admin/soutien-scolaire', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
-    { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight, path: '/admin/finance/transactions', activeColor: 'bg-[#334155]/50 border-[#4ADE80]', iconColor: 'text-[#4ADE80]' },
-    { id: 'salaires', label: 'Salaires', icon: Banknote, path: '/admin/finance/paiements', activeColor: 'bg-[#334155]/50 border-[#FACC15]', iconColor: 'text-[#FACC15]' },
-    { id: 'prix', label: 'Prix', icon: Tag, path: '/admin/finance/prix', activeColor: 'bg-[#334155]/50 border-[#F472B6]', iconColor: 'text-[#F472B6]' },
+    { section: 'Finance', id: 'transactions', label: 'Transactions', icon: ArrowLeftRight, path: '/admin/finance/transactions', ...c('border-[#4ADE80]', 'text-[#4ADE80]') },
+    { id: 'salaires', label: 'Salaires', icon: Banknote, path: '/admin/finance/paiements', ...c('border-[#FACC15]', 'text-[#FACC15]') },
+    { id: 'prix', label: 'Prix', icon: Tag, path: '/admin/finance/prix', ...c('border-[#F472B6]', 'text-[#F472B6]') },
     // ---- Set up once ----
     {
-      section: 'Administration', id: 'personnel', label: 'Personnel', icon: Users, activeColor: 'bg-[#334155]/50 border-[#FB923C]', iconColor: 'text-[#FB923C]',
+      section: 'Administration', id: 'personnel', label: 'Personnel', icon: Users, ...c('border-[#FB923C]', 'text-[#FB923C]'),
       submenu: [
         { label: 'Professeurs', path: '/admin/teachers' },
         { label: 'Secrétaires', path: '/admin/secretaire' },
         { label: 'Utilisateurs', path: '/admin/users' },
       ]
     },
-    { id: 'salles', label: 'Salles', icon: Building, path: '/admin/finance/salles', activeColor: 'bg-[#334155]/50 border-[#FBBF24]', iconColor: 'text-[#FBBF24]' },
-    { id: 'settings', label: 'Paramètres', icon: Settings, path: '/admin/settings', activeColor: 'bg-[#334155]/50 border-[#9CA3AF]', iconColor: 'text-[#9CA3AF]' },
+    { id: 'salles', label: 'Salles', icon: Building, path: '/admin/finance/salles', ...c('border-[#FBBF24]', 'text-[#FBBF24]') },
+    { id: 'settings', label: 'Paramètres', icon: Settings, path: '/admin/settings', ...c('border-[#9CA3AF]', 'text-[#9CA3AF]') },
   ];
 
-  /* Secretary Menu Items (same order; filtered by her permissions below) */
+  /* Secretary Menu Items (same layout; filtered by her permissions below) */
   const secretaryMenuItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/secretary', activeColor: 'bg-[#334155]/50 border-[#60A5FA]', iconColor: 'text-[#60A5FA]' },
-    { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/secretary/pointage', activeColor: 'bg-[#334155]/50 border-[#F97316]', iconColor: 'text-[#F97316]' },
-    { id: 'mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
-    { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/secretary/impayes', activeColor: 'bg-[#334155]/50 border-[#F87171]', iconColor: 'text-[#F87171]' },
-    { id: 'inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/inscriptions', activeColor: 'bg-[#334155]/50 border-[#818CF8]', iconColor: 'text-[#818CF8]' },
-    { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students', activeColor: 'bg-[#334155]/50 border-[#A5B4FC]', iconColor: 'text-[#A5B4FC]' },
-    { id: 'recus', label: 'Reçus', icon: Receipt, path: '/secretary/recus', activeColor: 'bg-[#334155]/50 border-[#2DD4BF]', iconColor: 'text-[#2DD4BF]' },
-    {
-      section: 'Organisation', id: 'formation', label: 'Formation Pro', icon: Briefcase, activeColor: 'bg-[#334155]/50 border-[#C084FC]', iconColor: 'text-[#C084FC]',
-      submenu: [
-        { label: 'Inscrits & paiements', path: '/secretary/formation-pro' },
-        { label: 'Nouvelle inscription', path: '/secretary/formation-pro/inscription' },
-      ]
-    },
-    {
-      id: 'communication', label: 'Communication', icon: Languages, activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]',
-      submenu: [
-        { label: 'Nouvelle inscription', path: '/secretary/communication/inscription' },
-      ]
-    },
-    { id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/secretary/emploi-du-temps', activeColor: 'bg-[#334155]/50 border-[#A78BFA]', iconColor: 'text-[#A78BFA]' },
+    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/secretary', ...c('border-[#60A5FA]', 'text-[#60A5FA]') },
+    { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/secretary/pointage', ...c('border-[#F97316]', 'text-[#F97316]') },
+    { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students', ...c('border-[#A5B4FC]', 'text-[#A5B4FC]') },
+    { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/secretary/impayes', ...c('border-[#F87171]', 'text-[#F87171]') },
+    { id: 'recus', label: 'Reçus', icon: Receipt, path: '/secretary/recus', ...c('border-[#2DD4BF]', 'text-[#2DD4BF]') },
+    { section: 'Soutien scolaire', id: 'soutien-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/inscriptions', ...c('border-[#818CF8]', 'text-[#818CF8]') },
+    { id: 'soutien-mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite', ...c('border-[#34D399]', 'text-[#34D399]') },
+    { section: 'Communication', id: 'com-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/communication/inscription', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { id: 'com-mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite?type=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { section: 'Formation Pro', id: 'fp-inscrits', label: 'Inscrits & paiements', icon: Briefcase, path: '/secretary/formation-pro', ...c('border-[#C084FC]', 'text-[#C084FC]') },
+    { id: 'fp-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/formation-pro/inscription', ...c('border-[#C084FC]', 'text-[#C084FC]') },
+    { section: 'Organisation', id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/secretary/emploi-du-temps', ...c('border-[#A78BFA]', 'text-[#A78BFA]') },
   ];
 
   // A secretary only sees the sections the admin opened for her
@@ -149,6 +137,16 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     const shown = allowedSecretaryItems.find((x: any) => x.id === item.id) as any;
     if (shown && lastSection && !allowedSecretaryItems.some((x: any) => x.section === lastSection)) shown.section = lastSection;
   });
+
+  // Query string of the page (?type=COMMUNICATION…): several menu entries share one page
+  const [search, setSearch] = useState('');
+  useEffect(() => { setSearch(window.location.search); }, [currentPath]);
+  const pathMatches = (path: string) => {
+    const [base, query] = path.split('?');
+    if (base !== currentPath) return false;
+    const type = new URLSearchParams(search).get('type') || '';
+    return (new URLSearchParams(query || '').get('type') || '') === type;
+  };
 
   const menuItems = (effectiveRole === 'ADMIN' || effectiveRole === 'SUPER_ADMIN') ? adminMenuItems : allowedSecretaryItems;
 
@@ -182,6 +180,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
   }, [currentPath]);
 
   const handleNavigation = (path: string) => {
+    setSearch(path.includes('?') ? path.slice(path.indexOf('?')) : '');
     router.push(path);
     setIsMobileMenuOpen(false);
   };
@@ -191,8 +190,8 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
   };
 
   const isActive = (item: any) => {
-    if (item.path) return currentPath === item.path;
-    if (item.submenu) return item.submenu.some((sub: any) => currentPath === sub.path);
+    if (item.path) return pathMatches(item.path);
+    if (item.submenu) return item.submenu.some((sub: any) => pathMatches(sub.path));
     return false;
   };
 

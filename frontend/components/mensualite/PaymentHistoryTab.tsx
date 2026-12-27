@@ -11,7 +11,7 @@ interface Group {
     subject?: string;
 }
 
-export default function PaymentHistoryTab() {
+export default function PaymentHistoryTab({ department = 'SOUTIEN' }: { department?: 'SOUTIEN' | 'COMMUNICATION' }) {
     const [groups, setGroups] = useState<Group[]>([]);
     const [month, setMonth] = useState('');
     const [groupId, setGroupId] = useState('');
@@ -20,9 +20,8 @@ export default function PaymentHistoryTab() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        Promise.all([groupsService.getAll('SOUTIEN'), groupsService.getAll('COMMUNICATION')])
-            .then(([a, b]) => setGroups([...(a || []), ...(b || [])])).catch(() => setError('Impossible de charger les groupes'));
-    }, []);
+        groupsService.getAll(department).then((list) => setGroups(list || [])).catch(() => setError('Impossible de charger les groupes'));
+    }, [department]);
 
     useEffect(() => {
         let cancelled = false;

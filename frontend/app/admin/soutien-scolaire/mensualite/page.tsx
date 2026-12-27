@@ -1,23 +1,35 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import GroupTuitionTab from '@/components/mensualite/GroupTuitionTab';
 import PaymentHistoryTab from '@/components/mensualite/PaymentHistoryTab';
 import NewPaymentModal from '@/components/mensualite/NewPaymentModal';
 
+// One screen per department: ?type=COMMUNICATION shows the language groups,
+// no parameter shows Soutien scolaire (each has its own entry in the menu).
 export default function MensualitePage() {
+    return (
+        <Suspense fallback={null}>
+            <MensualiteContent />
+        </Suspense>
+    );
+}
+
+function MensualiteContent() {
+    const department: 'SOUTIEN' | 'COMMUNICATION' = useSearchParams().get('type') === 'COMMUNICATION' ? 'COMMUNICATION' : 'SOUTIEN';
     const [showNewPayment, setShowNewPayment] = useState(false);
     const [tab, setTab] = useState<'overview' | 'history'>('overview');
 
     return (
         <div className="p-6 phone:p-0 space-y-6">
-            <NewPaymentModal open={showNewPayment} onClose={() => setShowNewPayment(false)} />
+            <NewPaymentModal open={showNewPayment} onClose={() => setShowNewPayment(false)} department={department} />
 
             <div className="flex items-center justify-between phone:flex-wrap phone:gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Mensualités Soutien Scolaire</h1>
-                    <p className="text-gray-500 mt-1">Suivi des paiements mensuels par matière</p>
+                    <h1 className="text-2xl font-bold text-gray-800">{department === 'COMMUNICATION' ? 'Mensualités Communication (langues)' : 'Mensualités Soutien Scolaire'}</h1>
+                    <p className="text-gray-500 mt-1">{department === 'COMMUNICATION' ? 'Suivi des paiements mensuels par langue' : 'Suivi des paiements mensuels par matière'}</p>
                 </div>
                 <button
                     onClick={() => setShowNewPayment(true)}
@@ -47,7 +59,7 @@ export default function MensualitePage() {
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 phone:p-4">
-                {tab === 'overview' ? <GroupTuitionTab /> : <PaymentHistoryTab />}
+                {tab === 'overview' ? <GroupTuitionTab key={department} department={department} /> : <PaymentHistoryTab key={department} department={department} />}
             </div>
         </div>
     );

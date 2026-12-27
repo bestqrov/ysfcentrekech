@@ -21,7 +21,7 @@ export const SECRETARY_SECTIONS: SecretarySection[] = [
 
 // Section a secretary page belongs to (null = always open, e.g. the dashboard)
 export const sectionForPath = (path: string): SecretarySection | null =>
-    SECRETARY_SECTIONS.find(s => s.paths.includes(path.replace(/\/$/, ''))) || null;
+    SECRETARY_SECTIONS.find(s => s.paths.includes(path.split('?')[0].replace(/\/$/, ''))) || null;
 
 export const hasPermission = (permissions: string[] | undefined, key: string) =>
     !!permissions?.includes(key);

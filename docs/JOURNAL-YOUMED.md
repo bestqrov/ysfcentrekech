@@ -570,3 +570,15 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 
 **الاختبار:** 13/13 (ثمن، تسجيل، رقم CM، مجموعة، شهرية، مداخيل اليوم والشهر، شبكة التلميذ) + تسجيل Soutien يبقى ST ومداخيله لا تتغير.
 
+---
+
+## 26. القائمة حسب الشعب
+
+- **Au quotidien** (مشترك): Pointage، Élèves، Présence، Présence profs، Impayés، Reçus.
+- **Soutien scolaire:** Nouvelle inscription، Mensualités، Groupes، État du soutien.
+- **Communication:** Nouvelle inscription، Mensualités (`?type=COMMUNICATION`)، Groupes de langues.
+- **Formation Pro:** Inscrits & état، Nouvelle inscription، Nouvelle formation، Groupes de formation.
+- ثم Organisation (Emploi du temps، Notifications، Vacances، Documents)، Finance (Transactions، Salaires، Prix)، Administration.
+- السكرتيرة: نفس التقسيم حسب صلاحياتها.
+- صفحة Mensualités تعرض مجموعات الشعبة المختارة فقط (`?type=COMMUNICATION` أو الدعم). القائمة تميّز الصفحة النشطة حسب `?type=` أيضاً.
+

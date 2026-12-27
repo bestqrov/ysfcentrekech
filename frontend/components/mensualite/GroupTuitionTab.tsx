@@ -20,7 +20,7 @@ const STATUS_STYLES: Record<TuitionRow['status'], { label: string; className: st
     PENDING: { label: 'Impayé', className: 'bg-red-100 text-red-700' },
 };
 
-export default function GroupTuitionTab() {
+export default function GroupTuitionTab({ department = 'SOUTIEN' }: { department?: 'SOUTIEN' | 'COMMUNICATION' }) {
     const [groups, setGroups] = useState<Group[]>([]);
     const [groupId, setGroupId] = useState('');
     const [month, setMonth] = useState(getCurrentAcademicMonth());
@@ -30,10 +30,9 @@ export default function GroupTuitionTab() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        // Soutien + Communication (languages) groups: both are paid by the month
-        Promise.all([groupsService.getAll('SOUTIEN'), groupsService.getAll('COMMUNICATION')])
-            .then(([a, b]) => setGroups([...(a || []), ...(b || [])])).catch(() => setError('Impossible de charger les groupes'));
-    }, []);
+        // Groups of this department only (Soutien or Communication)
+        groupsService.getAll(department).then((list) => setGroups(list || [])).catch(() => setError('Impossible de charger les groupes'));
+    }, [department]);
 
     useEffect(() => {
         if (!groupId) {
@@ -98,7 +97,7 @@ export default function GroupTuitionTab() {
                     <option value="">Sélectionner un groupe</option>
                     {groups.map((g) => (
                         <option key={g.id} value={g.id}>
-                            {g.type === 'COMMUNICATION' ? 'Communication · ' : ''}{g.name} {g.subject ? `(${g.subject})` : ''}
+                            {g.name} {g.subject ? `(${g.subject})` : ''}
                         </option>
                     ))}
                 </select>

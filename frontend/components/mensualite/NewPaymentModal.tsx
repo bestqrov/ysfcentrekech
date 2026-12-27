@@ -23,9 +23,10 @@ interface Group {
 interface Props {
     open: boolean;
     onClose: () => void;
+    department?: 'SOUTIEN' | 'COMMUNICATION';
 }
 
-export default function NewPaymentModal({ open, onClose }: Props) {
+export default function NewPaymentModal({ open, onClose, department = 'SOUTIEN' }: Props) {
     const [mode, setMode] = useState<'search' | 'group'>('search');
     const [allStudents, setAllStudents] = useState<StudentOption[]>([]);
     const [query, setQuery] = useState('');
@@ -42,10 +43,9 @@ export default function NewPaymentModal({ open, onClose }: Props) {
         setSelected(null);
         setLoadError('');
         getStudents().then(setAllStudents).catch(() => setLoadError('Impossible de charger les élèves'));
-        // Soutien + Communication (languages) groups: both are paid by the month
-        Promise.all([groupsService.getAll('SOUTIEN'), groupsService.getAll('COMMUNICATION')])
-            .then(([a, b]) => setGroups([...(a || []), ...(b || [])])).catch(() => setLoadError('Impossible de charger les groupes'));
-    }, [open]);
+        // Groups of this department only (Soutien or Communication)
+        groupsService.getAll(department).then((list) => setGroups(list || [])).catch(() => setLoadError('Impossible de charger les groupes'));
+    }, [open, department]);
 
     const matches = useMemo(() => {
         if (!query.trim()) return [];
@@ -145,7 +145,7 @@ export default function NewPaymentModal({ open, onClose }: Props) {
                                 <option value="">Sélectionner un groupe/classe...</option>
                                 {groups.map((g) => (
                                     <option key={g.id} value={g.id}>
-                                        {g.type === 'COMMUNICATION' ? 'Communication · ' : ''}{g.name} {g.subject ? `(${g.subject})` : ''}
+                                        {g.name} {g.subject ? `(${g.subject})` : ''}
                                     </option>
                                 ))}
                             </select>
