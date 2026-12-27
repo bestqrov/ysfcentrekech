@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import readXlsxFile from 'read-excel-file';
 import writeXlsxFile from 'write-excel-file';
-import { Download, FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, XCircle, Loader2, ArrowLeft, RotateCcw } from 'lucide-react';
+import { Download, FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, XCircle, Loader2, ArrowLeft, RotateCcw, Pencil, Trash2 } from 'lucide-react';
 import api from '@/lib/api';
 import { mapPricingLevel, SCHOOL_LEVELS } from '@/lib/levels';
 import { TEMPLATE, parseCsv, tableToRows } from '@/lib/importStudents';
@@ -68,7 +68,8 @@ export default function ImportStudentsPage() {
         setError(''); setPreview(null); setDone(null); setFilter('all');
         try {
             const table: unknown[][] = f.name.toLowerCase().endsWith('.csv') ? parseCsv(await f.text()) : await readXlsxFile(f) as unknown[][];
-            const { rows: list, missing: miss } = tableToRows(table);
+            const { rows: parsed, missing: miss } = tableToRows(table);
+            const list = parsed.map((r, i) => ({ ...r, _line: String(i + 2) }));
             setMissing(miss);
             setFileName(f.name);
             setRows(list);
@@ -79,6 +80,34 @@ export default function ImportStudentsPage() {
             setError(e?.response?.data?.error || e?.message || 'Fichier illisible');
             setRows([]);
         } finally { setBusy(false); }
+    };
+
+    // Re-check after a row is edited or removed in the preview
+    const recheck = async (list: Record<string, string>[]) => {
+        setRows(list);
+        if (!list.length) { setPreview(null); return; }
+        setBusy(true); setError('');
+        try { setPreview((await api.post('/students/import', { rows: list, dryRun: true })).data.data); }
+        catch (e: any) { setError(e?.response?.data?.error || 'Vérification impossible'); }
+        finally { setBusy(false); }
+    };
+    const [editing, setEditing] = useState<number | null>(null); // index in rows
+    const [draft, setDraft] = useState<Record<string, string>>({});
+    const startEdit = (i: number) => {
+        const r = rows[i];
+        const full = r.fullName && !r.name ? r.fullName.split(' ') : null;
+        setDraft({ ...r, name: full ? full[0] : (r.name || ''), surname: full ? full.slice(1).join(' ') : (r.surname || ''), fullName: '' });
+        setEditing(i);
+    };
+    const saveEdit = async () => {
+        if (editing === null) return;
+        const list = rows.map((r, i) => i === editing ? draft : r);
+        setEditing(null);
+        await recheck(list);
+    };
+    const removeRow = async (i: number) => {
+        if (!confirm(`Retirer « ${[rows[i].name, rows[i].surname].filter(Boolean).join(' ') || rows[i].fullName || 'cet élève'} » de l'import ?`)) return;
+        await recheck(rows.filter((_, k) => k !== i));
     };
 
     const runImport = async () => {
@@ -140,7 +169,7 @@ export default function ImportStudentsPage() {
                         <div className="rounded-2xl border bg-white dark:bg-gray-800 p-5 flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <p className="font-bold text-gray-900 dark:text-white">{fileName} · {preview!.counts.total} ligne{preview!.counts.total > 1 ? 's' : ''}</p>
-                                <p className="text-sm text-gray-500"><b className="text-green-700">{preview!.counts.ok} prêt(s)</b> · {preview!.counts.duplicate} déjà inscrit(s) · <span className={preview!.counts.error ? 'text-red-600 font-semibold' : ''}>{preview!.counts.error} erreur(s)</span> — seules les lignes « Prêt » seront importées.</p>
+                                <p className="text-sm text-gray-500"><b className="text-green-700">{preview!.counts.ok} prêt(s)</b> · {preview!.counts.duplicate} déjà inscrit(s) · <span className={preview!.counts.error ? 'text-red-600 font-semibold' : ''}>{preview!.counts.error} erreur(s)</span> — seules les lignes « Prêt » seront importées. Corrigez une ligne avec ✏️ ou retirez-la avec 🗑️.</p>
                                 {missing.length > 0 && <p className="text-sm text-red-600 mt-1">Colonne(s) introuvable(s) : {missing.join(', ')}</p>}
                             </div>
                             <div className="flex gap-2">
@@ -163,14 +192,42 @@ export default function ImportStudentsPage() {
                     <div className="overflow-x-auto rounded-2xl border bg-white dark:bg-gray-800">
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50 dark:bg-gray-900 text-left text-xs uppercase text-gray-500">
-                                <tr><th className="p-3">Ligne</th><th className="p-3">Élève</th><th className="p-3">Niveau</th><th className="p-3">Matières (mensualité)</th><th className="p-3">Groupe</th><th className="p-3">Statut</th></tr>
+                                <tr><th className="p-3">Ligne</th><th className="p-3">Élève</th><th className="p-3">Niveau</th><th className="p-3">Matières (mensualité)</th><th className="p-3">Groupe</th><th className="p-3">Statut</th>{!done && <th className="p-3"></th>}</tr>
                             </thead>
                             <tbody className="divide-y dark:divide-gray-700">
                                 {shown.map(r => {
                                     const st = STATUS[r.status];
+                                    const idx = r.row - 2; // position in rows
+                                    if (!done && editing === idx) {
+                                        const f = (k: string, label: string, w = 'w-40') => (
+                                            <label className="text-xs font-semibold text-gray-500">{label}
+                                                <input value={draft[k] || ''} onChange={e => setDraft(d => ({ ...d, [k]: e.target.value }))} className={`mt-0.5 block ${w} rounded-lg border px-2 py-1.5 text-sm text-gray-900`} />
+                                            </label>
+                                        );
+                                        return (
+                                            <tr key={r.row} className="bg-blue-50/60">
+                                                <td className="p-3 text-gray-400 align-top">{rows[idx]?._line}</td>
+                                                <td colSpan={6} className="p-3">
+                                                    <div className="flex flex-wrap gap-3 items-end">
+                                                        {f('name', 'Prénom *')}{f('surname', 'Nom')}
+                                                        <label className="text-xs font-semibold text-gray-500">Niveau *
+                                                            <select value={draft.level || ''} onChange={e => setDraft(d => ({ ...d, level: e.target.value }))} className="mt-0.5 block w-32 rounded-lg border px-2 py-1.5 text-sm text-gray-900">
+                                                                {!SCHOOL_LEVELS.some(l => l.label === draft.level) && <option value={draft.level || ''}>{draft.level || '—'}</option>}
+                                                                {SCHOOL_LEVELS.map(l => <option key={l.key} value={l.label}>{l.label}</option>)}
+                                                            </select>
+                                                        </label>
+                                                        {f('parentPhone', 'Téléphone parent', 'w-36')}{f('currentSchool', 'Établissement')}
+                                                        {f('subjects', 'Matières (virgules)', 'w-56')}{f('group', 'Groupe')}
+                                                        <button onClick={saveEdit} className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">Valider</button>
+                                                        <button onClick={() => setEditing(null)} className="rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold text-gray-600">Annuler</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    }
                                     return (
                                         <tr key={r.row} className={r.status === 'error' ? 'bg-red-50/40' : ''}>
-                                            <td className="p-3 text-gray-400">{r.row}</td>
+                                            <td className="p-3 text-gray-400">{rows[idx]?._line || r.row}</td>
                                             <td className="p-3 font-semibold text-gray-900 dark:text-white">{r.name || '—'}</td>
                                             <td className="p-3">{levelName(r.level)}</td>
                                             <td className="p-3">{r.subjects.length ? r.subjects.map(s => `${s.label} (${s.price} DH)`).join(', ') : <span className="text-gray-400">—</span>}</td>
@@ -179,6 +236,12 @@ export default function ImportStudentsPage() {
                                                 <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${r.studentId ? 'bg-green-600 text-white' : st.cls}`}><st.Icon size={12} />{r.studentId ? 'Importé' : st.label}</span>
                                                 {[...r.errors, ...r.warnings].map((m, i) => <p key={i} className={`mt-1 text-xs ${r.errors.includes(m) ? 'text-red-600' : 'text-amber-700'}`}>{m}</p>)}
                                             </td>
+                                            {!done && (
+                                                <td className="p-3 whitespace-nowrap text-right">
+                                                    <button onClick={() => startEdit(idx)} disabled={busy} title="Modifier" className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil size={15} /></button>
+                                                    <button onClick={() => removeRow(idx)} disabled={busy} title="Retirer de l'import" className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={15} /></button>
+                                                </td>
+                                            )}
                                         </tr>
                                     );
                                 })}
