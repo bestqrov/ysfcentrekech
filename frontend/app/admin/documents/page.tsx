@@ -383,12 +383,12 @@ export default function DocumentsPage() {
                                             <div>
                                                 <span className="font-semibold">Fille ou fils de:</span>
                                                 <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px] phone:min-w-0">
-                                                    {selectedStudent.fatherName || ''}
+                                                    {selectedStudent.fatherName || (selectedStudent as any).parentName || ''}
                                                 </span>
-                                                <span className="ml-4 font-semibold">Et de:</span>
-                                                <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px] phone:min-w-0">
-                                                    {selectedStudent.motherName || ''}
-                                                </span>
+                                                {selectedStudent.motherName && <>
+                                                    <span className="ml-4 font-semibold">Et de:</span>
+                                                    <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[250px] phone:min-w-0">{selectedStudent.motherName}</span>
+                                                </>}
                                             </div>
                                         )}
 

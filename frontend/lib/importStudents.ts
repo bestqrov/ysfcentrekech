@@ -8,10 +8,8 @@ export type Field = 'name' | 'surname' | 'fullName' | 'birthDate' | 'birthPlace'
 export const TEMPLATE: { field: Field; header: string; example: [string, string] }[] = [
     { field: 'name', header: 'Prénom', example: ['Yassine', 'Salma'] },
     { field: 'surname', header: 'Nom', example: ['Amrani', 'Bennani'] },
-    { field: 'birthDate', header: 'Date de naissance', example: ['15/03/2012', '02/11/2009'] },
     { field: 'phone', header: 'Téléphone élève', example: ['', '0661223344'] },
-    { field: 'parentName', header: 'Nom du parent', example: ['Mohamed Amrani', 'Fatima Zahra'] },
-    { field: 'parentRelation', header: 'Lien de parenté', example: ['Père', 'Mère'] },
+    { field: 'parentName', header: 'Fille ou fils de', example: ['Mohamed Amrani', 'Fatima Zahra'] },
     { field: 'parentPhone', header: 'Téléphone parent', example: ['0612345678', '0698765432'] },
     { field: 'level', header: 'Niveau', example: ['Collège', 'Lycée'] },
     { field: 'currentSchool', header: 'Établissement', example: ['Collège Ibn Sina', 'Lycée Hassan II'] },
@@ -33,7 +31,7 @@ add('phone', 'téléphone élève', 'tel élève', 'téléphone', 'telephone', '
 add('email', 'email', 'e-mail', 'mail');
 add('cin', 'cin');
 add('address', 'adresse', 'العنوان');
-add('parentName', 'nom du parent', 'parent', 'tuteur', 'nom parent', 'ولي الأمر', 'الولي');
+add('parentName', 'fille ou fils de', 'fils de', 'fille de', 'nom du parent', 'parent', 'tuteur', 'nom parent', 'ولي الأمر', 'الولي');
 add('parentPhone', 'téléphone parent', 'tel parent', 'gsm parent', 'téléphone du parent', 'هاتف الولي');
 add('parentRelation', 'lien de parenté', 'lien', 'relation', 'صلة القرابة');
 add('level', 'niveau', 'niveau scolaire', 'classe', 'المستوى');

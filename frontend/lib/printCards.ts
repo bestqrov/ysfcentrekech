@@ -73,7 +73,7 @@ const front = (c: CardData, school: CardSchool, logo: string, qr: string) => {
     ${c.isTrainee ? `<tr><th>Formation</th><td>${esc(detail)}</td></tr>` : ''}
     ${!c.isTrainee && subjects ? `<tr><th>Matières</th><td>${esc(subjects)}</td></tr>` : ''}
     ${!c.isTrainee && c.currentSchool?.trim() ? `<tr><th>École</th><td>${esc(c.currentSchool.trim())}</td></tr>` : ''}
-    <tr><th>Né(e) le</th><td>${esc(born)}</td></tr>
+    ${c.birthDate ? `<tr><th>Né(e) le</th><td>${esc(born)}</td></tr>` : ''}
     <tr><th>Année</th><td>${esc(c.year)}</td></tr>
   </table>
   <div class="qr">${qr}</div>

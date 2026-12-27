@@ -236,6 +236,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
         try {
             const response = await api.post('/students', {
                 ...formData,
+                fatherName: formData.parentName,
                 ...(photo ? { photo } : {}),
                 subjects: subjects,
                 inscriptionFee: inscriptionFee,
@@ -353,13 +354,6 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
 
                                 <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
-                                        label="Date de naissance"
-                                        name="birthDate"
-                                        type="date"
-                                        value={formData.birthDate}
-                                        onChange={handleChange}
-                                    />
-                                    <Input
                                         label="Lieu de naissance"
                                         name="birthPlace"
                                         value={formData.birthPlace}
@@ -375,35 +369,16 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     <h3 className="text-xl font-bold text-gray-800">Parents</h3>
                                 </div>
 
+                                {/* One parent name, written as on the documents: « Fille ou fils de … » */}
                                 <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4">
                                     <Input
-                                        label="Nom du Parent (Tuteur) *"
+                                        label="Fille ou fils de *"
                                         name="parentName"
                                         value={formData.parentName}
                                         onChange={handleChange}
                                         required
-                                        placeholder="Nom Complet"
+                                        placeholder="Nom complet du parent"
                                     />
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Lien de parenté *
-                                        </label>
-                                        <select
-                                            name="parentRelation"
-                                            value={formData.parentRelation}
-                                            onChange={handleChange}
-                                            required
-                                            className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-colors"
-                                        >
-                                            <option value="">Sélectionner...</option>
-                                            <option value="PÈRE">Père</option>
-                                            <option value="MÈRE">Mère</option>
-                                            <option value="TUTEUR">Tuteur / Autre</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-2 phone:grid-cols-1 gap-6 phone:gap-4 mt-4">
                                     <Input
                                         label="Téléphone Parent *"
                                         name="parentPhone"
@@ -412,22 +387,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                         required
                                         placeholder="06XXXXXXXX"
                                     />
-                                    <Input
-                                        label="Fille ou fils de"
-                                        name="fatherName"
-                                        value={formData.fatherName}
-                                        onChange={handleChange}
-                                        placeholder="Nom du père"
-                                    />
                                 </div>
-
-                                <Input
-                                    label="Et de"
-                                    name="motherName"
-                                    value={formData.motherName}
-                                    onChange={handleChange}
-                                    placeholder="Nom de la mère"
-                                />
 
                                 <div className="flex items-center gap-3 mb-4 mt-8">
                                     <div className="bg-orange-100 p-2 rounded-lg">
@@ -435,14 +395,6 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     </div>
                                     <h3 className="text-xl font-bold text-gray-800">Coordonnées</h3>
                                 </div>
-
-                                <Input
-                                    label="Numéro du CIN"
-                                    name="cin"
-                                    value={formData.cin}
-                                    onChange={handleChange}
-                                    placeholder="Numéro de carte d'identité"
-                                />
 
                                 <Input
                                     label="Adresse des parents"

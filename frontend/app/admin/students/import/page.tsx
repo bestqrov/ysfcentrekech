@@ -49,7 +49,6 @@ export default function ImportStudentsPage() {
             [{ value: 'Niveau' }, { value: 'Obligatoire : Primaire, Collège ou Lycée (CP… CE6, 1AC… 3AC, TC, 1BAC, 2BAC sont aussi acceptés)' }],
             [{ value: 'Matières' }, { value: 'Séparées par des virgules, avec les noms de Finance › Prix (liste ci-dessous)' }],
             [{ value: 'Groupe' }, { value: 'Facultatif : nom exact d’un groupe de soutien' }],
-            [{ value: 'Date de naissance' }, { value: 'JJ/MM/AAAA' }],
             [{ value: '' }, { value: '' }],
             [head('Niveau'), head('Matières disponibles (Finance › Prix)')],
             ...subjectsByLevel.map(([a, b]) => [{ value: a }, { value: b || '—' }]),
