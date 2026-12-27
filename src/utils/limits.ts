@@ -36,6 +36,12 @@ export const assertTeacherLimit = async () => check('TEACHER', await prisma.teac
 
 export const assertStudentLimit = async () => check('STUDENT', await prisma.student.count({ where: notArchived }));
 
+// Room for `n` more students (bulk import): how many can still be added
+export const studentRoom = async (): Promise<number> => {
+    const max = (await currentLimits()).STUDENT;
+    return Math.max(0, max - await prisma.student.count({ where: notArchived }));
+};
+
 // Current usage (for the future platform panel — not exposed to centres)
 export const getUsage = async () => {
     const [limits, ADMIN, SECRETARY, TEACHER, STUDENT] = await Promise.all([

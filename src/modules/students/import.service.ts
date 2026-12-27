@@ -1,0 +1,169 @@
+import prisma from '../../config/database';
+import { notArchived } from '../../utils/archived';
+import { studentRoom, LimitError } from '../../utils/limits';
+import { createStudent } from './students.service';
+import { normalizeSubjectKey } from '../tuitions/tuitions.service';
+
+// Bulk import of students from an Excel file (parsed in the browser, sent as rows).
+// Each student gets the same record as a manual registration — level, school,
+// parent, subjects with their monthly price from Finance › Prix, card code,
+// parent link — and optionally a group. No inscription receipt is created:
+// these students were registered before (the Reçus page turns every
+// inscription into a receipt).
+
+export interface ImportRow {
+    name?: string; surname?: string; fullName?: string;
+    birthDate?: string; birthPlace?: string;
+    phone?: string; email?: string; cin?: string; address?: string;
+    parentName?: string; parentPhone?: string; parentRelation?: string;
+    level?: string; currentSchool?: string;
+    subjects?: string; group?: string;
+}
+
+export type RowStatus = 'ok' | 'duplicate' | 'error';
+export interface RowReport {
+    row: number; // line in the Excel file (header = 1)
+    status: RowStatus;
+    name: string;
+    level: string | null;
+    subjects: { key: string; label: string; price: number }[];
+    group: string | null;
+    errors: string[];
+    warnings: string[];
+    studentId?: string;
+}
+
+export const MAX_ROWS = 2000;
+
+const clean = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
+const norm = (v: unknown) => clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// For subject names: "S.V.T" = "SVT", "Physique + Chim" = "physique chim"
+const tight = (v: unknown) => norm(v).replace(/[^a-z0-9]/g, '');
+
+// "2AC", "Collège", "1ère BAC", "CE6", "Tronc commun"… → PRIMAIRE / COLLEGE / LYCEE
+export const mapLevel = (raw: unknown): string | null => {
+    const n = norm(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!n) return null;
+    if (n.startsWith('PRIM') || /^(CP|CE[1-6]|CM[12])/.test(n)) return 'PRIMAIRE';
+    if (n.startsWith('COLL') || /^[123](AC|ANNEECOLLEGE)/.test(n) || n === 'AC') return 'COLLEGE';
+    if (n.startsWith('LYC') || n.includes('BAC') || n.startsWith('TC') || n.startsWith('TRONC')) return 'LYCEE';
+    return null;
+};
+
+// Moroccan phone typed in Excel: 612345678 (leading 0 lost) → 0612345678
+const phoneOf = (raw: unknown) => {
+    let p = clean(raw).replace(/[^\d+]/g, '');
+    if (/^[5-7]\d{8}$/.test(p)) p = '0' + p;
+    return p;
+};
+
+const dateOf = (raw: unknown): Date | undefined => {
+    const s = clean(raw);
+    if (!s) return undefined;
+    let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
+    if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return undefined;
+};
+
+const levelOfPricing = (raw: string) => mapLevel(raw) || 'ALL';
+
+export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
+    const [pricing, groups, existing] = await Promise.all([
+        prisma.pricing.findMany({ where: { category: 'SOUTIEN' }, select: { subject: true, level: true, price: true } }),
+        prisma.group.findMany({ where: { type: { not: 'FORMATION' } }, select: { id: true, name: true } }),
+        prisma.student.findMany({ where: notArchived, select: { name: true, surname: true, phone: true, parentPhone: true } }),
+    ]);
+    const known = new Set(existing.map(s => `${norm(s.name)}|${norm(s.surname)}|${phoneOf(s.parentPhone || s.phone)}`));
+    const seen = new Set<string>();
+
+    return rows.map((r, i) => {
+        const errors: string[] = [], warnings: string[] = [];
+        let name = clean(r.name), surname = clean(r.surname);
+        if (!name && !surname && clean(r.fullName)) {
+            const parts = clean(r.fullName).split(' ');
+            name = parts.shift() || ''; surname = parts.join(' ');
+        }
+        if (!name) errors.push('Prénom manquant');
+        if (!surname) warnings.push('Nom de famille manquant');
+
+        const level = mapLevel(r.level);
+        if (!clean(r.level)) errors.push('Niveau manquant');
+        else if (!level) errors.push(`Niveau non reconnu : « ${clean(r.level)} » (Primaire, Collège ou Lycée)`);
+
+        const parentPhone = phoneOf(r.parentPhone), phone = phoneOf(r.phone);
+        if (!parentPhone && !phone) warnings.push('Aucun téléphone');
+        if (clean(r.birthDate) && !dateOf(r.birthDate)) warnings.push(`Date de naissance illisible : « ${clean(r.birthDate)} »`);
+
+        // Subjects: names from Finance › Prix for this level (or for all levels)
+        const subjects: RowReport['subjects'] = [];
+        for (const label of clean(r.subjects).split(/[,;/]|\s-\s/).map(clean).filter(Boolean)) {
+            const forLevel = level ? pricing.filter(p => [level, 'ALL'].includes(levelOfPricing(p.level || ''))) : [];
+            const match = forLevel.find(p => tight(p.subject) === tight(label))
+                || (tight(label).length >= 3 ? forLevel.find(p => tight(p.subject).startsWith(tight(label))) : undefined);
+            if (!match) { if (level) warnings.push(`Matière inconnue pour ce niveau : « ${label} » (ignorée)`); continue; }
+            const key = normalizeSubjectKey(match.subject);
+            if (!subjects.some(s => s.key === key)) subjects.push({ key, label: match.subject, price: Number(match.price) || 0 });
+        }
+
+        let group: string | null = null;
+        if (clean(r.group)) {
+            const g = groups.find(x => norm(x.name) === norm(r.group));
+            if (g) group = g.name; else warnings.push(`Groupe introuvable : « ${clean(r.group)} » (ignoré)`);
+        }
+
+        const sig = `${norm(name)}|${norm(surname)}|${parentPhone || phone}`;
+        let status: RowStatus = errors.length ? 'error' : 'ok';
+        if (status === 'ok' && known.has(sig)) { status = 'duplicate'; warnings.push('Déjà inscrit (même nom et téléphone) : ignoré'); }
+        else if (status === 'ok' && seen.has(sig)) { status = 'duplicate'; warnings.push('Ligne en double dans le fichier : ignorée'); }
+        if (status === 'ok') seen.add(sig);
+
+        return { row: i + 2, status, name: `${name} ${surname}`.trim(), level, subjects, group, errors, warnings };
+    });
+};
+
+export const importRows = async (rows: ImportRow[]) => {
+    const report = await analyseRows(rows);
+    const toCreate = report.filter(r => r.status === 'ok');
+    const room = await studentRoom();
+    if (toCreate.length > room) {
+        throw new LimitError(room === 0
+            ? "Impossible d'ajouter de nouveaux élèves pour le moment. Contactez-nous."
+            : `Seulement ${room} élève(s) peuvent encore être ajoutés. Réduisez le fichier ou contactez-nous.`);
+    }
+    const groups = await prisma.group.findMany({ where: { type: { not: 'FORMATION' } }, select: { id: true, name: true, studentIds: true } });
+    for (const r of toCreate) {
+        const src = rows[r.row - 2];
+        let name = clean(src.name), surname = clean(src.surname);
+        if (!name && !surname && clean(src.fullName)) { const p = clean(src.fullName).split(' '); name = p.shift() || ''; surname = p.join(' '); }
+        try {
+            const st = await createStudent({
+                name,
+                surname: surname || '.',
+                phone: phoneOf(src.phone) || undefined,
+                email: clean(src.email) || undefined,
+                cin: clean(src.cin) || undefined,
+                address: clean(src.address) || undefined,
+                birthDate: dateOf(src.birthDate),
+                birthPlace: clean(src.birthPlace) || undefined,
+                parentName: clean(src.parentName) || undefined,
+                parentPhone: phoneOf(src.parentPhone) || undefined,
+                parentRelation: clean(src.parentRelation) || undefined,
+                schoolLevel: r.level || undefined,
+                currentSchool: clean(src.currentSchool) || undefined,
+                subjects: Object.fromEntries(r.subjects.map(s => [s.key, s.price])),
+            } as any);
+            r.studentId = st.id;
+            const g = r.group ? groups.find(x => x.name === r.group) : null;
+            if (g) {
+                g.studentIds = [...g.studentIds, st.id];
+                await prisma.group.update({ where: { id: g.id }, data: { studentIds: g.studentIds } });
+            }
+        } catch (e: any) {
+            r.status = 'error';
+            r.errors.push(e?.isLimit ? e.message : "Échec de l'enregistrement");
+        }
+    }
+    return report;
+};

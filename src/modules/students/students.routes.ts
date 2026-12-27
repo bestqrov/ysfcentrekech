@@ -3,6 +3,10 @@ import { create, getAll, getById, update, remove, getRemoved, getAnalytics } fro
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { secretaryPermission } from '../../middlewares/permission.middleware';
+import { Response } from 'express';
+import { AuthRequest } from '../../middlewares/auth.middleware';
+import { sendSuccess, sendError } from '../../utils/response';
+import { analyseRows, importRows, MAX_ROWS } from './import.service';
 
 const router = Router();
 
@@ -15,6 +19,26 @@ router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 router.get('/analytics', getAnalytics);
 // Students are created by the soutien / formation inscription forms and the students page
 router.post('/', secretaryPermission('soutien-inscriptions', 'formation-inscription', 'eleves'), create);
+
+// POST /students/import { rows, dryRun } — bulk import from Excel (rows parsed in the browser)
+router.post('/import', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Response) => {
+    try {
+        const rows = Array.isArray(req.body?.rows) ? req.body.rows : null;
+        if (!rows || !rows.length) { sendError(res, 'Aucune ligne à importer', 'Validation error', 400); return; }
+        if (rows.length > MAX_ROWS) { sendError(res, `Maximum ${MAX_ROWS} lignes par fichier`, 'Validation error', 400); return; }
+        const report = req.body?.dryRun ? await analyseRows(rows) : await importRows(rows);
+        sendSuccess(res, {
+            report,
+            counts: {
+                total: report.length,
+                ok: report.filter(r => r.status === 'ok').length,
+                duplicate: report.filter(r => r.status === 'duplicate').length,
+                error: report.filter(r => r.status === 'error').length,
+                imported: report.filter(r => r.studentId).length,
+            },
+        });
+    } catch (e: any) { sendError(res, e?.isLimit ? e.message : e.message, 'Import failed', e?.isLimit ? 400 : 500); }
+});
 router.get('/', getAll);
 router.get('/removed', roleMiddleware('ADMIN'), getRemoved);
 router.get('/:id', getById);

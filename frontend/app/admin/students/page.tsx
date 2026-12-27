@@ -2,7 +2,7 @@
 import StudentCardButton from '@/components/cards/StudentCardButton';
 import { printCards } from '@/lib/printCards';
 import api from '@/lib/api';
-import { CreditCard as CreditCardIcon } from 'lucide-react';
+import { FileSpreadsheet, CreditCard as CreditCardIcon } from 'lucide-react';
 import { useSchoolProfile as useSchoolProfileForCards } from '@/hooks/useSchoolProfile';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
@@ -117,6 +117,9 @@ export default function StudentsPage() {
 
                 {!isAddMode && (
                     <div className="flex gap-3">
+                        <a href="/admin/students/import" className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 rounded-xl shadow-sm" title="Importer des élèves depuis un fichier Excel">
+                            <FileSpreadsheet size={18} /> Importer (Excel)
+                        </a>
                         <button
                             onClick={async () => {
                                 if (!filteredStudents.length) return;
