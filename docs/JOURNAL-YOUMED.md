@@ -561,7 +561,7 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 
 **قسم Communication (اللغات: Française، Anglaise، Allemande…)** منفصل عن Soutien scolaire، لـ Primaire وCollège وLycée:
 - **Prix:** قسم «Communication (langues)» (الفئة `COMMUNICATION`)، ثمن شهري لكل مستوى ولغة. صفحة Prix نفسها لم تتغير (طلب الزبون كان شرحها فقط).
-- **التسجيل:** `/admin/communication/inscription` و`/secretary/communication/inscription` (نفس `SoutienInscriptionForm` مع `department="COMMUNICATION"`). المواد تُحفظ بمفتاح `com_<langue>`، التسجيل من نوع `InscriptionType.COMMUNICATION`، الوصل `YMA CM` (تسلسل خاص)، والأداء «Paiement à l'inscription (Communication)».
+- **التسجيل:** `/admin/communication/inscription` و`/secretary/communication/inscription` (نفس `SoutienInscriptionForm` مع `department="COMMUNICATION"`). المواد تُحفظ بمفتاح `com_<langue>`، التسجيل من نوع `InscriptionType.COMMUNICATION`، الوصل `YMA COM` (تسلسل خاص)، والأداء «Paiement à l'inscription (Communication)».
 - **المجموعات:** تبويب Communication في Groupes (`?type=COMMUNICATION`)، اللغة من Prix. الشهريات والحضور يشملان مجموعات Communication («Mensualité Communication · Anglaise»).
 - **المال:** `classifyPaymentNote` يعطي `COMMUNICATION`؛ Tableau de bord: بطاقة «Revenu Communication» وسطر في اليوم وفي التفصيل الشهري؛ أرقام الدعم لا تتغير.
 - **Reçus:** نوع «Communication» (قائمة، فلتر، إنشاء وصل).
@@ -569,6 +569,7 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - نفس التلميذ يمكن أن يكون في القسمين (المواد في نفس `subjects`، المفاتيح لا تختلط).
 
 **الاختبار:** 13/13 (ثمن، تسجيل، رقم CM، مجموعة، شهرية، مداخيل اليوم والشهر، شبكة التلميذ) + تسجيل Soutien يبقى ST ومداخيله لا تتغير.
+- (لاحقاً) رمز السلسلة صار `COM`: «YMA COM 03/12/2026» (الرقم / الشهر / السنة). العدّاد بقي `CM_<سنة>` فلا يرجع الترقيم إلى 01.
 
 ---
 

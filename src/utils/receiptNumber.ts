@@ -1,12 +1,16 @@
 import prisma, { rootPrisma } from '../config/database';
 import { currentCentreId } from '../config/tenant';
 
-// Receipt numbers: "YMA ST 01/12/2026" for soutien, "YMA FP 01/12/2026" for trainings:
+// Receipt numbers: "YMA ST 01/12/2026" for soutien, "YMA FP 01/12/2026" for trainings,
+// "YMA COM 01/12/2026" for Communication (languages):
 // centre prefix, series, number / month / year. Each series counts on its own and starts
 // again at 01 every year (the month only says when the receipt was made). The increment
 // is done by the database, so two receipts made at the same moment never share a number.
 export type ReceiptType = 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION';
-const SERIES: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'CM' };
+const SERIES: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'COM' };
+// Counter of each series in Centre.receiptSeries (Communication keeps its first key "CM",
+// so its numbering goes on after the rename to COM)
+const COUNTER: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'CM' };
 
 export const cleanPrefix = (value: unknown): string | null =>
     String(value ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8) || null;
@@ -24,7 +28,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const nextReceiptRef = async (type: ReceiptType, now = new Date()): Promise<string | null> => {
     const centreId = currentCentreId();
     if (!centreId) return null;
-    const key = `${SERIES[type]}_${now.getFullYear()}`;
+    const key = `${COUNTER[type]}_${now.getFullYear()}`;
     const [res, settings] = await Promise.all([
         rootPrisma.$runCommandRaw({
             findAndModify: 'centres',
