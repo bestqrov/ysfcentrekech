@@ -328,9 +328,15 @@ export default function PrixPage() {
                                                 <input
                                                     value={addForm.level}
                                                     onChange={(e) => setAddForm(f => ({ ...f, level: e.target.value }))}
-                                                    placeholder="Niveau"
+                                                    placeholder={category === 'COMMUNICATION' ? 'Niveau (Primaire, Collège, Lycée, Autre)' : 'Niveau'}
+                                                    list={category === 'COMMUNICATION' ? 'com-levels' : undefined}
                                                     className="w-full p-1.5 border rounded text-sm"
                                                 />
+                                                {category === 'COMMUNICATION' && (
+                                                    <datalist id="com-levels">
+                                                        {['PRIMAIRE', 'COLLÈGE', 'LYCÉE', 'AUTRE'].map(l => <option key={l} value={l} />)}
+                                                    </datalist>
+                                                )}
                                             </td>
                                             <td className="py-2 px-4 border border-gray-200">
                                                 <input
@@ -417,7 +423,7 @@ export default function PrixPage() {
                 <>
                     {renderLevelSection('SOUTIEN', 'Soutien Scolaire', 'Prix par niveau et matière', 'Ajouter une matière')}
 
-                    {renderLevelSection('COMMUNICATION', 'Communication (langues)', 'Prix mensuel par niveau et langue : Français, Anglais, Allemand…', 'Ajouter une langue')}
+                    {renderLevelSection('COMMUNICATION', 'Communication (langues)', 'Prix mensuel par niveau (Primaire, Collège, Lycée ou Autre) et langue : Français, Anglais, Allemand…', 'Ajouter une langue')}
 
                     {/* Formations Professionnelles */}
                     <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">

@@ -9,6 +9,10 @@ export const SCHOOL_LEVELS = [
     { key: 'LYCEE', label: 'Lycée' },
 ];
 
+// Communication (languages) also takes people outside school (client request)
+export const OTHER_LEVEL = 'AUTRE';
+export const COMMUNICATION_LEVELS = [...SCHOOL_LEVELS, { key: OTHER_LEVEL, label: 'Autre' }];
+
 export const normalizeLevel = (s: string) =>
     String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 
@@ -18,6 +22,7 @@ export const mapPricingLevel = (raw: string): string => {
     if (n.startsWith('PRIMAIRE')) return 'PRIMAIRE';
     if (n.startsWith('COLLEGE')) return 'COLLEGE';
     if (n.startsWith('LYCEE') || n.includes('BAC') || n.startsWith('TRONC') || /^TC\b/.test(n)) return 'LYCEE';
+    if (n.startsWith('AUTRE')) return 'AUTRE';
     return ALL_LEVELS;
 };
 
@@ -32,7 +37,7 @@ export const levelDetail = (raw: string, code: string): string => {
 export const levelLabel = (raw?: string | null): string => {
     if (!raw) return '';
     const code = mapPricingLevel(raw);
-    return SCHOOL_LEVELS.find(l => l.key === code)?.label || raw;
+    return COMMUNICATION_LEVELS.find(l => l.key === code)?.label || raw;
 };
 
 // Lycée years (client request): chosen under "Lycée" at registration

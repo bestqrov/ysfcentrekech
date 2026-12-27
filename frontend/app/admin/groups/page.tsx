@@ -23,7 +23,7 @@ import { teachersService } from '@/lib/services/teachers';
 import { formationsService } from '@/lib/services/formations';
 import { roomsService } from '@/lib/services/rooms';
 import api from '@/lib/api';
-import { SCHOOL_LEVELS, ALL_LEVELS, mapPricingLevel, levelLabel } from '@/lib/levels';
+import { SCHOOL_LEVELS, COMMUNICATION_LEVELS, ALL_LEVELS, mapPricingLevel, levelLabel } from '@/lib/levels';
 import { conflictsForGroup, describeConflict } from '@/lib/scheduleConflicts';
 
 // Types
@@ -426,7 +426,7 @@ const GroupsContent = () => {
                                                 onChange={e => setFormData({ ...formData, level: e.target.value })}
                                             >
                                                 <option value="">Choisir le niveau...</option>
-                                                {NIVEAUX_SCOLAIRE.map(n => <option key={n.key} value={n.key}>{n.nameKey}</option>)}
+                                                {(isCommunicationMode ? COMMUNICATION_LEVELS.map(l => ({ key: l.key, nameKey: l.label })) : NIVEAUX_SCOLAIRE).map(n => <option key={n.key} value={n.key}>{n.nameKey}</option>)}
                                             </select>
                                             <TrendingUp className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                                             <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">

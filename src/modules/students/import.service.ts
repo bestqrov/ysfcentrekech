@@ -47,6 +47,7 @@ export const mapLevel = (raw: unknown): string | null => {
     if (n.startsWith('PRIM') || /^(CP|CE[1-6]|CM[12])/.test(n)) return 'PRIMAIRE';
     if (n.startsWith('COLL') || /^[123](AC|ANNEECOLLEGE)/.test(n) || n === 'AC') return 'COLLEGE';
     if (n.startsWith('LYC') || n.includes('BAC') || n.startsWith('TC') || n.startsWith('TRONC')) return 'LYCEE';
+    if (n.startsWith('AUTRE') || n.startsWith('ADULTE')) return 'AUTRE'; // Communication only
     return null;
 };
 
@@ -100,7 +101,7 @@ export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
 
         const level = mapLevel(r.level);
         if (!clean(r.level)) errors.push('Niveau manquant');
-        else if (!level) errors.push(`Niveau non reconnu : « ${clean(r.level)} » (Primaire, Collège ou Lycée)`);
+        else if (!level) errors.push(`Niveau non reconnu : « ${clean(r.level)} » (Primaire, Collège, Lycée ou Autre)`);
 
         const parentPhone = phoneOf(r.parentPhone), phone = phoneOf(r.phone);
         if (!parentPhone && !phone) warnings.push('Aucun téléphone');

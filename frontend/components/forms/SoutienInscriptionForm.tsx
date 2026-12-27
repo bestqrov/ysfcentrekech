@@ -451,6 +451,8 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                             <option value="PRIMAIRE">Primaire</option>
                                             <option value="COLLEGE">Collège</option>
                                             <option value="LYCEE">Lycée</option>
+                                            {/* Communication also takes people outside school */}
+                                            {isCom && <option value="AUTRE">Autre</option>}
                                         </select>
                                     </div>
                                     {formData.schoolLevel === 'LYCEE' && (

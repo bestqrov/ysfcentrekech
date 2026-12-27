@@ -36,6 +36,7 @@ const cardColor = (c: CardData) => {
     if (n.startsWith('PRIMAIRE')) return { main: '#10b981', label: 'Primaire' };
     if (n.startsWith('COLLEGE')) return { main: '#3b82f6', label: 'Collège' };
     if (n.startsWith('LYCEE') || n.includes('BAC')) return { main: '#8b5cf6', label: 'Lycée' };
+    if (n.startsWith('AUTRE')) return { main: '#0891b2', label: 'Communication' };
     return { main: '#6366f1', label: c.schoolLevel || 'Soutien scolaire' };
 };
 const NAVY = '#1f2a44';

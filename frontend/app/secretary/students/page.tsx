@@ -318,6 +318,7 @@ function SecretaryStudentsPageContent() {
                                 <option value="PRIMAIRE">Primaire</option>
                                 <option value="COLLEGE">Collège</option>
                                 <option value="LYCEE">Lycée</option>
+                                    <option value="AUTRE">Autre</option>
                             </select>
                         </div>
 

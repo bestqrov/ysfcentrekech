@@ -211,6 +211,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                                 <option value="PRIMAIRE">Primaire</option>
                                 <option value="COLLEGE">Collège</option>
                                 <option value="LYCEE">Lycée</option>
+                                <option value="AUTRE">Autre (Communication)</option>
                             </select>
                         </div>
 

@@ -5,11 +5,12 @@ export type StudentDept = 'SOUTIEN' | 'COMMUNICATION';
 export const studentDepartments = (s: any): { soutien: boolean; communication: boolean; formation: boolean } => {
     const keys = Object.keys(s?.subjects || {});
     const types: string[] = (s?.inscriptions || []).map((i: any) => i.type);
-    const communication = keys.some(k => k.startsWith('com_')) || types.includes('COMMUNICATION');
+    // "Autre" (outside school) only exists in Communication
+    const communication = keys.some(k => k.startsWith('com_')) || types.includes('COMMUNICATION') || s?.schoolLevel === 'AUTRE';
     const formation = types.includes('FORMATION');
     const soutien = keys.some(k => !k.startsWith('com_')) || types.includes('SOUTIEN')
         // e.g. imported without subjects: a pupil with a school level is a Soutien pupil
-        || (!!s?.schoolLevel && !communication && !formation);
+        || (!!s?.schoolLevel && s.schoolLevel !== 'AUTRE' && !communication && !formation);
     return { soutien, communication, formation };
 };
 

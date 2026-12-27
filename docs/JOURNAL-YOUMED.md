@@ -610,3 +610,11 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - القاعدة (`frontend/lib/departments.ts`): Communication = مادة بمفتاح `com_` أو تسجيل COMMUNICATION؛ Soutien = مادة أخرى أو تسجيل SOUTIEN، أو تلميذ له مستوى بدون مواد (مستورد). من في الشعبتين يظهر في الاثنتين. المتدربون في Formation Pro › Inscrits (وفي Tous).
 - إصلاح: فلتر المستوى كان يقرأ `student.level` (غير موجود) فلا يعطي أي نتيجة؛ صار `schoolLevel`.
 
+---
+
+## 30. مستوى «Autre» في Communication
+
+- في تسجيل Communication: Primaire، Collège، Lycée، **Autre** (من ليس في المدرسة، كالكبار). الرمز `AUTRE`، غير موجود في تسجيل الدعم.
+- Prix › Communication: مستوى «AUTRE» (مقترح في الخانة) له أثمنته الخاصة؛ «DIVERS» يبقى لكل المستويات.
+- يظهر أيضاً في: مجموعات اللغات، تعديل التلميذ، فلتر Élèves، الاستيراد («Autre» أو «Adulte»)، والبطاقة (لون Communication). تلميذ «Autre» يُحسب في Communication فقط. الاختبار: 5/5.
+
