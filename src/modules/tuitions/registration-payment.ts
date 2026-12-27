@@ -54,7 +54,7 @@ export const repairRegistrationMonths = async () => {
         const credited = await runForCentre(p.centreId, async () => {
             const student = await prisma.student.findUnique({
                 where: { id: p.studentId },
-                include: { inscriptions: { where: { type: 'SOUTIEN' }, orderBy: { date: 'asc' }, take: 1 } },
+                include: { inscriptions: { where: { type: { in: ['SOUTIEN', 'MIXTE'] } }, orderBy: { date: 'asc' }, take: 1 } },
             });
             if (!student) return 0;
             const fee = student.inscriptions[0]?.amount || 0;

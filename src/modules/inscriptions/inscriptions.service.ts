@@ -246,8 +246,12 @@ const paymentsFor = async (i: Inscription) => {
     const linked = payments.filter(p => p.inscriptionId === i.id);
     if (linked.some(p => p.note?.startsWith('Paiement pour inscription:'))) return linked;
     const old = payments.filter(p => !p.inscriptionId && (p.note === `Paiement pour inscription: ${i.type} - ${i.category}`
-        || (i.type === 'SOUTIEN' && p.note === "Paiement à l'inscription")));
+        || (i.type === 'SOUTIEN' && p.note === "Paiement à l'inscription")
+        || (i.type === 'COMMUNICATION' && p.note === "Paiement à l'inscription (Communication)")
+        || (i.type === 'MIXTE' && p.note?.startsWith("Paiement à l'inscription"))));
     const sameReceipt = old.filter(p => (i.receiptRef && p.receiptRef === i.receiptRef) || (i.receiptNo && p.receiptNo === i.receiptNo));
+    // Reçu mixte: its money is in two payments (Soutien part + Communication part)
+    if (i.type === 'MIXTE' && sameReceipt.length) return [...linked, ...sameReceipt];
     const first = sameReceipt[0] ?? old.find(p => Math.abs(p.date.getTime() - i.date.getTime()) < 60_000);
     return first ? [...linked, first] : linked;
 };
@@ -289,7 +293,7 @@ export const getInscriptionAnalytics = async () => {
 
     const dailyCount = dailyInscriptions.length;
     const dailyTotal = dailyInscriptions.reduce((sum, ins) => sum + ins.amount, 0);
-    const dailySoutien = dailyInscriptions.filter(i => i.type === 'SOUTIEN').length;
+    const dailySoutien = dailyInscriptions.filter(i => i.type === 'SOUTIEN' || i.type === 'MIXTE').length;
     const dailyFormation = dailyInscriptions.filter(i => i.type === 'FORMATION').length;
 
     // Monthly stats
@@ -303,7 +307,7 @@ export const getInscriptionAnalytics = async () => {
 
     const monthlyCount = monthlyInscriptions.length;
     const monthlyTotal = monthlyInscriptions.reduce((sum, ins) => sum + ins.amount, 0);
-    const monthlySoutien = monthlyInscriptions.filter(i => i.type === 'SOUTIEN').length;
+    const monthlySoutien = monthlyInscriptions.filter(i => i.type === 'SOUTIEN' || i.type === 'MIXTE').length;
     const monthlyFormation = monthlyInscriptions.filter(i => i.type === 'FORMATION').length;
 
     return {

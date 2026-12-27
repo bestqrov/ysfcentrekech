@@ -22,6 +22,7 @@ enum InscriptionType {
   SOUTIEN
   FORMATION
   COMMUNICATION // languages (French, English, German…), billed monthly like soutien
+  MIXTE // Soutien subjects + Communication languages on one registration (one receipt)
 }
 
 // A school / centre using the app. Every other record carries its centreId and

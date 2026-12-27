@@ -25,7 +25,9 @@ const receiptTypeOf = async (data: CreatePaymentData): Promise<ReceiptType> => {
         where: { studentId: data.studentId, ...(data.inscriptionId ? { id: data.inscriptionId } : {}) },
         select: { type: true },
     });
-    return types.length && types.every(i => i.type === 'FORMATION') ? 'FORMATION' : 'SOUTIEN';
+    if (types.length && types.every(i => i.type === 'FORMATION')) return 'FORMATION';
+    if (types.length && types.every(i => i.type === 'COMMUNICATION')) return 'COMMUNICATION';
+    return 'SOUTIEN';
 };
 
 export const createPayment = async (data: CreatePaymentData) => {
@@ -152,6 +154,8 @@ export const classifyPaymentNote = (note: string | null | undefined): PaymentCat
     if (note.startsWith('Paiement pour inscription: FORMATION')) return 'FORMATION';
     if (note.startsWith('Versement formation:')) return 'FORMATION';
     if (note.startsWith('[recu:Soutien:')) return 'SOUTIEN';
+    // Correction made on a Reçu mixte: counted with Soutien (its registration fee)
+    if (note.startsWith('[recu:Mixte:')) return 'SOUTIEN';
     if (note.startsWith('[recu:Formation:')) return 'FORMATION';
     return 'OTHER';
 };

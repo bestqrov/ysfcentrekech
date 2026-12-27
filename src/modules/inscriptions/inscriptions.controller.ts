@@ -72,7 +72,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
         const { type, category, amount, date, note } = req.body;
 
-        if (type && !['SOUTIEN', 'FORMATION', 'COMMUNICATION'].includes(type)) {
+        if (type && !['SOUTIEN', 'FORMATION', 'COMMUNICATION', 'MIXTE'].includes(type)) {
             sendError(res, 'Invalid type', 'Type must be SOUTIEN, FORMATION or COMMUNICATION', 400);
             return;
         }

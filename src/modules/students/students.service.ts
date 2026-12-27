@@ -52,7 +52,11 @@ interface UpdateStudentData {
 }
 
 export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number; department?: 'SOUTIEN' | 'COMMUNICATION' }) => {
-    const department = data.department === 'COMMUNICATION' ? 'COMMUNICATION' : 'SOUTIEN';
+    // Soutien subjects + Communication languages on one registration = "Reçu mixte" (client request)
+    const keys = Object.keys((data.subjects || {}) as Record<string, number>);
+    const comPrices = keys.filter(k => k.startsWith('com_')).reduce((sum, k) => sum + (Number((data.subjects as any)[k]) || 0), 0);
+    const mixed = data.department !== 'COMMUNICATION' && keys.some(k => k.startsWith('com_')) && keys.some(k => !k.startsWith('com_'));
+    const department = data.department === 'COMMUNICATION' ? 'COMMUNICATION' : mixed ? 'MIXTE' : 'SOUTIEN';
     await assertStudentLimit();
     // The registration and its payment are on one receipt
     const receiptRef = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptRef(department) : null;
@@ -101,28 +105,40 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
 
         // 3. Create Payment if amount is provided
         if (data.amountPaid !== undefined && data.amountPaid > 0) {
-            // Same mirror INCOME transaction as every other payment (Transactions page)
-            const transaction = await tx.transaction.create({
-                data: {
-                    type: 'INCOME',
-                    amount: data.amountPaid,
-                    category: 'Paiement Scolarité',
-                    description: `Paiement de ${data.name} ${data.surname} (CASH)`,
-                    date: new Date(),
-                },
-            });
-            await tx.payment.create({
-                data: {
-                    studentId: student.id,
-                    amount: data.amountPaid,
-                    method: 'CASH', // Default to CASH for now
-                    date: new Date(),
-                    // « (Communication) » keeps languages income apart from soutien
-                    note: department === 'COMMUNICATION' ? "Paiement à l'inscription (Communication)" : 'Paiement à l\'inscription',
-                    receiptRef,
-                    transactionId: transaction.id,
-                },
-            });
+            // Reçu mixte: one receipt, but the money is split so the dashboard counts each
+            // department: the first month of the languages goes to Communication, the
+            // registration fee and the soutien subjects to Soutien.
+            const comPart = mixed ? Math.min(comPrices, Math.max(0, data.amountPaid - (data.inscriptionFee || 0))) : 0;
+            const parts: { amount: number; note: string }[] = department === 'COMMUNICATION'
+                ? [{ amount: data.amountPaid, note: "Paiement à l'inscription (Communication)" }]
+                : [
+                    { amount: data.amountPaid - comPart, note: "Paiement à l'inscription" },
+                    { amount: comPart, note: "Paiement à l'inscription (Communication)" },
+                ].filter(p => p.amount > 0);
+            for (const part of parts) {
+                // Same mirror INCOME transaction as every other payment (Transactions page)
+                const transaction = await tx.transaction.create({
+                    data: {
+                        type: 'INCOME',
+                        amount: part.amount,
+                        category: 'Paiement Scolarité',
+                        description: `Paiement de ${data.name} ${data.surname} (CASH)`,
+                        date: new Date(),
+                    },
+                });
+                await tx.payment.create({
+                    data: {
+                        studentId: student.id,
+                        amount: part.amount,
+                        method: 'CASH', // Default to CASH for now
+                        date: new Date(),
+                        // « (Communication) » keeps languages income apart from soutien
+                        note: part.note,
+                        receiptRef,
+                        transactionId: transaction.id,
+                    },
+                });
+            }
         }
 
         // 4. The amount above the registration fee pays the first month of the subjects
@@ -228,12 +244,12 @@ export const getRemovedStudents = async () => {
 
 export const getStudentAnalytics = async () => {
     // Soutien students only (formation trainees have no school level and no SOUTIEN inscription)
-    const soutienIds = new Set((await prisma.inscription.findMany({ where: { type: 'SOUTIEN', student: notArchived }, select: { studentId: true } })).map(i => i.studentId));
+    const soutienIds = new Set((await prisma.inscription.findMany({ where: { type: { in: ['SOUTIEN', 'MIXTE'] }, student: notArchived }, select: { studentId: true } })).map(i => i.studentId));
     const withLevel = await prisma.student.findMany({ where: { schoolLevel: { not: null }, ...notArchived }, select: { id: true, schoolLevel: true } });
     withLevel.filter(st => st.schoolLevel).forEach(st => soutienIds.add(st.id));
     const totalStudents = soutienIds.size;
     const totalInscriptions = await prisma.inscription.count({
-        where: { type: 'SOUTIEN' }
+        where: { type: { in: ['SOUTIEN', 'MIXTE'] } }
     });
 
     // Actual Soutien revenue collected THIS MONTH — not a theoretical sum of
@@ -248,7 +264,7 @@ export const getStudentAnalytics = async () => {
 
     // Get recent inscriptions
     const recentInscriptions = await prisma.inscription.findMany({
-        where: { type: 'SOUTIEN' },
+        where: { type: { in: ['SOUTIEN', 'MIXTE'] } },
         take: 5,
         orderBy: { createdAt: 'desc' },
         include: {

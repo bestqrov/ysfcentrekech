@@ -27,6 +27,7 @@ import {
     CreditCard,
     FileText,
     Languages,
+    Layers,
 } from 'lucide-react';
 
 type ItemSource =
@@ -51,7 +52,7 @@ interface Receipt {
     totalAmount: number;
     amountPaid: number;
     paymentMethod: 'Cash' | 'Check';
-    receiptType: 'Soutien' | 'Communication' | 'Formation' | 'Other';
+    receiptType: 'Soutien' | 'Communication' | 'Mixte' | 'Formation' | 'Other';
     checkNumber?: string;
     notes?: string;
     byInstallments?: boolean; // edited in Formation Pro, where the months are
@@ -76,7 +77,7 @@ export default function RecuPage() {
     const localDay = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const [filterDate, setFilterDate] = useState(localDay());
     const [filterMonth, setFilterMonth] = useState('');
-    const [filterType, setFilterType] = useState<'all' | 'Soutien' | 'Communication' | 'Formation' | 'Other'>('all');
+    const [filterType, setFilterType] = useState<'all' | 'Soutien' | 'Communication' | 'Mixte' | 'Formation' | 'Other'>('all');
 
     const initialFormState = {
         date: new Date().toISOString().substring(0, 10),
@@ -88,7 +89,7 @@ export default function RecuPage() {
         items: [{ description: '', amount: 0 }] as ReceiptItem[],
         amountPaid: '',
         paymentMethod: 'Cash' as 'Cash' | 'Check',
-        receiptType: 'Soutien' as 'Soutien' | 'Communication' | 'Formation' | 'Other',
+        receiptType: 'Soutien' as 'Soutien' | 'Communication' | 'Mixte' | 'Formation' | 'Other',
         checkNumber: '',
         notes: '',
     };
@@ -156,7 +157,9 @@ export default function RecuPage() {
 
                     const subjectsItems: ReceiptItem[] = ins.student?.subjects
                         ? Object.entries(ins.student.subjects).map(([key, value]: [string, any]) => ({
-                            description: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                            description: key.startsWith('com_')
+                                ? `Communication · ${key.slice(4).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`
+                                : key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
                             amount: Number(value) || 0,
                             source: { type: 'subject', subjectKey: key }
                         }))
@@ -164,7 +167,7 @@ export default function RecuPage() {
 
                     const items: ReceiptItem[] = [
                         {
-                            description: ins.type === 'SOUTIEN' ? 'Inscription Soutien' : ins.type === 'COMMUNICATION' ? 'Inscription Communication' : ins.installments > 1 ? `${ins.category} (1er versement)` : 'Inscription Formation',
+                            description: ins.type === 'SOUTIEN' ? 'Inscription Soutien' : ins.type === 'COMMUNICATION' ? 'Inscription Communication' : ins.type === 'MIXTE' ? 'Inscription (Soutien + Communication)' : ins.installments > 1 ? `${ins.category} (1er versement)` : 'Inscription Formation',
                             amount: inscriptionAmount,
                             source: { type: 'inscription', inscriptionId: ins.id }
                         },
@@ -183,7 +186,7 @@ export default function RecuPage() {
                         totalAmount: totalCalc,
                         amountPaid: totalCalc,
                         paymentMethod: 'Cash',
-                        receiptType: ins.type === 'SOUTIEN' ? 'Soutien' : ins.type === 'COMMUNICATION' ? 'Communication' : ins.type === 'FORMATION' ? 'Formation' : 'Other',
+                        receiptType: ins.type === 'SOUTIEN' ? 'Soutien' : ins.type === 'COMMUNICATION' ? 'Communication' : ins.type === 'MIXTE' ? 'Mixte' : ins.type === 'FORMATION' ? 'Formation' : 'Other',
                         notes: ins.note || '',
                         byInstallments: ins.installments > 1,
                         category: ins.category,
@@ -267,7 +270,7 @@ export default function RecuPage() {
                 // Fold that into the baseline too, so the very first reconciliation
                 // only tops up what's genuinely missing (e.g. subjects that were
                 // never paid) instead of double-counting the registration fee.
-                const legacyPrefix = `Paiement pour inscription: ${formData.receiptType === 'Soutien' ? 'SOUTIEN' : formData.receiptType === 'Communication' ? 'COMMUNICATION' : formData.receiptType === 'Formation' ? 'FORMATION' : '-'}${formData.receiptType === 'Formation' && editingReceipt?.category ? ` - ${editingReceipt.category}` : ''}`;
+                const legacyPrefix = `Paiement pour inscription: ${formData.receiptType === 'Soutien' ? 'SOUTIEN' : formData.receiptType === 'Communication' ? 'COMMUNICATION' : formData.receiptType === 'Mixte' ? 'MIXTE' : formData.receiptType === 'Formation' ? 'FORMATION' : '-'}${formData.receiptType === 'Formation' && editingReceipt?.category ? ` - ${editingReceipt.category}` : ''}`;
                 const receiptInscriptionId = formData.items.map(i => i.source).find((s): s is { type: 'inscription'; inscriptionId: string } => s?.type === 'inscription')?.inscriptionId;
                 const freshStudent = await api.get(`/students/${formData.studentId}`);
                 const existingPayments: any[] = freshStudent.data?.data?.payments || [];
@@ -278,7 +281,9 @@ export default function RecuPage() {
                         : typeof p.note === 'string' && (p.note.startsWith(marker) || p.note.startsWith(legacyPrefix)
                         // Registration form (Soutien): fee + first month in one payment
                         || (formData.receiptType === 'Soutien' && p.note.startsWith("Paiement à l'inscription") && !p.note.startsWith("Paiement à l'inscription (Communication)"))
-                        || (formData.receiptType === 'Communication' && p.note.startsWith("Paiement à l'inscription (Communication)"))))
+                        || (formData.receiptType === 'Communication' && p.note.startsWith("Paiement à l'inscription (Communication)"))
+                        // Reçu mixte: its money is in two payments (Soutien part + Communication part)
+                        || (formData.receiptType === 'Mixte' && p.note.startsWith("Paiement à l'inscription"))))
                     .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
                 const delta = totalAmount - alreadyRecorded;
@@ -346,6 +351,8 @@ export default function RecuPage() {
             students = students.filter(s => s.inscriptions?.some((i: any) => i.type === 'SOUTIEN'));
         } else if (formData.receiptType === 'Communication') {
             students = students.filter(s => s.inscriptions?.some((i: any) => i.type === 'COMMUNICATION'));
+        } else if (formData.receiptType === 'Mixte') {
+            students = students.filter(s => s.inscriptions?.some((i: any) => i.type === 'MIXTE'));
         } else if (formData.receiptType === 'Formation') {
             students = students.filter(s => s.inscriptions?.some((i: any) => i.type === 'FORMATION'));
         }
@@ -387,6 +394,7 @@ export default function RecuPage() {
         return {
             Soutien: sorted.filter(r => r.receiptType === 'Soutien'),
             Communication: sorted.filter(r => r.receiptType === 'Communication'),
+            Mixte: sorted.filter(r => r.receiptType === 'Mixte'),
             Formation: sorted.filter(r => r.receiptType === 'Formation'),
             Other: sorted.filter(r => r.receiptType === 'Other')
         };
@@ -404,8 +412,8 @@ export default function RecuPage() {
                     </div>
                     <div className="text-right shrink-0">
                         <div className="font-bold text-gray-800">{receipt.totalAmount.toFixed(2)} DH</div>
-                        <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full inline-block ${receipt.receiptType === 'Soutien' ? 'bg-blue-100 text-blue-800' : receipt.receiptType === 'Communication' ? 'bg-cyan-100 text-cyan-800' : receipt.receiptType === 'Formation' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}>
-                            {receipt.receiptType === 'Soutien' ? 'Élève' : receipt.receiptType === 'Communication' ? 'Communication' : receipt.receiptType === 'Formation' ? 'Stagiaire' : 'Autre'}
+                        <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full inline-block ${receipt.receiptType === 'Soutien' ? 'bg-blue-100 text-blue-800' : receipt.receiptType === 'Communication' ? 'bg-cyan-100 text-cyan-800' : receipt.receiptType === 'Mixte' ? 'bg-amber-100 text-amber-800' : receipt.receiptType === 'Formation' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}>
+                            {receipt.receiptType === 'Soutien' ? 'Élève' : receipt.receiptType === 'Communication' ? 'Communication' : receipt.receiptType === 'Mixte' ? 'Mixte' : receipt.receiptType === 'Formation' ? 'Stagiaire' : 'Autre'}
                         </span>
                     </div>
                 </div>
@@ -473,6 +481,7 @@ export default function RecuPage() {
                         <option value="all">Tous les types</option>
                         <option value="Soutien">Élèves (soutien)</option>
                         <option value="Communication">Élèves (communication)</option>
+                        <option value="Mixte">Mixte (soutien + communication)</option>
                         <option value="Formation">Stagiaires (formation)</option>
                         <option value="Other">Autres</option>
                     </select>
@@ -524,6 +533,21 @@ export default function RecuPage() {
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
                             {organizedReceipts.Communication.map(receipt => renderReceiptCard(receipt))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Reçu mixte: Soutien + Communication on one registration */}
+                {organizedReceipts.Mixte.length > 0 && (
+                    <div>
+                        <div className="flex items-center gap-2 mb-4 border-l-4 border-amber-500 pl-3">
+                            <h2 className="text-xl font-bold text-gray-800">Mixte (Soutien + Communication)</h2>
+                            <span className="bg-amber-100 text-amber-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                                {organizedReceipts.Mixte.length}
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
+                            {organizedReceipts.Mixte.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
                 )}
@@ -588,10 +612,11 @@ export default function RecuPage() {
                     {/* Receipt Type */}
                     <div className="border-2 border-green-200 rounded-lg p-6 phone:p-4">
                         <h3 className="font-bold text-lg text-green-600 mb-4">Type de Reçu</h3>
-                        <div className="grid grid-cols-4 phone:grid-cols-2 gap-4 phone:gap-2">
+                        <div className="grid grid-cols-5 phone:grid-cols-2 gap-4 phone:gap-2">
                             {[
                                 { value: 'Soutien', label: 'Soutien', icon: <GraduationCap size={24} /> },
                                 { value: 'Communication', label: 'Communication', icon: <Languages size={24} /> },
+                                { value: 'Mixte', label: 'Mixte', icon: <Layers size={24} /> },
                                 { value: 'Formation', label: 'Formation Pro', icon: <FileText size={24} /> },
                                 { value: 'Other', label: 'Autre', icon: <CheckCircle size={24} /> },
                             ].map(type => (
@@ -665,8 +690,8 @@ export default function RecuPage() {
                                                                     source: { type: 'inscription', inscriptionId: i.id }
                                                                 }));
                                                             }
-                                                        } else if (formData.receiptType === 'Soutien' || formData.receiptType === 'Communication') {
-                                                            const wanted = formData.receiptType === 'Communication' ? 'COMMUNICATION' : 'SOUTIEN';
+                                                        } else if (formData.receiptType === 'Soutien' || formData.receiptType === 'Communication' || formData.receiptType === 'Mixte') {
+                                                            const wanted = formData.receiptType === 'Communication' ? 'COMMUNICATION' : formData.receiptType === 'Mixte' ? 'MIXTE' : 'SOUTIEN';
                                                             const soutienInscriptions = student.inscriptions?.filter((i: any) => i.type === wanted);
                                                             if (soutienInscriptions && soutienInscriptions.length > 0) {
                                                                 newItems = soutienInscriptions.map((i: any) => ({

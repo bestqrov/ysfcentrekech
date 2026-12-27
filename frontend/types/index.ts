@@ -37,7 +37,7 @@ export interface Student {
 }
 
 // Inscription types
-export type InscriptionType = 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION';
+export type InscriptionType = 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION' | 'MIXTE';
 
 export interface Inscription {
     id: string;

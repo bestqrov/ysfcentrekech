@@ -221,19 +221,22 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
 
     const handlePrint = () => {
         if (!lastRegisteredStudent) return;
+        // Soutien subjects + Communication languages: one "Reçu mixte" with the global total
+        const names: string[] = (lastRegisteredStudent.subjects || []).map((s: any) => String(s.name || ''));
+        const isMixed = !isCom && names.some(n => n.startsWith('Communication · ')) && names.some(n => !n.startsWith('Communication · '));
 
         const profile: any = schoolProfile;
 
         // Printed directly in A5 with the full YouMed design (client request)
         printSoutienReceipt(
             {
-                receiptTitle: isCom ? 'Reçu de Communication' : 'Reçu de Soutien',
+                receiptTitle: isCom ? 'Reçu de Communication' : isMixed ? 'Reçu Mixte' : 'Reçu de Soutien',
                 receiptNumber: receiptNumberOf(lastRegisteredStudent),
                 date: new Date().toISOString(),
                 issuedTo: `${lastRegisteredStudent.name} ${lastRegisteredStudent.surname}`.trim(),
                 paymentMethod: 'Cash',
                 items: [
-                    { description: isCom ? 'Inscription Communication' : 'Inscription Soutien', amount: Number(lastRegisteredStudent.inscriptionFee) || 0 },
+                    { description: isCom ? 'Inscription Communication' : isMixed ? 'Inscription (Soutien + Communication)' : 'Inscription Soutien', amount: Number(lastRegisteredStudent.inscriptionFee) || 0 },
                     ...(lastRegisteredStudent.subjects || []).map((sub: any) => ({
                         description: sub.name,
                         amount: Number(sub.price) || 0,
