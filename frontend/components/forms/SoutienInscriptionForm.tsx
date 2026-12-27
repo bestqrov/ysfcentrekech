@@ -71,7 +71,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const [inscriptionFee, setInscriptionFee] = useState(100);
 
     // Dynamic subjects list from backend (price is now ignored/manual)
-    const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string }>>>({});
+    const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string, baseKey?: string }>>>({});
 
     useEffect(() => {
         const fetchSubjects = async () => {
@@ -79,7 +79,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                 const response = await api.get('/pricing');
                 if (response.data.success) {
                     const pricingData = response.data.data;
-                    const newSubjects: Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string }>> = {};
+                    const newSubjects: Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string, baseKey?: string }>> = {};
 
                     console.log("Pricing API response:", response.data);
                     pricingData.forEach((item: any) => {
@@ -107,7 +107,9 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                         const detail = levelDetail(levelRaw, level);
                         const label = detail ? `${item.subject} (${detail})` : item.subject;
 
-                        // Same subject twice in one level (e.g. two primary sub-levels): keep keys unique
+                        // Same subject twice in one level (e.g. "COLLÈGE" and "2 ASC"): keep keys unique on
+                        // screen; the plain key is saved (see handleSubmit) so groups and fees still match
+                        const baseKey = key;
                         if (newSubjects[level].some(s => s.key === key)) {
                             key = `${key}_${levelKeySuffix(levelRaw)}`;
                         }
@@ -127,6 +129,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                             category: category,
                             price: item.price || 0,
                             subject: item.subject,
+                            baseKey,
                             // Lycée price reserved for one year ("1ère BAC"…), '' = every year
                             year: CLASS_OPTIONS[level] ? yearOfPricingLevel(levelRaw) : '',
                         });
@@ -243,6 +246,18 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         );
     };
 
+    // Saved under the subject's plain key (e.g. "maths", "com_anglaise"), the key groups and
+    // monthly fees use, unless the student took two prices of the same subject.
+    const subjectsToSave = () => {
+        const all = Object.values(availableSubjectsByLevel).flat();
+        const out: Record<string, number> = {};
+        Object.entries(subjects).forEach(([k, price]) => {
+            const base = all.find(s => s.key === k)?.baseKey || k;
+            out[base in out || (base !== k && base in subjects) ? k : base] = price;
+        });
+        return out;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -255,7 +270,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                 fatherName: formData.parentName,
                 department,
                 ...(photo ? { photo } : {}),
-                subjects: subjects,
+                subjects: subjectsToSave(),
                 inscriptionFee: inscriptionFee,
                 amountPaid: total,
             });

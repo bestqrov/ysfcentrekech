@@ -638,3 +638,10 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - ثمن في Prix لقسم («2 ASC») يظهر لتلاميذ ذلك القسم فقط ويعوّض ثمن «COLLÈGE» العام لنفس المادة.
 - الاستيراد: «1AC»، «2 ASC»، «3ème année collège» تعطي القسم وثمنه. الاختبار: 7/7.
 
+---
+
+## 33. أقسام Communication في Prix
+
+- Prix › Communication › Ajouter une langue: نفس لائحة الأقسام ديال Soutien (CP… CE6، 1 ASC… 3 ASC، TRONC COMMUN، 1 BAC…، 2 BAC…) + **AUTRE** (خارج المدرسة). التسجيل في Communication يعرض «Classe (Collège)» / «Année (Lycée)» ولغات القسم المختار.
+- إصلاح: مادة/لغة موجودة في السلك كاملاً وفي قسم («COLLÈGE» و«2 ASC») كانت تُحفظ بمفتاح معدّل (`com_anglaise_2_asc`) فلا تطابق مجموعتها في Mensualités. الآن يُحفظ المفتاح العادي (`com_anglaise`) بثمن القسم، إلا إذا اختار التلميذ الثمنين معاً.
+

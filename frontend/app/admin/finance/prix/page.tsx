@@ -326,42 +326,27 @@ export default function PrixPage() {
                                     {addingCategory === category && (
                                         <tr className="bg-purple-50/50 border-b border-gray-100">
                                             <td className="py-2 px-4 border border-gray-200">
-                                                {category === 'SOUTIEN' ? (
-                                                    // Client list of classes, by cycle
-                                                    <select
-                                                        value={addForm.level}
-                                                        onChange={(e) => setAddForm(f => ({ ...f, level: e.target.value }))}
-                                                        className="w-full p-1.5 border rounded text-sm bg-white"
-                                                    >
-                                                        <option value="">Niveau…</option>
-                                                        {PRICING_LEVEL_GROUPS.map(g => (
-                                                            <optgroup key={g.cycle} label={g.cycle}>
-                                                                {g.levels.map(l => (
-                                                                    <option key={l} value={l}>{l === 'PRIMAIRE' || l === 'COLLÈGE' || l === 'LYCÉE' ? `${l} (toutes les classes)` : l === 'DIVERS' ? 'DIVERS (tous les niveaux)' : l}</option>
-                                                                ))}
-                                                            </optgroup>
-                                                        ))}
-                                                    </select>
-                                                ) : (
-                                                <input
+                                                {/* Client list of classes, by cycle (Communication adds AUTRE: people outside school) */}
+                                                <select
                                                     value={addForm.level}
                                                     onChange={(e) => setAddForm(f => ({ ...f, level: e.target.value }))}
-                                                    placeholder="Niveau (Primaire, Collège, Lycée, Autre)"
-                                                    list="com-levels"
-                                                    className="w-full p-1.5 border rounded text-sm"
-                                                />
-                                                )}
-                                                {category === 'COMMUNICATION' && (
-                                                    <datalist id="com-levels">
-                                                        {['PRIMAIRE', 'COLLÈGE', 'LYCÉE', 'AUTRE'].map(l => <option key={l} value={l} />)}
-                                                    </datalist>
-                                                )}
+                                                    className="w-full p-1.5 border rounded text-sm bg-white"
+                                                >
+                                                    <option value="">Niveau…</option>
+                                                    {[...PRICING_LEVEL_GROUPS, ...(category === 'COMMUNICATION' ? [{ cycle: 'Hors école', levels: ['AUTRE'] }] : [])].map(g => (
+                                                        <optgroup key={g.cycle} label={g.cycle}>
+                                                            {g.levels.map(l => (
+                                                                <option key={l} value={l}>{l === 'PRIMAIRE' || l === 'COLLÈGE' || l === 'LYCÉE' ? `${l} (toutes les classes)` : l === 'DIVERS' ? 'DIVERS (tous les niveaux)' : l === 'AUTRE' ? 'AUTRE (adultes, hors école)' : l}</option>
+                                                            ))}
+                                                        </optgroup>
+                                                    ))}
+                                                </select>
                                             </td>
                                             <td className="py-2 px-4 border border-gray-200">
                                                 <input
                                                     value={addForm.subject}
                                                     onChange={(e) => setAddForm(f => ({ ...f, subject: e.target.value }))}
-                                                    placeholder="Matière"
+                                                    placeholder={category === 'COMMUNICATION' ? 'Langue' : 'Matière'}
                                                     className="w-full p-1.5 border rounded text-sm"
                                                 />
                                             </td>
@@ -442,7 +427,7 @@ export default function PrixPage() {
                 <>
                     {renderLevelSection('SOUTIEN', 'Soutien Scolaire', 'Prix par niveau et matière', 'Ajouter une matière')}
 
-                    {renderLevelSection('COMMUNICATION', 'Communication (langues)', 'Prix mensuel par niveau (Primaire, Collège, Lycée ou Autre) et langue : Français, Anglais, Allemand…', 'Ajouter une langue')}
+                    {renderLevelSection('COMMUNICATION', 'Communication (langues)', 'Prix mensuel par niveau ou classe (1 ASC, 2 BAC…, ou Autre) et langue : Français, Anglais, Allemand…', 'Ajouter une langue')}
 
                     {/* Formations Professionnelles */}
                     <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">
