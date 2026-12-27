@@ -201,6 +201,43 @@ export default function PrixPage() {
         }
     };
 
+    // Level list of Prix: client classes by cycle (Communication adds AUTRE: people outside school).
+    // A level typed before the list existed stays selectable.
+    const levelSelect = (value: string, onChange: (level: string) => void, category: string) => {
+        const groups = [...PRICING_LEVEL_GROUPS, ...(category === 'COMMUNICATION' ? [{ cycle: 'Hors école', levels: ['AUTRE'] }] : [])];
+        const known = groups.some(g => g.levels.includes(value));
+        return (
+            <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full p-1.5 border rounded text-sm bg-white">
+                <option value="">Niveau…</option>
+                {value && !known && <option value={value}>{value}</option>}
+                {groups.map(g => (
+                    <optgroup key={g.cycle} label={g.cycle}>
+                        {g.levels.map(l => (
+                            <option key={l} value={l}>{l === 'PRIMAIRE' || l === 'COLLÈGE' || l === 'LYCÉE' ? `${l} (toutes les classes)` : l === 'DIVERS' ? 'DIVERS (tous les niveaux)' : l === 'AUTRE' ? 'AUTRE (adultes, hors école)' : l}</option>
+                        ))}
+                    </optgroup>
+                ))}
+            </select>
+        );
+    };
+
+    // Rename a whole level (every subject listed under it)
+    const [renamingLevel, setRenamingLevel] = useState<{ category: string; from: string; to: string } | null>(null);
+    const saveLevelRename = async () => {
+        if (!renamingLevel) return;
+        const { category, from, to } = renamingLevel;
+        if (!to.trim() || to === from) { setRenamingLevel(null); return; }
+        const items = prices.filter(p => p.category === category && p.level === from);
+        try {
+            const updated = await Promise.all(items.map(item => api.put(`/pricing/${item.id}`, { level: to.trim() }).then(res => res.data.data)));
+            setPrices(prev => prev.map(p => updated.find(u => u.id === p.id) || p));
+            notify(`Niveau modifié : ${from} → ${to} (${items.length} ligne${items.length > 1 ? 's' : ''})`);
+            setRenamingLevel(null);
+        } catch (err: any) {
+            notify(err.response?.data?.message || 'Échec de la modification du niveau', true);
+        }
+    };
+
     // One price table per monthly department (subjects by level)
     const renderLevelSection = (category: 'SOUTIEN' | 'COMMUNICATION', title: string, subtitle: string, addLabel: string) => {
         const grouped = prices.filter(p => p.category === category).reduce((acc, item) => {
@@ -250,12 +287,29 @@ export default function PrixPage() {
                                                         rowSpan={items.length}
                                                         className="py-4 px-4 font-bold text-purple-700 bg-purple-50 border border-gray-200 align-top"
                                                     >
-                                                        {niveau}
+                                                        {renamingLevel?.category === category && renamingLevel.from === niveau ? (
+                                                            <div className="space-y-2 font-normal">
+                                                                {levelSelect(renamingLevel.to, to => setRenamingLevel(r => r && { ...r, to }), category)}
+                                                                <div className="flex gap-1">
+                                                                    <button type="button" onClick={saveLevelRename} className="p-1.5 text-green-600 hover:bg-green-100 rounded" title="Enregistrer"><Check size={14} /></button>
+                                                                    <button type="button" onClick={() => setRenamingLevel(null)} className="p-1.5 text-gray-500 hover:bg-gray-100 rounded" title="Annuler"><X size={14} /></button>
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <span>{niveau}</span>
+                                                                <button type="button" onClick={() => setRenamingLevel({ category, from: niveau, to: niveau })} className="p-1 text-purple-400 hover:text-purple-700 hover:bg-purple-100 rounded" title="Modifier le niveau (toutes les matières de ce niveau)">
+                                                                    <Edit2 size={13} />
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                     </td>
                                                 )}
                                                 {editingId === item.id ? (
                                                     <>
-                                                        <td className="py-2 px-4 border border-gray-200">
+                                                        <td className="py-2 px-4 border border-gray-200 space-y-1">
+                                                            {/* Moving one subject to another level */}
+                                                            {levelSelect(editForm.level, level => setEditForm(f => ({ ...f, level })), category)}
                                                             <input
                                                                 value={editForm.subject}
                                                                 onChange={(e) => setEditForm(f => ({ ...f, subject: e.target.value }))}
@@ -326,21 +380,7 @@ export default function PrixPage() {
                                     {addingCategory === category && (
                                         <tr className="bg-purple-50/50 border-b border-gray-100">
                                             <td className="py-2 px-4 border border-gray-200">
-                                                {/* Client list of classes, by cycle (Communication adds AUTRE: people outside school) */}
-                                                <select
-                                                    value={addForm.level}
-                                                    onChange={(e) => setAddForm(f => ({ ...f, level: e.target.value }))}
-                                                    className="w-full p-1.5 border rounded text-sm bg-white"
-                                                >
-                                                    <option value="">Niveau…</option>
-                                                    {[...PRICING_LEVEL_GROUPS, ...(category === 'COMMUNICATION' ? [{ cycle: 'Hors école', levels: ['AUTRE'] }] : [])].map(g => (
-                                                        <optgroup key={g.cycle} label={g.cycle}>
-                                                            {g.levels.map(l => (
-                                                                <option key={l} value={l}>{l === 'PRIMAIRE' || l === 'COLLÈGE' || l === 'LYCÉE' ? `${l} (toutes les classes)` : l === 'DIVERS' ? 'DIVERS (tous les niveaux)' : l === 'AUTRE' ? 'AUTRE (adultes, hors école)' : l}</option>
-                                                            ))}
-                                                        </optgroup>
-                                                    ))}
-                                                </select>
+                                                {levelSelect(addForm.level, level => setAddForm(f => ({ ...f, level })), category)}
                                             </td>
                                             <td className="py-2 px-4 border border-gray-200">
                                                 <input
