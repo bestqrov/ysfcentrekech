@@ -401,30 +401,30 @@ export default function RecuPage() {
     }, [filteredReceipts]);
 
     const renderReceiptCard = (receipt: Receipt) => (
-        <div key={receipt.id} className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
-            <div className="p-4 flex-1">
-                <div className="flex items-start justify-between gap-2">
+        <div key={receipt.id} className="bg-white rounded-lg border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
+            <div className="p-2.5 flex-1">
+                <div className="flex items-start justify-between gap-1.5">
                     <div className="min-w-0">
-                        <h3 className="font-bold text-sm leading-6 tracking-tight text-green-600 break-words">{receipt.receiptNumber}</h3>
-                        <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                            <Calendar size={12} /> {new Date(receipt.date).toLocaleDateString('fr-FR')}{receipt.time ? ` · ${receipt.time}` : ''}
+                        <h3 className="font-bold text-xs leading-5 tracking-tight text-green-600 break-words">{receipt.receiptNumber}</h3>
+                        <p className="text-[10px] text-gray-500 flex items-center gap-1">
+                            <Calendar size={10} /> {new Date(receipt.date).toLocaleDateString('fr-FR')}{receipt.time ? ` · ${receipt.time}` : ''}
                         </p>
                     </div>
                     <div className="text-right shrink-0">
-                        <div className="font-bold text-gray-800">{receipt.totalAmount.toFixed(2)} DH</div>
-                        <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full inline-block ${receipt.receiptType === 'Soutien' ? 'bg-blue-100 text-blue-800' : receipt.receiptType === 'Communication' ? 'bg-cyan-100 text-cyan-800' : receipt.receiptType === 'Mixte' ? 'bg-amber-100 text-amber-800' : receipt.receiptType === 'Formation' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}>
+                        <div className="font-bold text-xs text-gray-800 whitespace-nowrap">{receipt.totalAmount.toFixed(2)} DH</div>
+                        <span className={`px-1.5 py-px text-[9px] font-semibold rounded-full inline-block ${receipt.receiptType === 'Soutien' ? 'bg-blue-100 text-blue-800' : receipt.receiptType === 'Communication' ? 'bg-cyan-100 text-cyan-800' : receipt.receiptType === 'Mixte' ? 'bg-amber-100 text-amber-800' : receipt.receiptType === 'Formation' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}>
                             {receipt.receiptType === 'Soutien' ? 'Élève' : receipt.receiptType === 'Communication' ? 'Communication' : receipt.receiptType === 'Mixte' ? 'Mixte' : receipt.receiptType === 'Formation' ? 'Stagiaire' : 'Autre'}
                         </span>
                     </div>
                 </div>
-                <div className="mt-3 pt-3 border-t border-gray-100 text-sm space-y-1">
-                    <p className="flex items-center gap-2 text-gray-800 font-semibold min-w-0"><User size={14} className="shrink-0 text-gray-400" /><span className="truncate">{receipt.issuedTo}</span></p>
-                    <p className="flex items-center gap-2 text-gray-500 text-xs"><CreditCard size={13} className="shrink-0" /> {receipt.paymentMethod}</p>
+                <div className="mt-1.5 pt-1.5 border-t border-gray-100 text-xs space-y-0.5">
+                    <p className="flex items-center gap-1.5 text-gray-800 font-semibold min-w-0"><User size={11} className="shrink-0 text-gray-400" /><span className="truncate">{receipt.issuedTo}</span></p>
+                    <p className="flex items-center gap-1.5 text-gray-500 text-[10px]"><CreditCard size={10} className="shrink-0" /> {receipt.paymentMethod}</p>
                 </div>
             </div>
-            <div className="border-t border-gray-100 px-2 py-1.5 flex justify-around">
-                <button onClick={() => setViewingReceipt(receipt)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg" title="Voir"><Eye size={16} /></button>
-                <button onClick={() => handlePrint(receipt)} className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" title="Imprimer"><Printer size={16} /></button>
+            <div className="border-t border-gray-100 px-1 py-0.5 flex justify-around">
+                <button onClick={() => setViewingReceipt(receipt)} className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg" title="Voir"><Eye size={14} /></button>
+                <button onClick={() => handlePrint(receipt)} className="p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg" title="Imprimer"><Printer size={14} /></button>
                 {!receipt.byInstallments && <button onClick={() => {
                         setEditingReceipt(receipt);
                         setFormData({
@@ -442,8 +442,8 @@ export default function RecuPage() {
                             notes: receipt.notes || '',
                         });
                         setView('form');
-                    }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={16} /></button>}
-                <button onClick={() => setDeleting(receipt)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={16} /></button>
+                    }} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={14} /></button>}
+                <button onClick={() => setDeleting(receipt)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={14} /></button>
             </div>
         </div>
     );
@@ -516,7 +516,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Soutien.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 items-stretch">
                             {organizedReceipts.Soutien.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -531,7 +531,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Communication.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 items-stretch">
                             {organizedReceipts.Communication.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -546,7 +546,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Mixte.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 items-stretch">
                             {organizedReceipts.Mixte.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -561,7 +561,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Formation.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 items-stretch">
                             {organizedReceipts.Formation.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
@@ -576,7 +576,7 @@ export default function RecuPage() {
                                 {organizedReceipts.Other.length}
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 items-stretch">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 items-stretch">
                             {organizedReceipts.Other.map(receipt => renderReceiptCard(receipt))}
                         </div>
                     </div>
