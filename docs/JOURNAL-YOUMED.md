@@ -618,3 +618,15 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - Prix › Communication: مستوى «AUTRE» (مقترح في الخانة) له أثمنته الخاصة؛ «DIVERS» يبقى لكل المستويات.
 - يظهر أيضاً في: مجموعات اللغات، تعديل التلميذ، فلتر Élèves، الاستيراد («Autre» أو «Adulte»)، والبطاقة (لون Communication). تلميذ «Autre» يُحسب في Communication فقط. الاختبار: 5/5.
 
+---
+
+## 31. مستويات Prix (Soutien scolaire) حسب لائحة الزبون
+
+- في Prix › Soutien Scolaire › Ajouter une matière: لائحة منسدلة مرتبة حسب الأسلاك:
+  - **Primaire:** PRIMAIRE (كل الأقسام)، CP، CE1، CE2، CM1، CM2، CE6
+  - **Collège:** COLLÈGE (كل الأقسام)، 1 ASC، 2 ASC، 3 ASC
+  - **Lycée:** LYCÉE (كل الأقسام)، TRONC COMMUN، 1 BAC SC.EX، 1 BAC SC.MATH، 1 BAC LETTRES، 1 BAC ÉCONOMIE، 2 BAC SC.MATH، 2 BAC PC/SVT، 2 BAC LETTRES
+  - **Autres:** DIVERS (كل المستويات)
+- جداول Prix مرتبة بنفس الترتيب. كل قسم يُعرف سلكه (CP → Primaire، 1 ASC → Collège، 2 BAC PC/SVT → Lycée)، وفي التسجيل تظهر المادة مع قسمها: «MATHS (CP)». في Lycée، اختيار السنة (1ère année Bac…) يعرض أثمنة شعبها.
+- `PRICING_LEVEL_GROUPS` في `frontend/lib/levels.ts`. Communication تبقى بالأسلاك + AUTRE.
+

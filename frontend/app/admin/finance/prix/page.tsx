@@ -1,4 +1,5 @@
 'use client';
+import { PRICING_LEVEL_GROUPS, pricingLevelOrder } from '@/lib/levels';
 
 import { useEffect, useState } from 'react';
 import {
@@ -241,7 +242,7 @@ export default function PrixPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {Object.entries(grouped).map(([niveau, items]) => (
+                                    {Object.entries(grouped).sort(([a], [b]) => pricingLevelOrder(a) - pricingLevelOrder(b)).map(([niveau, items]) => (
                                         items.map((item, index) => (
                                             <tr key={item.id} className="hover:bg-purple-50 transition-colors border-b border-gray-100">
                                                 {index === 0 && (
@@ -325,13 +326,31 @@ export default function PrixPage() {
                                     {addingCategory === category && (
                                         <tr className="bg-purple-50/50 border-b border-gray-100">
                                             <td className="py-2 px-4 border border-gray-200">
+                                                {category === 'SOUTIEN' ? (
+                                                    // Client list of classes, by cycle
+                                                    <select
+                                                        value={addForm.level}
+                                                        onChange={(e) => setAddForm(f => ({ ...f, level: e.target.value }))}
+                                                        className="w-full p-1.5 border rounded text-sm bg-white"
+                                                    >
+                                                        <option value="">Niveau…</option>
+                                                        {PRICING_LEVEL_GROUPS.map(g => (
+                                                            <optgroup key={g.cycle} label={g.cycle}>
+                                                                {g.levels.map(l => (
+                                                                    <option key={l} value={l}>{l === 'PRIMAIRE' || l === 'COLLÈGE' || l === 'LYCÉE' ? `${l} (toutes les classes)` : l === 'DIVERS' ? 'DIVERS (tous les niveaux)' : l}</option>
+                                                                ))}
+                                                            </optgroup>
+                                                        ))}
+                                                    </select>
+                                                ) : (
                                                 <input
                                                     value={addForm.level}
                                                     onChange={(e) => setAddForm(f => ({ ...f, level: e.target.value }))}
-                                                    placeholder={category === 'COMMUNICATION' ? 'Niveau (Primaire, Collège, Lycée, Autre)' : 'Niveau'}
-                                                    list={category === 'COMMUNICATION' ? 'com-levels' : undefined}
+                                                    placeholder="Niveau (Primaire, Collège, Lycée, Autre)"
+                                                    list="com-levels"
                                                     className="w-full p-1.5 border rounded text-sm"
                                                 />
+                                                )}
                                                 {category === 'COMMUNICATION' && (
                                                     <datalist id="com-levels">
                                                         {['PRIMAIRE', 'COLLÈGE', 'LYCÉE', 'AUTRE'].map(l => <option key={l} value={l} />)}

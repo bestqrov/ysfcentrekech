@@ -19,8 +19,9 @@ export const normalizeLevel = (s: string) =>
 // "LYCÉE" -> LYCEE, "1ère BAC" / "Tronc commun" -> LYCEE, "PRIMAIRE (CP-CE1)" -> PRIMAIRE, anything else -> all levels
 export const mapPricingLevel = (raw: string): string => {
     const n = normalizeLevel(raw);
-    if (n.startsWith('PRIMAIRE')) return 'PRIMAIRE';
-    if (n.startsWith('COLLEGE')) return 'COLLEGE';
+    // Classes too: CP… CM2, CE6 (primaire), 1 ASC… 3 ASC (collège)
+    if (n.startsWith('PRIMAIRE') || /^(CP|CE[1-6]|CM[12])\b/.test(n)) return 'PRIMAIRE';
+    if (n.startsWith('COLLEGE') || /^[123] ?A?S?C\b/.test(n)) return 'COLLEGE';
     if (n.startsWith('LYCEE') || n.includes('BAC') || n.startsWith('TRONC') || /^TC\b/.test(n)) return 'LYCEE';
     if (n.startsWith('AUTRE')) return 'AUTRE';
     return ALL_LEVELS;
@@ -57,4 +58,19 @@ export const yearOfPricingLevel = (raw: string): string => {
 export const levelWithYear = (level?: string | null, year?: string | null): string => {
     const l = levelLabel(level);
     return year && l ? `${l} · ${year}` : l;
+};
+
+// Levels offered in Finance › Prix (Soutien scolaire), by cycle (client list).
+// "Tout le …" = one price for every class of the cycle.
+export const PRICING_LEVEL_GROUPS: { cycle: string; levels: string[] }[] = [
+    { cycle: 'Primaire', levels: ['PRIMAIRE', 'CP', 'CE1', 'CE2', 'CM1', 'CM2', 'CE6'] },
+    { cycle: 'Collège', levels: ['COLLÈGE', '1 ASC', '2 ASC', '3 ASC'] },
+    { cycle: 'Lycée', levels: ['LYCÉE', 'TRONC COMMUN', '1 BAC SC.EX', '1 BAC SC.MATH', '1 BAC LETTRES', '1 BAC ÉCONOMIE', '2 BAC SC.MATH', '2 BAC PC/SVT', '2 BAC LETTRES'] },
+    { cycle: 'Autres', levels: ['DIVERS'] },
+];
+export const PRICING_LEVELS = PRICING_LEVEL_GROUPS.flatMap(g => g.levels);
+// Prix tables follow the school order (CP before CE1…), unknown levels last
+export const pricingLevelOrder = (level: string) => {
+    const i = PRICING_LEVELS.findIndex(l => normalizeLevel(l) === normalizeLevel(level));
+    return i < 0 ? PRICING_LEVELS.length : i;
 };

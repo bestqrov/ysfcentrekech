@@ -45,7 +45,7 @@ export const mapLevel = (raw: unknown): string | null => {
     const n = norm(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!n) return null;
     if (n.startsWith('PRIM') || /^(CP|CE[1-6]|CM[12])/.test(n)) return 'PRIMAIRE';
-    if (n.startsWith('COLL') || /^[123](AC|ANNEECOLLEGE)/.test(n) || n === 'AC') return 'COLLEGE';
+    if (n.startsWith('COLL') || /^[123](AC|ASC|ANNEECOLLEGE)/.test(n) || n === 'AC') return 'COLLEGE';
     if (n.startsWith('LYC') || n.includes('BAC') || n.startsWith('TC') || n.startsWith('TRONC')) return 'LYCEE';
     if (n.startsWith('AUTRE') || n.startsWith('ADULTE')) return 'AUTRE'; // Communication only
     return null;
