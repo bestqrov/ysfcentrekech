@@ -2,7 +2,9 @@
 import StudentCardButton from '@/components/cards/StudentCardButton';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { DEPT_TABS, deptFromParam, inDepartment } from '@/lib/departments';
 import {
     Plus,
     Search,
@@ -31,7 +33,20 @@ import AddStudentForm from '@/components/forms/AddStudentForm';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { printPaymentReceipt } from '@/lib/printPaymentReceipt';
 
+// Élèves by department: ?dept=COMMUNICATION, ?dept=ALL, Soutien scolaire by default
 export default function SecretaryStudentsPage() {
+    return (
+        <Suspense fallback={null}>
+            <SecretaryStudentsPageContent />
+        </Suspense>
+    );
+}
+
+const BASE = '/secretary/students';
+
+function SecretaryStudentsPageContent() {
+    const router = useRouter();
+    const dept = deptFromParam(useSearchParams().get('dept'));
     const { profile: schoolProfile } = useSchoolProfile();
     const [students, setStudents] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -210,8 +225,8 @@ export default function SecretaryStudentsPage() {
             student.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             student.parentName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             student.phone?.includes(searchQuery);
-        const matchesLevel = filterLevel === 'ALL' || student.level === filterLevel;
-        return matchesSearch && matchesLevel;
+        const matchesLevel = filterLevel === 'ALL' || student.schoolLevel === filterLevel;
+        return matchesSearch && matchesLevel && inDepartment(student, dept);
     });
 
     return (
@@ -220,7 +235,7 @@ export default function SecretaryStudentsPage() {
                 <div>
                     <h1 className="text-3xl phone:text-2xl font-bold text-slate-900 flex items-center gap-3">
                         <GraduationCap className="text-blue-600" size={32} />
-                        Gestion des Élèves
+                        {dept === 'COMMUNICATION' ? 'Élèves · Communication' : dept === 'ALL' ? 'Tous les élèves' : 'Élèves · Soutien scolaire'}
                     </h1>
                     <p className="text-slate-500 mt-1">Gérez les dossiers scolaires des étudiants</p>
                 </div>
@@ -245,7 +260,7 @@ export default function SecretaryStudentsPage() {
                         </div>
                         <div>
                             <p className="text-sm font-medium text-slate-500">Total Élèves</p>
-                            <p className="text-2xl font-black text-slate-900">{students.length}</p>
+                            <p className="text-2xl font-black text-slate-900">{students.filter(s => inDepartment(s, dept)).length}</p>
                         </div>
                     </div>
                     <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
@@ -255,7 +270,7 @@ export default function SecretaryStudentsPage() {
                         <div>
                             <p className="text-sm font-medium text-slate-500">Élèves Actifs</p>
                             <p className="text-2xl font-black text-slate-900">
-                                {students.filter(s => s.active).length}
+                                {students.filter(s => s.active && inDepartment(s, dept)).length}
                             </p>
                         </div>
                     </div>
@@ -274,6 +289,15 @@ export default function SecretaryStudentsPage() {
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 {!isAddMode ? (
                     <>
+                        {/* One list per department (a student in both appears in both) */}
+                        <div className="px-4 pt-4 flex flex-wrap gap-2">
+                            {DEPT_TABS.map(([d, label]) => (
+                                <button key={d} type="button" onClick={() => router.push(d === 'SOUTIEN' ? BASE : `${BASE}?dept=${d}`)}
+                                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${dept === d ? (d === 'COMMUNICATION' ? 'bg-cyan-600 text-white' : d === 'SOUTIEN' ? 'bg-blue-600 text-white' : 'bg-slate-700 text-white') : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>
+                                    {label} <span className="opacity-75">({students.filter(s => inDepartment(s, d)).length})</span>
+                                </button>
+                            ))}
+                        </div>
                         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4">
                             <div className="relative flex-1">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />

@@ -601,3 +601,12 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - **الأثمنة:** مستوى في Prix مثل «1ère BAC» أو «2ème BAC» أو «TRONC COMMUN» أو «BAC LIBRE» خاص بتلك السنة؛ بعد اختيار السنة تظهر أثمنتها وتعوّض ثمن «LYCÉE» العام لنفس المادة. «TRONC COMMUN» صار يُعتبر Lycée (كان يُعتبر لكل المستويات).
 - **الاستيراد:** «1BAC»، «2BAC»، «TC»، «Bac libre» في عمود Niveau تعطي السنة وثمنها. الاختبار: 9/9.
 
+---
+
+## 29. لائحة التلاميذ حسب الشعبة
+
+- Élèves فيها تبويبات: **Soutien scolaire** (افتراضياً)، **Communication** (`?dept=COMMUNICATION`)، **Tous** (`?dept=ALL`)، مع العدد في كل تبويب. البحث، فلتر المستوى، العدد، وزر «Cartes» تعمل داخل التبويب.
+- القائمة: «Élèves» تحت Soutien scolaire وتحت Communication (حُذفت من Au quotidien)، للمدير والسكرتيرة.
+- القاعدة (`frontend/lib/departments.ts`): Communication = مادة بمفتاح `com_` أو تسجيل COMMUNICATION؛ Soutien = مادة أخرى أو تسجيل SOUTIEN، أو تلميذ له مستوى بدون مواد (مستورد). من في الشعبتين يظهر في الاثنتين. المتدربون في Formation Pro › Inscrits (وفي Tous).
+- إصلاح: فلتر المستوى كان يقرأ `student.level` (غير موجود) فلا يعطي أي نتيجة؛ صار `schoolLevel`.
+

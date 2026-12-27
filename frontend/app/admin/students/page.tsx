@@ -6,7 +6,9 @@ import { FileSpreadsheet, CreditCard as CreditCardIcon } from 'lucide-react';
 import { useSchoolProfile as useSchoolProfileForCards } from '@/hooks/useSchoolProfile';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { DEPT_TABS, deptFromParam, inDepartment } from '@/lib/departments';
 import {
     Plus,
     Search,
@@ -32,7 +34,20 @@ import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
 import RemovedWithMoney from '@/components/RemovedWithMoney';
 import StudentGroupModal from '@/components/StudentGroupModal'; // Adjust path
 
+// Élèves by department: ?dept=COMMUNICATION, ?dept=ALL, Soutien scolaire by default
 export default function StudentsPage() {
+    return (
+        <Suspense fallback={null}>
+            <StudentsPageContent />
+        </Suspense>
+    );
+}
+
+const BASE = '/admin/students';
+
+function StudentsPageContent() {
+    const router = useRouter();
+    const dept = deptFromParam(useSearchParams().get('dept'));
     const { profile: schoolProfileForCards } = useSchoolProfileForCards();
     const [students, setStudents] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -92,8 +107,8 @@ export default function StudentsPage() {
             student.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             student.parentName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             student.phone?.includes(searchQuery); // Phone might be number or string
-        const matchesLevel = filterLevel === 'ALL' || student.level === filterLevel;
-        return matchesSearch && matchesLevel;
+        const matchesLevel = filterLevel === 'ALL' || student.schoolLevel === filterLevel;
+        return matchesSearch && matchesLevel && inDepartment(student, dept);
     });
 
     return (
@@ -104,7 +119,7 @@ export default function StudentsPage() {
                     <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
                         {isAddMode
                             ? (editingStudent ? 'Modifier l\'Élève' : 'Nouvel Élève')
-                            : 'Gestion des Élèves'
+                            : dept === 'COMMUNICATION' ? 'Élèves · Communication' : dept === 'ALL' ? 'Tous les élèves' : 'Élèves · Soutien scolaire'
                         }
                     </h1>
                     <p className="text-slate-500 dark:text-slate-400 mt-1">
@@ -150,7 +165,7 @@ export default function StudentsPage() {
                         </div>
                         <div>
                             <p className="text-sm font-medium text-slate-500">Total Élèves</p>
-                            <p className="text-2xl font-black text-slate-900 dark:text-white">{students.length}</p>
+                            <p className="text-2xl font-black text-slate-900 dark:text-white">{students.filter(s => inDepartment(s, dept)).length}</p>
                         </div>
                     </div>
                     <div className="bg-white dark:bg-slate-800 p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
@@ -160,7 +175,7 @@ export default function StudentsPage() {
                         <div>
                             <p className="text-sm font-medium text-slate-500">Élèves Actifs</p>
                             <p className="text-2xl font-black text-slate-900 dark:text-white">
-                                {students.filter(s => s.active).length}
+                                {students.filter(s => s.active && inDepartment(s, dept)).length}
                             </p>
                         </div>
                     </div>
@@ -182,6 +197,15 @@ export default function StudentsPage() {
                 {/* LIST VIEW */}
                 {!isAddMode && (
                     <>
+                        {/* One list per department (a student in both appears in both) */}
+                        <div className="px-4 pt-4 flex flex-wrap gap-2">
+                            {DEPT_TABS.map(([d, label]) => (
+                                <button key={d} type="button" onClick={() => router.push(d === 'SOUTIEN' ? BASE : `${BASE}?dept=${d}`)}
+                                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${dept === d ? (d === 'COMMUNICATION' ? 'bg-cyan-600 text-white' : d === 'SOUTIEN' ? 'bg-blue-600 text-white' : 'bg-slate-700 text-white') : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>
+                                    {label} <span className="opacity-75">({students.filter(s => inDepartment(s, d)).length})</span>
+                                </button>
+                            ))}
+                        </div>
                         {/* Filters Bar */}
                         <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row gap-4">
                             <div className="relative flex-1">

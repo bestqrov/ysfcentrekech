@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   LayoutDashboard,
   Users,
@@ -15,7 +15,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages, PlusCircle } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
 import { sectionForPath, hasPermission } from '@/lib/secretaryPermissions';
@@ -23,6 +23,15 @@ import { sectionForPath, hasPermission } from '@/lib/secretaryPermissions';
 interface SidebarProps {
   currentPath: string;
   role?: 'ADMIN' | 'SECRETARY' | 'SUPER_ADMIN';
+}
+
+// Reports the page's query string (?type=, ?dept=) to the menu, also when a page
+// changes it itself (tabs). In its own Suspense boundary for the static export.
+function SearchWatcher({ onChange }: { onChange: (search: string) => void }) {
+  const params = useSearchParams();
+  const value = params.toString();
+  useEffect(() => { onChange(value ? `?${value}` : ''); }, [value, onChange]);
+  return null;
 }
 
 export function Sidebar({ currentPath, role }: SidebarProps) {
@@ -59,18 +68,19 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', ...c('border-[#60A5FA]', 'text-[#60A5FA]') },
     // ---- Shared by all departments ----
     { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/admin/pointage', ...c('border-[#F97316]', 'text-[#F97316]') },
-    { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', ...c('border-[#A5B4FC]', 'text-[#A5B4FC]') },
     { id: 'presence', label: 'Présence', icon: Calendar, path: '/admin/presence', ...c('border-[#F472B6]', 'text-[#F472B6]') },
     { id: 'presence-profs', label: 'Présence profs', icon: UserCheck, path: '/admin/presence-professeurs', ...c('border-[#4ADE80]', 'text-[#4ADE80]') },
     { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/admin/impayes', ...c('border-[#F87171]', 'text-[#F87171]') },
     { id: 'recus', label: 'Reçus', icon: Receipt, path: '/admin/finance/recu', ...c('border-[#2DD4BF]', 'text-[#2DD4BF]') },
     // ---- Soutien scolaire ----
-    { section: 'Soutien scolaire', id: 'soutien-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', ...c('border-[#818CF8]', 'text-[#818CF8]') },
+    { section: 'Soutien scolaire', id: 'soutien-eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students', ...c('border-[#A5B4FC]', 'text-[#A5B4FC]') },
+    { id: 'soutien-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/inscriptions', ...c('border-[#818CF8]', 'text-[#818CF8]') },
     { id: 'soutien-mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite', ...c('border-[#34D399]', 'text-[#34D399]') },
     { id: 'soutien-groupes', label: 'Groupes', icon: Layers, path: '/admin/groups', ...c('border-[#818CF8]', 'text-[#818CF8]') },
     { id: 'etat-soutien', label: 'État du soutien', icon: BarChart3, path: '/admin/soutien-scolaire', ...c('border-[#34D399]', 'text-[#34D399]') },
     // ---- Communication (languages) ----
-    { section: 'Communication', id: 'com-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/communication/inscription', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { section: 'Communication', id: 'com-eleves', label: 'Élèves', icon: GraduationCap, path: '/admin/students?dept=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { id: 'com-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/communication/inscription', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
     { id: 'com-mensualites', label: 'Mensualités', icon: Wallet, path: '/admin/soutien-scolaire/mensualite?type=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
     { id: 'com-groupes', label: 'Groupes de langues', icon: Languages, path: '/admin/groups?type=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
     // ---- Formation Pro ----
@@ -104,12 +114,13 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
   const secretaryMenuItems = [
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/secretary', ...c('border-[#60A5FA]', 'text-[#60A5FA]') },
     { section: 'Au quotidien', id: 'pointage', label: 'Pointage (cartes)', icon: ScanLine, path: '/secretary/pointage', ...c('border-[#F97316]', 'text-[#F97316]') },
-    { id: 'eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students', ...c('border-[#A5B4FC]', 'text-[#A5B4FC]') },
     { id: 'impayes', label: 'Impayés', icon: AlertCircle, path: '/secretary/impayes', ...c('border-[#F87171]', 'text-[#F87171]') },
     { id: 'recus', label: 'Reçus', icon: Receipt, path: '/secretary/recus', ...c('border-[#2DD4BF]', 'text-[#2DD4BF]') },
-    { section: 'Soutien scolaire', id: 'soutien-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/inscriptions', ...c('border-[#818CF8]', 'text-[#818CF8]') },
+    { section: 'Soutien scolaire', id: 'soutien-eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students', ...c('border-[#A5B4FC]', 'text-[#A5B4FC]') },
+    { id: 'soutien-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/inscriptions', ...c('border-[#818CF8]', 'text-[#818CF8]') },
     { id: 'soutien-mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite', ...c('border-[#34D399]', 'text-[#34D399]') },
-    { section: 'Communication', id: 'com-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/communication/inscription', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { section: 'Communication', id: 'com-eleves', label: 'Élèves', icon: GraduationCap, path: '/secretary/students?dept=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
+    { id: 'com-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/communication/inscription', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
     { id: 'com-mensualites', label: 'Mensualités', icon: Wallet, path: '/secretary/soutien-scolaire/mensualite?type=COMMUNICATION', ...c('border-[#22D3EE]', 'text-[#22D3EE]') },
     { section: 'Formation Pro', id: 'fp-inscrits', label: 'Inscrits & paiements', icon: Briefcase, path: '/secretary/formation-pro', ...c('border-[#C084FC]', 'text-[#C084FC]') },
     { id: 'fp-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/secretary/formation-pro/inscription', ...c('border-[#C084FC]', 'text-[#C084FC]') },
@@ -140,12 +151,11 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
 
   // Query string of the page (?type=COMMUNICATION…): several menu entries share one page
   const [search, setSearch] = useState('');
-  useEffect(() => { setSearch(window.location.search); }, [currentPath]);
   const pathMatches = (path: string) => {
     const [base, query] = path.split('?');
     if (base !== currentPath) return false;
-    const type = new URLSearchParams(search).get('type') || '';
-    return (new URLSearchParams(query || '').get('type') || '') === type;
+    const want = new URLSearchParams(query || ''), have = new URLSearchParams(search);
+    return ['type', 'dept'].every(k => (want.get(k) || '') === (have.get(k) || ''));
   };
 
   const menuItems = (effectiveRole === 'ADMIN' || effectiveRole === 'SUPER_ADMIN') ? adminMenuItems : allowedSecretaryItems;
@@ -213,6 +223,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
         />
       )}
 
+      <Suspense fallback={null}><SearchWatcher onChange={setSearch} /></Suspense>
       <aside className={`
         app-sidebar fixed lg:static inset-y-0 left-0 z-40 shrink-0
         w-72 max-w-[85vw] text-slate-300
