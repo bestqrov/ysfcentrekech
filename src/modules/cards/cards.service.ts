@@ -37,6 +37,7 @@ export const getCards = async (ids?: string[]) => {
             birthDate: s.birthDate,
             schoolLevel: s.schoolLevel,
             currentSchool: s.currentSchool,
+            schoolYear: (s as any).schoolYear,
             subjects: Object.keys((s.subjects || {}) as Record<string, number>).map(k => labelForSubjectKey(k, catalog)),
             formations,
             isTrainee,

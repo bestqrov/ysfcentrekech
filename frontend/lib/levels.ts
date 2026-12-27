@@ -12,12 +12,12 @@ export const SCHOOL_LEVELS = [
 export const normalizeLevel = (s: string) =>
     String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 
-// "LYCÉE" -> LYCEE, "1ère BAC" -> LYCEE, "PRIMAIRE (CP-CE1)" -> PRIMAIRE, anything else -> all levels
+// "LYCÉE" -> LYCEE, "1ère BAC" / "Tronc commun" -> LYCEE, "PRIMAIRE (CP-CE1)" -> PRIMAIRE, anything else -> all levels
 export const mapPricingLevel = (raw: string): string => {
     const n = normalizeLevel(raw);
     if (n.startsWith('PRIMAIRE')) return 'PRIMAIRE';
     if (n.startsWith('COLLEGE')) return 'COLLEGE';
-    if (n.startsWith('LYCEE') || n.includes('BAC')) return 'LYCEE';
+    if (n.startsWith('LYCEE') || n.includes('BAC') || n.startsWith('TRONC') || /^TC\b/.test(n)) return 'LYCEE';
     return ALL_LEVELS;
 };
 
@@ -33,4 +33,23 @@ export const levelLabel = (raw?: string | null): string => {
     if (!raw) return '';
     const code = mapPricingLevel(raw);
     return SCHOOL_LEVELS.find(l => l.key === code)?.label || raw;
+};
+
+// Lycée years (client request): chosen under "Lycée" at registration
+export const LYCEE_YEARS = ['Tronc Commun', '1ère année Bac', '2ème année Bac', 'Bac Libre'];
+
+// Year a Prix level is reserved for ("1ère BAC" -> "1ère année Bac"); '' = every Lycée year
+export const yearOfPricingLevel = (raw: string): string => {
+    const n = normalizeLevel(raw).replace(/[^A-Z0-9]+/g, ' ');
+    if (/\bLIBRE\b/.test(n)) return 'Bac Libre';
+    if (/\bTRONC\b|\bTC\b/.test(n)) return 'Tronc Commun';
+    if (/\b1 ?(ERE|ER|E)?( ANNEE)? ?BAC\b|\bPREMIERE\b/.test(n)) return '1ère année Bac';
+    if (/\b2 ?(EME|E)?( ANNEE)? ?BAC\b|\bDEUXIEME\b/.test(n)) return '2ème année Bac';
+    return '';
+};
+
+// "Lycée · 1ère année Bac", "Collège"…
+export const levelWithYear = (level?: string | null, year?: string | null): string => {
+    const l = levelLabel(level);
+    return year && l ? `${l} · ${year}` : l;
 };

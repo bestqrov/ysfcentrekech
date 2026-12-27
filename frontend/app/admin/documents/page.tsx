@@ -21,6 +21,7 @@ interface Student {
     fatherName?: string;
     motherName?: string;
     schoolLevel?: string;
+    schoolYear?: string;
     currentSchool?: string;
     subjects?: any;
     inscriptions: any[];
@@ -261,7 +262,7 @@ export default function DocumentsPage() {
                                 >
                                     <h3 className="font-semibold text-gray-800">{student.name} {student.surname}</h3>
                                     {student.cin && <p className="text-sm text-gray-600">CIN: {student.cin}</p>}
-                                    {student.schoolLevel && <p className="text-sm text-gray-600">Niveau: {student.schoolLevel}</p>}
+                                    {student.schoolLevel && <p className="text-sm text-gray-600">Niveau: {student.schoolLevel}{student.schoolYear ? ` · ${student.schoolYear}` : ''}</p>}
                                 </div>
                             ))}
                         </div>
@@ -419,7 +420,7 @@ export default function DocumentsPage() {
                                                 <div>
                                                     <span className="font-semibold">Niveau scolaire:</span>
                                                     <span className="ml-2 border-b border-dotted border-gray-400 inline-block min-w-[150px] phone:min-w-0">
-                                                        {selectedStudent.schoolLevel || ''}
+                                                        {selectedStudent.schoolLevel || ''}{selectedStudent.schoolYear ? ` · ${selectedStudent.schoolYear}` : ''}
                                                     </span>
                                                 </div>
                                                 <div>
@@ -543,7 +544,7 @@ export default function DocumentsPage() {
                                         </div>
                                         {activeFilter === 'SOUTIEN' && (
                                             <div>
-                                                <span className="font-bold">Niveau:</span> {selectedStudent.schoolLevel}
+                                                <span className="font-bold">Niveau:</span> {selectedStudent.schoolLevel}{selectedStudent.schoolYear ? ` · ${selectedStudent.schoolYear}` : ''}
                                             </div>
                                         )}
                                     </div>

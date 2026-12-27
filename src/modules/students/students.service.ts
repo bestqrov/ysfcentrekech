@@ -23,6 +23,7 @@ interface CreateStudentData {
     parentRelation?: string;
     schoolLevel?: string;
     currentSchool?: string;
+    schoolYear?: string;
     subjects?: any;
     photo?: string;
     active?: boolean;
@@ -44,6 +45,7 @@ interface UpdateStudentData {
     parentRelation?: string;
     schoolLevel?: string;
     currentSchool?: string;
+    schoolYear?: string;
     subjects?: any;
     photo?: string;
     active?: boolean;
@@ -75,6 +77,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                 parentRelation: data.parentRelation,
                 schoolLevel: data.schoolLevel,
                 currentSchool: data.currentSchool,
+                schoolYear: data.schoolLevel === 'LYCEE' ? data.schoolYear || undefined : undefined,
                 subjects: data.subjects,
                 photo: data.photo,
                 active: data.active ?? true,

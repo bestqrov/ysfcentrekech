@@ -591,3 +591,12 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - ورقة «Aide»: المواد المتاحة لكل مستوى، اللغات المتاحة لكل مستوى، وكل المجموعات (Soutien / Communication).
 - الملفات القديمة («Matières»، «Langues») تُقرأ دائماً. الاختبار: 10/10.
 
+---
+
+## 28. سنوات الثانوي (Lycée)
+
+- مع Lycée في التسجيل وفي تعديل التلميذ: **Année (Lycée)** = Tronc Commun، 1ère année Bac، 2ème année Bac، Bac Libre. حقل جديد `Student.schoolYear` (يُمسح إذا لم يعد التلميذ في Lycée).
+- يظهر في لائحة التلاميذ («LYCEE · 1ère année Bac»)، البطاقة (سطر «Classe»)، Documents وصفحة الأولياء.
+- **الأثمنة:** مستوى في Prix مثل «1ère BAC» أو «2ème BAC» أو «TRONC COMMUN» أو «BAC LIBRE» خاص بتلك السنة؛ بعد اختيار السنة تظهر أثمنتها وتعوّض ثمن «LYCÉE» العام لنفس المادة. «TRONC COMMUN» صار يُعتبر Lycée (كان يُعتبر لكل المستويات).
+- **الاستيراد:** «1BAC»، «2BAC»، «TC»، «Bac libre» في عمود Niveau تعطي السنة وثمنها. الاختبار: 9/9.
+

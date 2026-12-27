@@ -152,6 +152,7 @@ export const getStudentProfile = async (token: string) => {
             surname: student.surname === '.' ? '' : student.surname,
             schoolLevel: student.schoolLevel,
             currentSchool: student.currentSchool,
+            schoolYear: (student as any).schoolYear,
             photo: photoLinkOf(student),
             parentName: student.parentName,
             since: student.createdAt,

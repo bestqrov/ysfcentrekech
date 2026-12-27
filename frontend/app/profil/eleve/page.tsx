@@ -64,7 +64,7 @@ function StudentProfile() {
                         <p className="text-sm opacity-90">Bienvenue 👋</p>
                         <h1 className="text-2xl sm:text-3xl font-black truncate">{fullName}</h1>
                         <div className="flex flex-wrap gap-2 mt-2 text-xs font-semibold">
-                            {theme.label && <span className="px-3 py-1 rounded-full bg-white/20">{theme.label}</span>}
+                            {theme.label && <span className="px-3 py-1 rounded-full bg-white/20">{theme.label}{s.schoolYear ? ` · ${s.schoolYear}` : ''}</span>}
                             {s.currentSchool && <span className="px-3 py-1 rounded-full bg-white/20">🏫 {s.currentSchool}</span>}
                             <span className="px-3 py-1 rounded-full bg-white/20">Inscrit depuis {dateLabel(s.since)}</span>
                         </div>

@@ -9,6 +9,7 @@ export interface CardData {
     photo?: string | null;
     birthDate?: string | null;
     schoolLevel?: string | null;
+    schoolYear?: string | null;
     currentSchool?: string | null;
     subjects?: string[]; // soutien subjects studied at the academy
     formations: string[];
@@ -71,6 +72,7 @@ const front = (c: CardData, school: CardSchool, logo: string, qr: string) => {
   <table class="info">
     <tr><th>N° carte</th><td>${esc(c.cardCode)}</td></tr>
     ${c.isTrainee ? `<tr><th>Formation</th><td>${esc(detail)}</td></tr>` : ''}
+    ${!c.isTrainee && c.schoolYear ? `<tr><th>Classe</th><td>${esc(c.schoolYear)}</td></tr>` : ''}
     ${!c.isTrainee && subjects ? `<tr><th>Matières</th><td>${esc(subjects)}</td></tr>` : ''}
     ${!c.isTrainee && c.currentSchool?.trim() ? `<tr><th>École</th><td>${esc(c.currentSchool.trim())}</td></tr>` : ''}
     ${c.birthDate ? `<tr><th>Né(e) le</th><td>${esc(born)}</td></tr>` : ''}

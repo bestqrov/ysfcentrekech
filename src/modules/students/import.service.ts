@@ -69,6 +69,16 @@ const dateOf = (raw: unknown): Date | undefined => {
 
 const levelOfPricing = (raw: string) => mapLevel(raw) || 'ALL';
 
+// Lycée year from the level cell or a Prix level: "1BAC", "1ère année Bac", "TC", "Bac libre"… ('' = not given)
+export const lyceeYearOf = (raw: unknown): string => {
+    const n = norm(raw).toUpperCase().replace(/[^A-Z0-9]+/g, ' ');
+    if (/\bLIBRE\b/.test(n)) return 'Bac Libre';
+    if (/\bTRONC\b|\bTC\b/.test(n)) return 'Tronc Commun';
+    if (/\b1 ?(ERE|ER|E)?( ANNEE)? ?BAC\b|\bPREMIERE\b/.test(n)) return '1ère année Bac';
+    if (/\b2 ?(EME|E)?( ANNEE)? ?BAC\b|\bDEUXIEME\b/.test(n)) return '2ème année Bac';
+    return '';
+};
+
 export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
     const [pricing, groups, existing] = await Promise.all([
         prisma.pricing.findMany({ where: { category: { in: ['SOUTIEN', 'COMMUNICATION'] } }, select: { subject: true, level: true, price: true, category: true } }),
@@ -100,10 +110,15 @@ export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
         // for this level (or for all levels). Languages are stored under a com_ key,
         // like a registration from Communication › Nouvelle inscription.
         const subjects: RowReport['subjects'] = [];
+        const year = level === 'LYCEE' ? lyceeYearOf(r.level) : '';
         const pick = (raw: unknown, category: 'SOUTIEN' | 'COMMUNICATION') => {
             const com = category === 'COMMUNICATION';
             for (const label of clean(raw).split(/[,;/]|\s-\s/).map(clean).filter(Boolean)) {
-                const forLevel = level ? pricing.filter(p => (p.category || 'SOUTIEN') === category && [level, 'ALL'].includes(levelOfPricing(p.level || ''))) : [];
+                // Lycée: a price reserved for the student's year comes before the general one
+                const forLevel = (level ? pricing.filter(p => (p.category || 'SOUTIEN') === category && [level, 'ALL'].includes(levelOfPricing(p.level || ''))
+                    && (!year || !lyceeYearOf(p.level) || lyceeYearOf(p.level) === year)) : [])
+                    // no year given: the general Lycée price first
+                    .sort((a, b) => (Number(!!lyceeYearOf(b.level)) - Number(!!lyceeYearOf(a.level))) * (year ? 1 : -1));
                 const match = forLevel.find(p => tight(p.subject) === tight(label))
                     || (tight(label).length >= 3 ? forLevel.find(p => tight(p.subject).startsWith(tight(label))) : undefined);
                 if (!match) { if (level) warnings.push(`${com ? 'Langue' : 'Matière'} inconnue pour ce niveau : « ${label} » (ignorée)`); continue; }
@@ -158,6 +173,7 @@ export const importRows = async (rows: ImportRow[]) => {
                 parentPhone: phoneOf(src.parentPhone) || undefined,
                 parentRelation: clean(src.parentRelation) || undefined,
                 schoolLevel: r.level || undefined,
+                schoolYear: r.level === 'LYCEE' ? lyceeYearOf(src.level) || undefined : undefined,
                 currentSchool: clean(src.currentSchool) || undefined,
                 subjects: Object.fromEntries(r.subjects.map(s => [s.key, s.price])),
             } as any);

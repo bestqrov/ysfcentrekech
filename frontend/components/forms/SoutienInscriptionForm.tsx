@@ -3,7 +3,7 @@ import PhotoPicker from '@/components/cards/PhotoPicker';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
-import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail } from '@/lib/levels';
+import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail, LYCEE_YEARS, yearOfPricingLevel } from '@/lib/levels';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -61,6 +61,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         parentPhone: '',
         parentRelation: '',
         schoolLevel: '',
+        schoolYear: '', // Lycée only: Tronc Commun, 1ère année Bac…
         currentSchool: '',
     });
 
@@ -70,7 +71,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const [inscriptionFee, setInscriptionFee] = useState(100);
 
     // Dynamic subjects list from backend (price is now ignored/manual)
-    const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number }>>>({});
+    const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string }>>>({});
 
     useEffect(() => {
         const fetchSubjects = async () => {
@@ -78,7 +79,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                 const response = await api.get('/pricing');
                 if (response.data.success) {
                     const pricingData = response.data.data;
-                    const newSubjects: Record<string, Array<{ key: string, label: string, category: string, price: number }>> = {};
+                    const newSubjects: Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, year?: string }>> = {};
 
                     console.log("Pricing API response:", response.data);
                     pricingData.forEach((item: any) => {
@@ -124,7 +125,10 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                             key: key,
                             label: label,
                             category: category,
-                            price: item.price || 0
+                            price: item.price || 0,
+                            subject: item.subject,
+                            // Lycée price reserved for one year ("1ère BAC"…), '' = every year
+                            year: level === 'LYCEE' ? yearOfPricingLevel(levelRaw) : '',
                         });
                     });
                     console.log("Processed Subjects:", newSubjects);
@@ -142,8 +146,15 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const getAvailableSubjects = () => {
         const level = formData.schoolLevel;
         if (!level) return [];
+        let list = availableSubjectsByLevel[level] || [];
+        // Lycée: prices of the chosen year; a year's own price replaces the general Lycée one
+        const year = formData.schoolYear;
+        if (level === 'LYCEE' && year) {
+            const own = new Set(list.filter(s => s.year === year).map(s => normalizeLevel(s.subject || '')));
+            list = list.filter(s => s.year ? s.year === year : !own.has(normalizeLevel(s.subject || '')));
+        }
         return [
-            ...(availableSubjectsByLevel[level] || []),
+            ...list,
             ...(availableSubjectsByLevel[ALL_LEVELS] || []),
         ];
     };
@@ -433,7 +444,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                         <select
                                             name="schoolLevel"
                                             value={formData.schoolLevel}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, schoolLevel: e.target.value }))}
+                                            onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, schoolLevel: v, schoolYear: v === 'LYCEE' ? prev.schoolYear : '' })); setSubjects({}); }}
                                             className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-colors"
                                         >
                                             <option value="">Sélectionner un niveau</option>
@@ -442,6 +453,22 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                             <option value="LYCEE">Lycée</option>
                                         </select>
                                     </div>
+                                    {formData.schoolLevel === 'LYCEE' && (
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Année (Lycée)
+                                            </label>
+                                            <select
+                                                name="schoolYear"
+                                                value={formData.schoolYear}
+                                                onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, schoolYear: v })); setSubjects({}); }}
+                                                className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-colors"
+                                            >
+                                                <option value="">Sélectionner l&apos;année</option>
+                                                {LYCEE_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                                            </select>
+                                        </div>
+                                    )}
                                     <Input
                                         label="Nom de l'Ecole pour les étudiants"
                                         name="currentSchool"

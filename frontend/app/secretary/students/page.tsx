@@ -369,7 +369,7 @@ export default function SecretaryStudentsPage() {
                                                             student.schoolLevel === 'PRIMAIRE' ? 'bg-amber-50 text-amber-700 border-amber-100' :
                                                                 'bg-slate-50 text-slate-400 border-slate-100 italic'
                                                         }`}>
-                                                        {student.schoolLevel || (
+                                                        {student.schoolLevel ? `${student.schoolLevel}${student.schoolYear ? ' · ' + student.schoolYear : ''}` : (
                                                             <button onClick={() => handleEdit(student)} className="hover:text-blue-500 transition-colors">Non renseigné</button>
                                                         )}
                                                     </span>

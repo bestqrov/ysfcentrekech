@@ -16,7 +16,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
     try {
         const {
             name, surname, phone, email, cin, address, birthDate,
-            birthPlace, fatherName, motherName, schoolLevel, currentSchool, subjects, photo,
+            birthPlace, fatherName, motherName, schoolLevel, schoolYear, currentSchool, subjects, photo,
             parentName, parentPhone, parentRelation
         } = req.body;
 
@@ -37,6 +37,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         if (motherName) studentData.motherName = motherName;
         if (schoolLevel) studentData.schoolLevel = schoolLevel;
         if (currentSchool) studentData.currentSchool = currentSchool;
+        if (schoolYear) studentData.schoolYear = schoolYear;
         if (subjects) studentData.subjects = subjects;
         if (photo) studentData.photo = photo;
         if (req.body.inscriptionFee) studentData.inscriptionFee = req.body.inscriptionFee;
@@ -78,7 +79,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
         const {
             name, surname, phone, email, cin, address, birthDate,
-            birthPlace, fatherName, motherName, schoolLevel, currentSchool, subjects, photo,
+            birthPlace, fatherName, motherName, schoolLevel, schoolYear, currentSchool, subjects, photo,
             parentName, parentPhone, parentRelation
         } = req.body;
 
@@ -95,6 +96,9 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (motherName !== undefined) updateData.motherName = motherName;
         if (schoolLevel !== undefined) updateData.schoolLevel = schoolLevel;
         if (currentSchool !== undefined) updateData.currentSchool = currentSchool;
+        if (schoolYear !== undefined) updateData.schoolYear = schoolYear || null;
+        // The year only exists for Lycée
+        if (schoolLevel !== undefined && schoolLevel !== 'LYCEE') updateData.schoolYear = null;
         if (subjects !== undefined) updateData.subjects = subjects;
         if (photo !== undefined) updateData.photo = photo;
         if (parentName !== undefined) updateData.parentName = parentName;

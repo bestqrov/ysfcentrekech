@@ -1,5 +1,6 @@
 'use client';
 
+import { LYCEE_YEARS } from '@/lib/levels';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -23,6 +24,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
         address: '',
         birthDate: '',
         schoolLevel: 'LYCEE', // Default
+        schoolYear: '', // Lycée only
         parentName: '',
         parentPhone: '',
         parentRelation: ''
@@ -39,6 +41,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                 address: initialData.address || '',
                 birthDate: initialData.birthDate ? new Date(initialData.birthDate).toISOString().split('T')[0] : '',
                 schoolLevel: initialData.schoolLevel || 'LYCEE',
+                schoolYear: initialData.schoolYear || '',
                 parentName: initialData.parentName || '',
                 parentPhone: initialData.parentPhone || '',
                 parentRelation: initialData.parentRelation || ''
@@ -47,7 +50,9 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
     }, [initialData]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const { name, value } = e.target;
+        // The year only exists for Lycée
+        setFormData({ ...formData, [name]: value, ...(name === 'schoolLevel' && value !== 'LYCEE' ? { schoolYear: '' } : {}) });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -208,6 +213,21 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                                 <option value="LYCEE">Lycée</option>
                             </select>
                         </div>
+
+                        {formData.schoolLevel === 'LYCEE' && (
+                            <div className="space-y-2">
+                                <label className="text-sm font-bold text-slate-600 ml-1">Année (Lycée)</label>
+                                <select
+                                    name="schoolYear"
+                                    value={formData.schoolYear}
+                                    onChange={handleChange}
+                                    className="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all font-medium text-slate-700"
+                                >
+                                    <option value="">—</option>
+                                    {LYCEE_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                                </select>
+                            </div>
+                        )}
 
                         <div className="space-y-2">
                             <label className="text-sm font-bold text-slate-600 ml-1 flex items-center gap-2">
