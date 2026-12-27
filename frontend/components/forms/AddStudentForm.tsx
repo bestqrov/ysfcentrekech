@@ -1,6 +1,6 @@
 'use client';
 
-import { LYCEE_YEARS } from '@/lib/levels';
+import { CLASS_OPTIONS } from '@/lib/levels';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -24,7 +24,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
         address: '',
         birthDate: '',
         schoolLevel: 'LYCEE', // Default
-        schoolYear: '', // Lycée only
+        schoolYear: '', // Collège class or Lycée year
         parentName: '',
         parentPhone: '',
         parentRelation: ''
@@ -51,8 +51,8 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        // The year only exists for Lycée
-        setFormData({ ...formData, [name]: value, ...(name === 'schoolLevel' && value !== 'LYCEE' ? { schoolYear: '' } : {}) });
+        // The class belongs to the level: a new level starts without one
+        setFormData({ ...formData, [name]: value, ...(name === 'schoolLevel' && value !== formData.schoolLevel ? { schoolYear: '' } : {}) });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -215,9 +215,9 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                             </select>
                         </div>
 
-                        {formData.schoolLevel === 'LYCEE' && (
+                        {CLASS_OPTIONS[formData.schoolLevel] && (
                             <div className="space-y-2">
-                                <label className="text-sm font-bold text-slate-600 ml-1">Année (Lycée)</label>
+                                <label className="text-sm font-bold text-slate-600 ml-1">{CLASS_OPTIONS[formData.schoolLevel].label}</label>
                                 <select
                                     name="schoolYear"
                                     value={formData.schoolYear}
@@ -225,7 +225,7 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                                     className="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all font-medium text-slate-700"
                                 >
                                     <option value="">—</option>
-                                    {LYCEE_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                                    {CLASS_OPTIONS[formData.schoolLevel].options.map(y => <option key={y} value={y}>{y}</option>)}
                                 </select>
                             </div>
                         )}

@@ -3,7 +3,7 @@ import PhotoPicker from '@/components/cards/PhotoPicker';
 import ShareProfileButton from '@/components/profile/ShareProfileButton';
 
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
-import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail, LYCEE_YEARS, yearOfPricingLevel } from '@/lib/levels';
+import { ALL_LEVELS, normalizeLevel, mapPricingLevel, levelDetail, CLASS_OPTIONS, yearOfPricingLevel } from '@/lib/levels';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -61,7 +61,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         parentPhone: '',
         parentRelation: '',
         schoolLevel: '',
-        schoolYear: '', // Lycée only: Tronc Commun, 1ère année Bac…
+        schoolYear: '', // Collège class (1 ASC…) or Lycée year (Tronc Commun…)
         currentSchool: '',
     });
 
@@ -128,7 +128,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                             price: item.price || 0,
                             subject: item.subject,
                             // Lycée price reserved for one year ("1ère BAC"…), '' = every year
-                            year: level === 'LYCEE' ? yearOfPricingLevel(levelRaw) : '',
+                            year: CLASS_OPTIONS[level] ? yearOfPricingLevel(levelRaw) : '',
                         });
                     });
                     console.log("Processed Subjects:", newSubjects);
@@ -147,9 +147,9 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         const level = formData.schoolLevel;
         if (!level) return [];
         let list = availableSubjectsByLevel[level] || [];
-        // Lycée: prices of the chosen year; a year's own price replaces the general Lycée one
+        // Collège / Lycée: prices of the chosen class; a class's own price replaces the general one
         const year = formData.schoolYear;
-        if (level === 'LYCEE' && year) {
+        if (CLASS_OPTIONS[level] && year) {
             const own = new Set(list.filter(s => s.year === year).map(s => normalizeLevel(s.subject || '')));
             list = list.filter(s => s.year ? s.year === year : !own.has(normalizeLevel(s.subject || '')));
         }
@@ -444,7 +444,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                         <select
                                             name="schoolLevel"
                                             value={formData.schoolLevel}
-                                            onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, schoolLevel: v, schoolYear: v === 'LYCEE' ? prev.schoolYear : '' })); setSubjects({}); }}
+                                            onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, schoolLevel: v, schoolYear: v === prev.schoolLevel ? prev.schoolYear : '' })); setSubjects({}); }}
                                             className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-colors"
                                         >
                                             <option value="">Sélectionner un niveau</option>
@@ -455,10 +455,10 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                             {isCom && <option value="AUTRE">Autre</option>}
                                         </select>
                                     </div>
-                                    {formData.schoolLevel === 'LYCEE' && (
+                                    {CLASS_OPTIONS[formData.schoolLevel] && (
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                Année (Lycée)
+                                                {CLASS_OPTIONS[formData.schoolLevel].label}
                                             </label>
                                             <select
                                                 name="schoolYear"
@@ -466,8 +466,8 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                 onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, schoolYear: v })); setSubjects({}); }}
                                                 className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-colors"
                                             >
-                                                <option value="">Sélectionner l&apos;année</option>
-                                                {LYCEE_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                                                <option value="">Sélectionner…</option>
+                                                {CLASS_OPTIONS[formData.schoolLevel].options.map(y => <option key={y} value={y}>{y}</option>)}
                                             </select>
                                         </div>
                                     )}

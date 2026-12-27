@@ -630,3 +630,11 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - جداول Prix مرتبة بنفس الترتيب. كل قسم يُعرف سلكه (CP → Primaire، 1 ASC → Collège، 2 BAC PC/SVT → Lycée)، وفي التسجيل تظهر المادة مع قسمها: «MATHS (CP)». في Lycée، اختيار السنة (1ère année Bac…) يعرض أثمنة شعبها.
 - `PRICING_LEVEL_GROUPS` في `frontend/lib/levels.ts`. Communication تبقى بالأسلاك + AUTRE.
 
+---
+
+## 32. أقسام الإعدادي (Collège)
+
+- مع Collège في التسجيل وفي تعديل التلميذ: **Classe (Collège)** = 1 ASC، 2 ASC، 3 ASC (نفس حقل `schoolYear` الخاص بسنوات Lycée؛ `CLASS_OPTIONS` في `frontend/lib/levels.ts`).
+- ثمن في Prix لقسم («2 ASC») يظهر لتلاميذ ذلك القسم فقط ويعوّض ثمن «COLLÈGE» العام لنفس المادة.
+- الاستيراد: «1AC»، «2 ASC»، «3ème année collège» تعطي القسم وثمنه. الاختبار: 7/7.
+

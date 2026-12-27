@@ -77,7 +77,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                 parentRelation: data.parentRelation,
                 schoolLevel: data.schoolLevel,
                 currentSchool: data.currentSchool,
-                schoolYear: data.schoolLevel === 'LYCEE' ? data.schoolYear || undefined : undefined,
+                schoolYear: data.schoolLevel === 'LYCEE' || data.schoolLevel === 'COLLEGE' ? data.schoolYear || undefined : undefined,
                 subjects: data.subjects,
                 photo: data.photo,
                 active: data.active ?? true,

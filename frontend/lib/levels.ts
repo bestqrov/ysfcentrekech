@@ -43,10 +43,20 @@ export const levelLabel = (raw?: string | null): string => {
 
 // Lycée years (client request): chosen under "Lycée" at registration
 export const LYCEE_YEARS = ['Tronc Commun', '1ère année Bac', '2ème année Bac', 'Bac Libre'];
+// Collège classes (client request)
+export const COLLEGE_CLASSES = ['1 ASC', '2 ASC', '3 ASC'];
+// Class choices shown under a level at registration (stored in Student.schoolYear)
+export const CLASS_OPTIONS: Record<string, { label: string; options: string[] }> = {
+    COLLEGE: { label: 'Classe (Collège)', options: COLLEGE_CLASSES },
+    LYCEE: { label: 'Année (Lycée)', options: LYCEE_YEARS },
+};
 
-// Year a Prix level is reserved for ("1ère BAC" -> "1ère année Bac"); '' = every Lycée year
+// Class a Prix level is reserved for ("1ère BAC" -> "1ère année Bac", "2 ASC" -> "2 ASC");
+// '' = every class of the cycle
 export const yearOfPricingLevel = (raw: string): string => {
     const n = normalizeLevel(raw).replace(/[^A-Z0-9]+/g, ' ');
+    const college = /^([123]) ?A?S?C\b/.exec(n);
+    if (college) return `${college[1]} ASC`;
     if (/\bLIBRE\b/.test(n)) return 'Bac Libre';
     if (/\bTRONC\b|\bTC\b/.test(n)) return 'Tronc Commun';
     if (/\b1 ?(ERE|ER|E)?( ANNEE)? ?BAC\b|\bPREMIERE\b/.test(n)) return '1ère année Bac';

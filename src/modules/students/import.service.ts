@@ -71,8 +71,11 @@ const dateOf = (raw: unknown): Date | undefined => {
 const levelOfPricing = (raw: string) => mapLevel(raw) || 'ALL';
 
 // Lycée year from the level cell or a Prix level: "1BAC", "1ère année Bac", "TC", "Bac libre"… ('' = not given)
+// Also the Collège class: "1AC", "2 ASC", "3ème année collège" -> "1 ASC"…
 export const lyceeYearOf = (raw: unknown): string => {
     const n = norm(raw).toUpperCase().replace(/[^A-Z0-9]+/g, ' ');
+    const college = /^([123]) ?(A ?S?C|(EME|ERE|E)? ?ANNEE COLLEGE)\b/.exec(n);
+    if (college) return `${college[1]} ASC`;
     if (/\bLIBRE\b/.test(n)) return 'Bac Libre';
     if (/\bTRONC\b|\bTC\b/.test(n)) return 'Tronc Commun';
     if (/\b1 ?(ERE|ER|E)?( ANNEE)? ?BAC\b|\bPREMIERE\b/.test(n)) return '1ère année Bac';
@@ -111,7 +114,7 @@ export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
         // for this level (or for all levels). Languages are stored under a com_ key,
         // like a registration from Communication › Nouvelle inscription.
         const subjects: RowReport['subjects'] = [];
-        const year = level === 'LYCEE' ? lyceeYearOf(r.level) : '';
+        const year = level === 'LYCEE' || level === 'COLLEGE' ? lyceeYearOf(r.level) : '';
         const pick = (raw: unknown, category: 'SOUTIEN' | 'COMMUNICATION') => {
             const com = category === 'COMMUNICATION';
             for (const label of clean(raw).split(/[,;/]|\s-\s/).map(clean).filter(Boolean)) {
@@ -174,7 +177,7 @@ export const importRows = async (rows: ImportRow[]) => {
                 parentPhone: phoneOf(src.parentPhone) || undefined,
                 parentRelation: clean(src.parentRelation) || undefined,
                 schoolLevel: r.level || undefined,
-                schoolYear: r.level === 'LYCEE' ? lyceeYearOf(src.level) || undefined : undefined,
+                schoolYear: r.level === 'LYCEE' || r.level === 'COLLEGE' ? lyceeYearOf(src.level) || undefined : undefined,
                 currentSchool: clean(src.currentSchool) || undefined,
                 subjects: Object.fromEntries(r.subjects.map(s => [s.key, s.price])),
             } as any);
