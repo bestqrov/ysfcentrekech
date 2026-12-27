@@ -12,7 +12,7 @@ export const listUnpaid = async () => {
     const [students, paidRows, catalog, groups, installments] = await Promise.all([
         prisma.student.findMany({ where: { active: true, ...notArchived } }),
         prisma.monthlyTuition.findMany({ where: { month: { in: months } } }),
-        prisma.pricing.findMany({ where: { category: 'SOUTIEN', active: true }, select: { subject: true } }),
+        prisma.pricing.findMany({ where: { category: { in: ['SOUTIEN', 'COMMUNICATION'] }, active: true }, select: { subject: true, category: true } }),
         prisma.group.findMany({ select: { id: true, name: true, studentIds: true }, orderBy: { name: 'asc' } }),
         installmentRowsByStudent(),
     ]);

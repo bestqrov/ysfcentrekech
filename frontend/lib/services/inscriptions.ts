@@ -42,7 +42,7 @@ export async function payInstallment(id: string, data: { amount: number; method:
 }
 
 export interface InscriptionAnalytics {
-    receivedToday: { soutien: number; formation: number; other: number; total: number };
+    receivedToday: { soutien: number; formation: number; communication?: number; other: number; total: number };
     daily: {
         count: number;
         total: number;

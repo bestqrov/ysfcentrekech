@@ -17,7 +17,7 @@ router.post('/', adminOnly, groupsController.createGroup);
 router.get('/', groupsController.getAllGroups);
 router.get('/:id', groupsController.getGroupById);
 // A secretary only puts students in / out of a group (see the controller)
-router.put('/:id', secretaryPermission('eleves', 'soutien-inscriptions', 'formation-inscrits', 'formation-inscription'), groupsController.updateGroup);
+router.put('/:id', secretaryPermission('eleves', 'soutien-inscriptions', 'communication-inscriptions', 'formation-inscrits', 'formation-inscription'), groupsController.updateGroup);
 router.delete('/:id', adminOnly, groupsController.deleteGroup);
 
 export default router;

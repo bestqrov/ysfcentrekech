@@ -18,7 +18,7 @@ router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 
 router.get('/analytics', getAnalytics);
 // Students are created by the soutien / formation inscription forms and the students page
-router.post('/', secretaryPermission('soutien-inscriptions', 'formation-inscription', 'eleves'), create);
+router.post('/', secretaryPermission('soutien-inscriptions', 'communication-inscriptions', 'formation-inscription', 'eleves'), create);
 
 // POST /students/import { rows, dryRun } — bulk import from Excel (rows parsed in the browser)
 router.post('/import', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Response) => {
@@ -42,7 +42,7 @@ router.post('/import', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Re
 router.get('/', getAll);
 router.get('/removed', roleMiddleware('ADMIN'), getRemoved);
 router.get('/:id', getById);
-router.put('/:id', secretaryPermission('eleves', 'soutien-inscriptions', 'formation-inscrits', 'recus'), update);
+router.put('/:id', secretaryPermission('eleves', 'soutien-inscriptions', 'communication-inscriptions', 'formation-inscrits', 'recus'), update);
 // A secretary only removes trainees (list of formation inscriptions); see the controller
 router.delete('/:id', secretaryPermission('formation-inscrits'), remove);
 

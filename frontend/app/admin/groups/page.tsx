@@ -30,7 +30,7 @@ import { conflictsForGroup, describeConflict } from '@/lib/scheduleConflicts';
 interface Group {
     id: string;
     name: string;
-    type: 'SOUTIEN' | 'FORMATION';
+    type: 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION';
     subject?: string;
     level?: string; // used for SOUTIEN
     formation?: { id: string; name: string };
@@ -63,7 +63,11 @@ const GroupsContent = () => {
     // Deterministic type from URL or null (view all/soutien default?)
     // If type=FORMATION, we lock the UI to Formation mode
     // Two kinds of groups, chosen with the tabs at the top (?type=FORMATION for Formation Pro)
-    const contextType: 'FORMATION' | 'SOUTIEN' = searchParams.get('type') === 'FORMATION' ? 'FORMATION' : 'SOUTIEN';
+    // (?type=COMMUNICATION for the language courses of the Communication department)
+    const typeParam = searchParams.get('type');
+    const contextType: 'FORMATION' | 'SOUTIEN' | 'COMMUNICATION' =
+        typeParam === 'FORMATION' ? 'FORMATION' : typeParam === 'COMMUNICATION' ? 'COMMUNICATION' : 'SOUTIEN';
+    const isCommunicationMode = contextType === 'COMMUNICATION';
     const router = useRouter();
 
     const [groups, setGroups] = useState<Group[]>([]);
@@ -74,12 +78,14 @@ const GroupsContent = () => {
 
     // Soutien subjects come from Finance › Prix, so group subjects match the students' subjects
     // (monthly fees link a student to a group through the subject name).
+    // Communication groups take their languages from the Communication section of Prix.
     const [soutienPrices, setSoutienPrices] = useState<{ level: string; subject: string }[]>([]);
     useEffect(() => {
+        const category = contextType === 'COMMUNICATION' ? 'COMMUNICATION' : 'SOUTIEN';
         api.get('/pricing')
-            .then(res => setSoutienPrices((res.data?.data || []).filter((p: any) => p.category === 'SOUTIEN')))
+            .then(res => setSoutienPrices((res.data?.data || []).filter((p: any) => p.category === category)))
             .catch(e => console.error('Failed to load subjects', e));
-    }, []);
+    }, [contextType]);
 
     // Rooms come from the server (managed on the Salles page)
     useEffect(() => {
@@ -230,12 +236,14 @@ const GroupsContent = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">
-                        {isFormationMode ? 'Gestion des Groupes (Formation Pro)' : 'Gestion des Groupes'}
+                        {isFormationMode ? 'Gestion des Groupes (Formation Pro)' : isCommunicationMode ? 'Groupes de langues (Communication)' : 'Gestion des Groupes'}
                     </h1>
                     <p className="text-gray-500 mt-1">
                         {isFormationMode
                             ? 'Gérez vos cohortes de formation professionnelle'
-                            : 'Organisez vos étudiants en groupes par matière et niveau'}
+                            : isCommunicationMode
+                                ? 'Organisez vos élèves en groupes par langue et niveau'
+                                : 'Organisez vos étudiants en groupes par matière et niveau'}
                     </p>
                 </div>
                 <Button
@@ -248,9 +256,9 @@ const GroupsContent = () => {
 
             {/* Soutien / Formation Pro */}
             <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1">
-                {([['SOUTIEN', 'Soutien scolaire'], ['FORMATION', 'Formation Pro']] as const).map(([t, label]) => (
-                    <button key={t} type="button" onClick={() => router.push(t === 'FORMATION' ? '/admin/groups?type=FORMATION' : '/admin/groups')}
-                        className={`px-4 py-2 rounded-lg text-sm font-semibold ${contextType === t ? (t === 'FORMATION' ? 'bg-purple-600 text-white' : 'bg-blue-600 text-white') : 'text-gray-600 hover:bg-gray-50'}`}>
+                {([['SOUTIEN', 'Soutien scolaire'], ['COMMUNICATION', 'Communication'], ['FORMATION', 'Formation Pro']] as const).map(([t, label]) => (
+                    <button key={t} type="button" onClick={() => router.push(t === 'SOUTIEN' ? '/admin/groups' : `/admin/groups?type=${t}`)}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold ${contextType === t ? (t === 'FORMATION' ? 'bg-purple-600 text-white' : t === 'COMMUNICATION' ? 'bg-cyan-600 text-white' : 'bg-blue-600 text-white') : 'text-gray-600 hover:bg-gray-50'}`}>
                         {label}
                     </button>
                 ))}
@@ -341,7 +349,9 @@ const GroupsContent = () => {
                             <p className="text-white/90 font-medium ml-1 text-lg">
                                 {isFormationMode
                                     ? 'Configurez une nouvelle cohorte de formation professionnelle'
-                                    : 'Organisez une nouvelle classe de soutien scolaire'}
+                                    : isCommunicationMode
+                                        ? 'Organisez un nouveau groupe de langue (Communication)'
+                                        : 'Organisez une nouvelle classe de soutien scolaire'}
                             </p>
                         </div>
                     </div>
@@ -426,14 +436,14 @@ const GroupsContent = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-bold text-gray-700 mb-2">Matière Enseignée</label>
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">{isCommunicationMode ? 'Langue' : 'Matière Enseignée'}</label>
                                         <div className="relative">
                                             <select
                                                 className="w-full pl-10 pr-10 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none bg-white font-medium"
                                                 value={formData.subject}
                                                 onChange={e => setFormData({ ...formData, subject: e.target.value })}
                                             >
-                                                <option value="">Choisir la matière...</option>
+                                                <option value="">{isCommunicationMode ? 'Choisir la langue...' : 'Choisir la matière...'}</option>
                                                 {subjectOptions.map(s => <option key={s} value={s}>{s}</option>)}
                                             </select>
                                             <BookCopy className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />

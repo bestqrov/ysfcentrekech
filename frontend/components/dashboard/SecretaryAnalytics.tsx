@@ -76,7 +76,7 @@ export default function SecretaryAnalytics() {
                     <StatCard
                         title="Recette du jour"
                         value={`${analytics.receivedToday.total.toLocaleString('fr-FR')} DH`}
-                        subtitle={`Soutien ${analytics.receivedToday.soutien.toLocaleString('fr-FR')} · Formation ${analytics.receivedToday.formation.toLocaleString('fr-FR')}`}
+                        subtitle={`Soutien ${analytics.receivedToday.soutien.toLocaleString('fr-FR')} · Communication ${(analytics.receivedToday.communication || 0).toLocaleString('fr-FR')} · Formation ${analytics.receivedToday.formation.toLocaleString('fr-FR')}`}
                         icon={DollarSign}
                         color="border-green-500"
                     />

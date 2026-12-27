@@ -20,7 +20,8 @@ export default function PaymentHistoryTab() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        groupsService.getAll('SOUTIEN').then(setGroups).catch(() => setError('Impossible de charger les groupes'));
+        Promise.all([groupsService.getAll('SOUTIEN'), groupsService.getAll('COMMUNICATION')])
+            .then(([a, b]) => setGroups([...(a || []), ...(b || [])])).catch(() => setError('Impossible de charger les groupes'));
     }, []);
 
     useEffect(() => {

@@ -137,10 +137,15 @@ export const getPaymentById = async (id: string) => {
 // Anything else (e.g. the generic "Ajouter un paiement" form, free text) is
 // "OTHER" from this function alone — getRevenueBreakdownForMonth below adds
 // a fallback for that case based on the student's own Inscription history.
-export type PaymentCategory = 'SOUTIEN' | 'FORMATION' | 'OTHER';
+export type PaymentCategory = 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION' | 'OTHER';
 
 export const classifyPaymentNote = (note: string | null | undefined): PaymentCategory => {
     if (!note) return 'OTHER';
+    // Communication (languages) first: its notes also start with « Mensualité » / « Paiement à l'inscription »
+    if (note.startsWith('Mensualité Communication')) return 'COMMUNICATION';
+    if (note.startsWith("Paiement à l'inscription (Communication)")) return 'COMMUNICATION';
+    if (note.startsWith('Paiement pour inscription: COMMUNICATION')) return 'COMMUNICATION';
+    if (note.startsWith('[recu:Communication:')) return 'COMMUNICATION';
     if (note.startsWith('Mensualité')) return 'SOUTIEN';
     if (note.startsWith("Paiement à l'inscription")) return 'SOUTIEN';
     if (note.startsWith('Paiement pour inscription: SOUTIEN')) return 'SOUTIEN';
@@ -156,7 +161,7 @@ export const getRevenueBreakdownForMonth = () => {
     return getRevenueBreakdown(new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1));
 };
 
-export const getRevenueBreakdown = async (from: Date, before: Date): Promise<{ soutien: number; formation: number; other: number }> => {
+export const getRevenueBreakdown = async (from: Date, before: Date): Promise<{ soutien: number; formation: number; communication: number; other: number }> => {
     const payments = await prisma.payment.findMany({
         where: { date: { gte: from, lt: before } },
         select: { studentId: true, amount: true, note: true },
@@ -198,15 +203,17 @@ export const getRevenueBreakdown = async (from: Date, before: Date): Promise<{ s
             const [onlyType] = types;
             if (onlyType === 'SOUTIEN') return 'SOUTIEN';
             if (onlyType === 'FORMATION') return 'FORMATION';
+            if (onlyType === 'COMMUNICATION') return 'COMMUNICATION';
         }
         return 'OTHER';
     };
 
-    const breakdown = { soutien: 0, formation: 0, other: 0 };
+    const breakdown = { soutien: 0, formation: 0, communication: 0, other: 0 };
     for (const payment of payments) {
         const category = classifyWithFallback(payment);
         if (category === 'SOUTIEN') breakdown.soutien += payment.amount;
         else if (category === 'FORMATION') breakdown.formation += payment.amount;
+        else if (category === 'COMMUNICATION') breakdown.communication += payment.amount;
         else breakdown.other += payment.amount;
     }
     return breakdown;
@@ -225,12 +232,12 @@ const dayOf = (d: Date, offset = 0) => new Date(d.getFullYear(), d.getMonth(), d
 // Money received from students on one day (the secretary's till: no other income)
 export const studentReceipts = async (day: Date) => {
     const received = await getRevenueBreakdown(dayOf(day), dayOf(day, 1));
-    return { ...received, total: received.soutien + received.formation + received.other };
+    return { ...received, total: received.soutien + received.formation + received.communication + received.other };
 };
 
 const receiptsOfDay = async (day: Date) => {
     const [students, manual] = await Promise.all([studentReceipts(day), manualIncomeBetween(dayOf(day), dayOf(day, 1))]);
-    return { soutien: students.soutien, formation: students.formation, other: students.other + manual, total: students.total + manual };
+    return { soutien: students.soutien, formation: students.formation, communication: students.communication, other: students.other + manual, total: students.total + manual };
 };
 
 export const getPaymentAnalytics = async () => {
@@ -283,6 +290,7 @@ export const getPaymentAnalytics = async () => {
         otherExpenses: transactionStats.totalExpense,
         soutienRevenueMonth: revenueBreakdown.soutien,
         formationRevenueMonth: revenueBreakdown.formation,
+        communicationRevenueMonth: revenueBreakdown.communication,
         otherRevenueMonth: revenueBreakdown.other + manualIncome,
     };
 };

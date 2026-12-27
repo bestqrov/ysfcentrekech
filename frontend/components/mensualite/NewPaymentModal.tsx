@@ -16,6 +16,7 @@ interface Group {
     id: string;
     name: string;
     subject?: string;
+    type?: string;
     students?: StudentOption[];
 }
 
@@ -41,7 +42,9 @@ export default function NewPaymentModal({ open, onClose }: Props) {
         setSelected(null);
         setLoadError('');
         getStudents().then(setAllStudents).catch(() => setLoadError('Impossible de charger les élèves'));
-        groupsService.getAll('SOUTIEN').then(setGroups).catch(() => setLoadError('Impossible de charger les groupes'));
+        // Soutien + Communication (languages) groups: both are paid by the month
+        Promise.all([groupsService.getAll('SOUTIEN'), groupsService.getAll('COMMUNICATION')])
+            .then(([a, b]) => setGroups([...(a || []), ...(b || [])])).catch(() => setLoadError('Impossible de charger les groupes'));
     }, [open]);
 
     const matches = useMemo(() => {
@@ -142,7 +145,7 @@ export default function NewPaymentModal({ open, onClose }: Props) {
                                 <option value="">Sélectionner un groupe/classe...</option>
                                 {groups.map((g) => (
                                     <option key={g.id} value={g.id}>
-                                        {g.name} {g.subject ? `(${g.subject})` : ''}
+                                        {g.type === 'COMMUNICATION' ? 'Communication · ' : ''}{g.name} {g.subject ? `(${g.subject})` : ''}
                                     </option>
                                 ))}
                             </select>

@@ -100,9 +100,10 @@ export default function DocumentsPage() {
             if (response.data.success) {
                 const labelsByKey: Record<string, string> = {};
                 response.data.data
-                    .filter((item: any) => item.category === 'SOUTIEN')
                     .forEach((item: any) => {
-                        labelsByKey[normalizeSubjectKey(item.subject)] = item.subject;
+                        if (item.category === 'SOUTIEN') labelsByKey[normalizeSubjectKey(item.subject)] = item.subject;
+                        // Communication (languages) subjects are stored under a com_ key
+                        if (item.category === 'COMMUNICATION') labelsByKey[`com_${normalizeSubjectKey(item.subject)}`] = `Communication · ${item.subject}`;
                     });
                 setSubjectLabelsByKey(labelsByKey);
             }

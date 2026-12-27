@@ -66,7 +66,8 @@ export default function PresencePage() {
             setLoading(true);
 
             // Load groups from API
-            const groupsData = await groupsService.getAll('SOUTIEN'); // Default to SOUTIEN for now or fetch all
+            // Soutien + Communication (languages) groups
+            const groupsData = [...((await groupsService.getAll('SOUTIEN')) || []), ...((await groupsService.getAll('COMMUNICATION')) || [])];
 
             // Map backend data to frontend interface
             const mappedGroups: Group[] = groupsData.map((g: any) => ({

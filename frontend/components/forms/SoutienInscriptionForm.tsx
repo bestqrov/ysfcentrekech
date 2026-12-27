@@ -29,12 +29,15 @@ import {
 interface SoutienInscriptionFormProps {
     onSuccess?: () => void;
     onSuccessRedirect?: string;
+    /** SOUTIEN (default) or COMMUNICATION (language courses, client request) */
+    department?: 'SOUTIEN' | 'COMMUNICATION';
 }
 
 const levelKeySuffix = (raw: string) =>
     normalizeLevel(raw).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
-export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }: SoutienInscriptionFormProps) {
+export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, department = 'SOUTIEN' }: SoutienInscriptionFormProps) {
+    const isCom = department === 'COMMUNICATION';
     const { profile: schoolProfile } = useSchoolProfile();
     const router = useRouter();
     const { user } = useAuthStore();
@@ -79,7 +82,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
 
                     console.log("Pricing API response:", response.data);
                     pricingData.forEach((item: any) => {
-                        if (item.category !== 'SOUTIEN') return;
+                        if (item.category !== department) return;
 
                         // Map the Prix page level (e.g. "LYCÉE", "PRIMAIRE (CP-CE1-CE2)",
                         // "1ère BAC", "DIVERS") to the form's level codes.
@@ -96,6 +99,8 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                             .normalize("NFD")
                             .replace(/[\u0300-\u036f]/g, "")
                             .replace(/\s+/g, '_');
+                        // Communication keys are prefixed so they never mix with Soutien subjects
+                        if (isCom) key = `com_${key}`;
 
                         // Show the sub-level when the Prix level is more specific than the code
                         const detail = levelDetail(levelRaw, level);
@@ -202,13 +207,13 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
         // Printed directly in A5 with the full YouMed design (client request)
         printSoutienReceipt(
             {
-                receiptTitle: 'Reçu de Soutien',
+                receiptTitle: isCom ? 'Reçu de Communication' : 'Reçu de Soutien',
                 receiptNumber: receiptNumberOf(lastRegisteredStudent),
                 date: new Date().toISOString(),
                 issuedTo: `${lastRegisteredStudent.name} ${lastRegisteredStudent.surname}`.trim(),
                 paymentMethod: 'Cash',
                 items: [
-                    { description: 'Inscription Soutien', amount: Number(lastRegisteredStudent.inscriptionFee) || 0 },
+                    { description: isCom ? 'Inscription Communication' : 'Inscription Soutien', amount: Number(lastRegisteredStudent.inscriptionFee) || 0 },
                     ...(lastRegisteredStudent.subjects || []).map((sub: any) => ({
                         description: sub.name,
                         amount: Number(sub.price) || 0,
@@ -237,6 +242,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
             const response = await api.post('/students', {
                 ...formData,
                 fatherName: formData.parentName,
+                department,
                 ...(photo ? { photo } : {}),
                 subjects: subjects,
                 inscriptionFee: inscriptionFee,
@@ -451,7 +457,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect }:
                                     <div className="bg-indigo-100 p-2 rounded-lg">
                                         <BookOpen className="text-indigo-600" size={24} />
                                     </div>
-                                    <h3 className="text-xl font-bold text-gray-800">Les Cours de Soutien</h3>
+                                    <h3 className="text-xl font-bold text-gray-800">{isCom ? 'Les cours de Communication (langues)' : 'Les Cours de Soutien'}</h3>
                                 </div>
 
                                 {!formData.schoolLevel ? (

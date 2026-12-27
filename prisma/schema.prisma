@@ -21,6 +21,7 @@ enum UserRole {
 enum InscriptionType {
   SOUTIEN
   FORMATION
+  COMMUNICATION // languages (French, English, German…), billed monthly like soutien
 }
 
 // A school / centre using the app. Every other record carries its centreId and
@@ -326,7 +327,7 @@ model SalaryPayment {
 model Pricing {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   centreId      String?  @db.ObjectId // owning centre (multi-centre), set automatically
-  category    String   // SOUTIEN, FORMATION
+  category    String   // SOUTIEN, FORMATION, COMMUNICATION
   level       String   // LYCÉE, COLLÈGE, etc.
   subject     String   // MATHS, PHYSIQUE, etc.
   price       Float    @default(0)

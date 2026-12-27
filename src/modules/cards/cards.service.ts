@@ -24,7 +24,7 @@ export const getCards = async (ids?: string[]) => {
         orderBy: [{ name: 'asc' }, { surname: 'asc' }],
     });
     const year = academicYearLabel();
-    const catalog = await prisma.pricing.findMany({ where: { category: 'SOUTIEN' }, select: { subject: true } });
+    const catalog = await prisma.pricing.findMany({ where: { category: { in: ['SOUTIEN', 'COMMUNICATION'] } }, select: { subject: true, category: true } });
     const out = [];
     for (const s of students) {
         const formations = s.inscriptions.filter(i => i.type === 'FORMATION').map(i => i.category);

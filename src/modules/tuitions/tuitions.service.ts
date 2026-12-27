@@ -41,13 +41,15 @@ export const getAcademicMonths = (academicYear?: string): string[] => {
 // `viaGuess` to staff rather than trusting it silently.
 const resolveSubjectForStudent = (
     student: any,
-    groupSubjectKey: string
+    groupSubjectKey: string,
+    communication = false
 ): { subjectKey: string; amountDue: number; viaGuess: boolean } | null => {
     const subjects = (student.subjects || {}) as Record<string, number>;
     if (subjects[groupSubjectKey] !== undefined) {
         return { subjectKey: groupSubjectKey, amountDue: Number(subjects[groupSubjectKey]) || 0, viaGuess: false };
     }
-    const keys = Object.keys(subjects);
+    // Guess only among the subjects of the same department
+    const keys = Object.keys(subjects).filter((k) => k.startsWith('com_') === communication);
     if (keys.length === 1) {
         return { subjectKey: keys[0], amountDue: Number(subjects[keys[0]]) || 0, viaGuess: true };
     }
@@ -75,10 +77,10 @@ const resolveAmountDue = async (student: any, subjectKey: string, subjectLabel: 
 
     if (student.schoolLevel) {
         const candidates = await prisma.pricing.findMany({
-            where: { category: 'SOUTIEN', active: true },
+            where: { category: subjectKey.startsWith('com_') ? 'COMMUNICATION' : 'SOUTIEN', active: true },
             orderBy: { createdAt: 'asc' },
         });
-        const price = findCatalogPrice(candidates, student.schoolLevel, subjectLabel);
+        const price = findCatalogPrice(candidates, student.schoolLevel, subjectLabel.replace(/^Communication · /, ''));
         if (price !== null) return price;
     }
 
@@ -132,8 +134,10 @@ export const getGroupTuitionStatus = async (groupId: string, month: string): Pro
     if (!group) throw new Error('Group not found');
     if (!group.subject) throw new Error('Group has no subject configured');
 
-    const subjectLabel = group.subject;
-    const groupSubjectKey = normalizeSubjectKey(subjectLabel);
+    // Communication groups bill the student's Communication subject (com_ key)
+    const isCom = (group as any).type === 'COMMUNICATION';
+    const subjectLabel = isCom ? `Communication · ${group.subject}` : group.subject;
+    const groupSubjectKey = isCom ? `com_${normalizeSubjectKey(group.subject)}` : normalizeSubjectKey(group.subject);
 
     // Each student may end up keyed under a different subjectKey than the
     // group's own label (see resolveSubjectForStudent), so look up existing
@@ -148,19 +152,19 @@ export const getGroupTuitionStatus = async (groupId: string, month: string): Pro
     // Fetched once and reused for every student that needs the catalog
     // fallback, instead of one query per student.
     const pricingCandidates = await prisma.pricing.findMany({
-        where: { category: 'SOUTIEN', active: true },
+        where: { category: isCom ? 'COMMUNICATION' : 'SOUTIEN', active: true },
         orderBy: { createdAt: 'asc' },
     });
 
     const rows: TuitionRow[] = [];
     for (const student of group.students) {
-        const resolved = resolveSubjectForStudent(student, groupSubjectKey);
+        const resolved = resolveSubjectForStudent(student, groupSubjectKey, isCom);
         const subjectKey = resolved?.subjectKey ?? groupSubjectKey;
         let amountDue: number;
         if (resolved) {
             amountDue = resolved.amountDue;
         } else {
-            amountDue = student.schoolLevel ? findCatalogPrice(pricingCandidates, student.schoolLevel, subjectLabel) ?? 0 : 0;
+            amountDue = student.schoolLevel ? findCatalogPrice(pricingCandidates, student.schoolLevel, group.subject) ?? 0 : 0;
         }
         const existing = existingRows.find((r) => r.studentId === student.id && r.subjectKey === subjectKey);
         rows.push(toRow(student, subjectKey, subjectLabel, month, groupId, amountDue, existing, resolved?.viaGuess ?? false));
@@ -172,8 +176,15 @@ export const getGroupTuitionStatus = async (groupId: string, month: string): Pro
 // a human-readable label from the Pricing catalog (whose subject strings are
 // what these keys were normalized from at inscription time), falling back to
 // a title-cased version of the key itself if no catalog entry matches.
-export const labelForSubjectKey = (key: string, catalog: { subject: string }[]): string => {
-    const match = catalog.find((p) => normalizeSubjectKey(p.subject) === key);
+export const labelForSubjectKey = (key: string, catalog: { subject: string; category?: string }[]): string => {
+    // Communication subjects: "com_anglais" -> "Communication · Anglais"
+    if (key.startsWith('com_')) {
+        const base = key.slice(4);
+        const com = catalog.find((p) => p.category === 'COMMUNICATION' && normalizeSubjectKey(p.subject) === base);
+        const name = com ? com.subject : base.split('_').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        return `Communication · ${name}`;
+    }
+    const match = catalog.find((p) => (!p.category || p.category === 'SOUTIEN') && normalizeSubjectKey(p.subject) === key);
     if (match) return match.subject;
     return key
         .split('_')
@@ -196,7 +207,7 @@ export const getStudentTuitionGrid = async (studentId: string, academicYear?: st
         prisma.monthlyTuition.findMany({
             where: { studentId, subjectKey: { in: subjectKeys }, month: { in: months } },
         }),
-        prisma.pricing.findMany({ where: { category: 'SOUTIEN', active: true }, select: { subject: true } }),
+        prisma.pricing.findMany({ where: { category: { in: ['SOUTIEN', 'COMMUNICATION'] }, active: true }, select: { subject: true, category: true } }),
     ]);
     const existingByKey = new Map(existingRows.map((r) => [`${r.subjectKey}::${r.month}`, r]));
 

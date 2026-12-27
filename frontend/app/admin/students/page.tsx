@@ -314,6 +314,11 @@ export default function StudentsPage() {
                                                             })()}
                                                         </span>
                                                     )}
+                                                    {student.subjects && Object.keys(student.subjects).some(k => k.startsWith('com_')) && (
+                                                        <span className="inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-100 ml-1">
+                                                            Communication
+                                                        </span>
+                                                    )}
                                                     {student.cin && (
                                                         <span className="text-[10px] text-slate-400 font-medium ml-1">CIN: {student.cin}</span>
                                                     )}

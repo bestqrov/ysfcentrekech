@@ -27,8 +27,8 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        if (!['SOUTIEN', 'FORMATION'].includes(type)) {
-            sendError(res, 'Invalid type', 'Type must be SOUTIEN or FORMATION', 400);
+        if (!['SOUTIEN', 'FORMATION', 'COMMUNICATION'].includes(type)) {
+            sendError(res, 'Invalid type', 'Type must be SOUTIEN, FORMATION or COMMUNICATION', 400);
             return;
         }
 
@@ -72,8 +72,8 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
         const { type, category, amount, date, note } = req.body;
 
-        if (type && !['SOUTIEN', 'FORMATION'].includes(type)) {
-            sendError(res, 'Invalid type', 'Type must be SOUTIEN or FORMATION', 400);
+        if (type && !['SOUTIEN', 'FORMATION', 'COMMUNICATION'].includes(type)) {
+            sendError(res, 'Invalid type', 'Type must be SOUTIEN, FORMATION or COMMUNICATION', 400);
             return;
         }
 

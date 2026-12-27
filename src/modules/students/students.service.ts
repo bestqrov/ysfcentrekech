@@ -49,10 +49,11 @@ interface UpdateStudentData {
     active?: boolean;
 }
 
-export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number }) => {
+export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number; department?: 'SOUTIEN' | 'COMMUNICATION' }) => {
+    const department = data.department === 'COMMUNICATION' ? 'COMMUNICATION' : 'SOUTIEN';
     await assertStudentLimit();
     // The registration and its payment are on one receipt
-    const receiptRef = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptRef('SOUTIEN') : null;
+    const receiptRef = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptRef(department) : null;
     return await prisma.$transaction(async (tx) => {
         // 1. Create Student
         const student = await tx.student.create({
@@ -85,7 +86,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
             await tx.inscription.create({
                 data: {
                     studentId: student.id,
-                    type: 'SOUTIEN',
+                    type: department,
                     category: data.schoolLevel || 'Unknown',
                     amount: data.inscriptionFee,
                     date: new Date(),
@@ -113,7 +114,8 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     amount: data.amountPaid,
                     method: 'CASH', // Default to CASH for now
                     date: new Date(),
-                    note: 'Paiement à l\'inscription',
+                    // « (Communication) » keeps languages income apart from soutien
+                    note: department === 'COMMUNICATION' ? "Paiement à l'inscription (Communication)" : 'Paiement à l\'inscription',
                     receiptRef,
                     transactionId: transaction.id,
                 },

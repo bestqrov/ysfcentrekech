@@ -15,7 +15,8 @@ import {
     Wallet,
     GraduationCap,
     FileText,
-    Coins
+    Coins,
+    Languages,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -35,11 +36,12 @@ export default function AdminDashboard() {
         totalEmployees: 0,
         soutienRevenueMonth: 0, // Actual Soutien revenue collected this month
         formationRevenueMonth: 0, // Actual Formation revenue collected this month
+        communicationRevenueMonth: 0, // Communication (languages) revenue collected this month
         otherRevenueMonth: 0, // Actual unclassified/manual revenue collected this month
         totalReceivedMonth: 0, // Actual Cash In (all sources)
         expenses: 0, // Total Expenses
         netCash: 0, // Net de Mois
-        today: { soutien: 0, formation: 0, other: 0, total: 0 }, // Money received today
+        today: { soutien: 0, formation: 0, communication: 0, other: 0, total: 0 }, // Money received today
         receivedYesterday: 0,
     });
 
@@ -119,6 +121,7 @@ export default function AdminDashboard() {
                 const soutienRevenueMonth = (paymentAnalytics as any).soutienRevenueMonth || 0;
                 const formationRevenueMonth = (paymentAnalytics as any).formationRevenueMonth || 0;
                 const otherRevenueMonth = (paymentAnalytics as any).otherRevenueMonth || 0;
+                const communicationRevenueMonth = (paymentAnalytics as any).communicationRevenueMonth || 0;
 
                 // Cash Flow
                 const totalReceived = paymentAnalytics.totalReceivedMonth || 0;
@@ -133,10 +136,11 @@ export default function AdminDashboard() {
                     soutienRevenueMonth,
                     formationRevenueMonth,
                     otherRevenueMonth,
+                    communicationRevenueMonth,
                     totalReceivedMonth: totalReceived,
                     expenses: totalExpenses,
                     netCash,
-                    today: paymentAnalytics.today || prev.today,
+                    today: { ...prev.today, ...(paymentAnalytics.today || {}) },
                     receivedYesterday: paymentAnalytics.receivedYesterday || 0,
                 }));
 
@@ -274,7 +278,7 @@ export default function AdminDashboard() {
                     </div>
                 </div>
                 <div className="flex gap-8 phone:gap-3 phone:w-full phone:justify-between">
-                    {[['Soutien', stats.today.soutien], ['Formations', stats.today.formation], ['Autres', stats.today.other]].map(([label, value]) => (
+                    {[['Soutien', stats.today.soutien], ['Communication', stats.today.communication || 0], ['Formations', stats.today.formation], ['Autres', stats.today.other]].map(([label, value]) => (
                         <div key={label as string}>
                             <p className="text-xs text-gray-500">{label}</p>
                             <p className="text-lg phone:text-base font-bold text-gray-800">{(value as number).toLocaleString('fr-FR')} <span className="text-xs font-normal text-gray-500">MAD</span></p>
@@ -293,7 +297,7 @@ export default function AdminDashboard() {
                         Performance Financière
                     </h3>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Soutien Revenue Card */}
                         <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/soutien-scolaire/mensualite')}>
                             <div className="flex justify-between items-start mb-4">
@@ -307,6 +311,25 @@ export default function AdminDashboard() {
                             <h4 className="text-gray-500 text-sm font-medium">Revenu Soutien</h4>
                             <p className="text-2xl font-bold text-gray-900 mt-1">
                                 {stats.soutienRevenueMonth.toLocaleString()} <span className="text-sm font-normal text-gray-500">MAD</span>
+                            </p>
+                            <div className="mt-3 pt-3 border-t border-gray-50 text-xs text-gray-500">
+                                Encaissé ce mois-ci
+                            </div>
+                        </div>
+
+                        {/* Communication (languages) Revenue Card */}
+                        <div className="bg-white p-6 phone:p-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => router.push('/admin/groups?type=COMMUNICATION')}>
+                            <div className="flex justify-between items-start mb-4">
+                                <div className="p-3 bg-cyan-50 text-cyan-600 rounded-xl">
+                                    <Languages size={24} />
+                                </div>
+                                <div className="p-1 rounded-full hover:bg-gray-100 transition-colors">
+                                    <Eye size={16} className="text-gray-400 group-hover:text-gray-600" />
+                                </div>
+                            </div>
+                            <h4 className="text-gray-500 text-sm font-medium">Revenu Communication</h4>
+                            <p className="text-2xl font-bold text-gray-900 mt-1">
+                                {stats.communicationRevenueMonth.toLocaleString()} <span className="text-sm font-normal text-gray-500">MAD</span>
                             </p>
                             <div className="mt-3 pt-3 border-t border-gray-50 text-xs text-gray-500">
                                 Encaissé ce mois-ci
@@ -469,6 +492,13 @@ export default function AdminDashboard() {
                                     dont Formations
                                 </span>
                                 <span>{stats.formationRevenueMonth.toLocaleString('fr-MA', { minimumFractionDigits: 2 })} MAD</span>
+                            </div>
+                            <div className="p-4 pl-8 flex items-center justify-between text-sm text-gray-500">
+                                <span className="flex items-center gap-2">
+                                    <Languages size={14} />
+                                    dont Communication
+                                </span>
+                                <span>{stats.communicationRevenueMonth.toLocaleString('fr-MA', { minimumFractionDigits: 2 })} MAD</span>
                             </div>
                             <div className="p-4 pl-8 flex items-center justify-between text-sm text-gray-500">
                                 <span>dont autres paiements (non classés)</span>

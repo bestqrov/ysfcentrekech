@@ -10,6 +10,7 @@ interface Group {
     id: string;
     name: string;
     subject?: string;
+    type?: string;
     level?: string;
 }
 
@@ -29,7 +30,9 @@ export default function GroupTuitionTab() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        groupsService.getAll('SOUTIEN').then(setGroups).catch(() => setError('Impossible de charger les groupes'));
+        // Soutien + Communication (languages) groups: both are paid by the month
+        Promise.all([groupsService.getAll('SOUTIEN'), groupsService.getAll('COMMUNICATION')])
+            .then(([a, b]) => setGroups([...(a || []), ...(b || [])])).catch(() => setError('Impossible de charger les groupes'));
     }, []);
 
     useEffect(() => {
@@ -95,7 +98,7 @@ export default function GroupTuitionTab() {
                     <option value="">Sélectionner un groupe</option>
                     {groups.map((g) => (
                         <option key={g.id} value={g.id}>
-                            {g.name} {g.subject ? `(${g.subject})` : ''}
+                            {g.type === 'COMMUNICATION' ? 'Communication · ' : ''}{g.name} {g.subject ? `(${g.subject})` : ''}
                         </option>
                     ))}
                 </select>

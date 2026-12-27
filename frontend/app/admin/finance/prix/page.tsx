@@ -20,7 +20,7 @@ import { dh, firstInstallment, paymentMonths } from '@/lib/installments';
 
 interface PriceItem {
     id: string;
-    category: 'SOUTIEN' | 'FORMATION';
+    category: 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION';
     level: string;
     subject: string;
     price: number;
@@ -71,7 +71,7 @@ export default function PrixPage() {
     const [editForm, setEditForm] = useState<RowForm>(emptyForm);
     const [savingId, setSavingId] = useState<string | null>(null);
 
-    const [addingCategory, setAddingCategory] = useState<'SOUTIEN' | 'FORMATION' | null>(null);
+    const [addingCategory, setAddingCategory] = useState<'SOUTIEN' | 'FORMATION' | 'COMMUNICATION' | null>(null);
     const [addForm, setAddForm] = useState<RowForm>(emptyForm);
     const [adding, setAdding] = useState(false);
 
@@ -106,14 +106,8 @@ export default function PrixPage() {
         }
     };
 
-    const soutienPrices = prices.filter(p => p.category === 'SOUTIEN');
     const formationPrices = prices.filter(p => p.category === 'FORMATION');
 
-    const groupedSoutien = soutienPrices.reduce((acc, item) => {
-        if (!acc[item.level]) acc[item.level] = [];
-        acc[item.level].push(item);
-        return acc;
-    }, {} as Record<string, PriceItem[]>);
 
     const startEdit = (item: PriceItem) => {
         setEditingId(item.id);
@@ -170,7 +164,7 @@ export default function PrixPage() {
         }
     };
 
-    const startAdd = (category: 'SOUTIEN' | 'FORMATION') => {
+    const startAdd = (category: 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION') => {
         setAddingCategory(category);
         setAddForm(category === 'FORMATION' ? { ...emptyForm, level: 'FORMATION' } : emptyForm);
     };
@@ -206,39 +200,15 @@ export default function PrixPage() {
         }
     };
 
-    return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion des Prix</h1>
-                    <p className="text-gray-600 mt-1">Configurez les tarifs pour les cours et formations</p>
-                </div>
-                <div className="bg-green-100 p-3 rounded-lg">
-                    <DollarSign className="text-green-600" size={32} />
-                </div>
-            </div>
-
-            {success && (
-                <div className="bg-green-50 text-green-600 p-4 rounded-xl border border-green-100 flex items-center gap-3">
-                    <CheckCircle size={20} />
-                    {success}
-                </div>
-            )}
-            {error && (
-                <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 flex items-center gap-3">
-                    <AlertCircle size={20} />
-                    {error}
-                </div>
-            )}
-
-            {loading ? (
-                <div className="flex items-center justify-center py-20 text-gray-400">
-                    <Loader2 className="animate-spin mr-2" size={24} />
-                    Chargement des prix...
-                </div>
-            ) : (
-                <>
-                    {/* Soutien Scolaire */}
+    // One price table per monthly department (subjects by level)
+    const renderLevelSection = (category: 'SOUTIEN' | 'COMMUNICATION', title: string, subtitle: string, addLabel: string) => {
+        const grouped = prices.filter(p => p.category === category).reduce((acc, item) => {
+            if (!acc[item.level]) acc[item.level] = [];
+            acc[item.level].push(item);
+            return acc;
+        }, {} as Record<string, PriceItem[]>);
+        // Level × subject table (Soutien scolaire, Communication)
+        return (
                     <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">
                         <div className="flex items-center justify-between mb-6 phone:flex-wrap phone:gap-3">
                             <div className="flex items-center gap-3">
@@ -246,16 +216,16 @@ export default function PrixPage() {
                                     <BookOpen className="text-purple-600" size={24} />
                                 </div>
                                 <div>
-                                    <h2 className="text-2xl font-bold text-gray-800">Soutien Scolaire</h2>
-                                    <p className="text-sm text-gray-500">Prix par niveau et matière</p>
+                                    <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
+                                    <p className="text-sm text-gray-500">{subtitle}</p>
                                 </div>
                             </div>
                             <button
-                                onClick={() => startAdd('SOUTIEN')}
+                                onClick={() => startAdd(category)}
                                 className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold text-sm transition-colors"
                             >
                                 <Plus size={16} />
-                                Ajouter une matière
+                                {addLabel}
                             </button>
                         </div>
 
@@ -271,7 +241,7 @@ export default function PrixPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {Object.entries(groupedSoutien).map(([niveau, items]) => (
+                                    {Object.entries(grouped).map(([niveau, items]) => (
                                         items.map((item, index) => (
                                             <tr key={item.id} className="hover:bg-purple-50 transition-colors border-b border-gray-100">
                                                 {index === 0 && (
@@ -352,7 +322,7 @@ export default function PrixPage() {
                                         ))
                                     ))}
 
-                                    {addingCategory === 'SOUTIEN' && (
+                                    {addingCategory === category && (
                                         <tr className="bg-purple-50/50 border-b border-gray-100">
                                             <td className="py-2 px-4 border border-gray-200">
                                                 <input
@@ -410,6 +380,44 @@ export default function PrixPage() {
                             </table>
                         </div>
                     </div>
+        );
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl phone:text-2xl font-bold text-gray-800">Gestion des Prix</h1>
+                    <p className="text-gray-600 mt-1">Configurez les tarifs pour les cours et formations</p>
+                </div>
+                <div className="bg-green-100 p-3 rounded-lg">
+                    <DollarSign className="text-green-600" size={32} />
+                </div>
+            </div>
+
+            {success && (
+                <div className="bg-green-50 text-green-600 p-4 rounded-xl border border-green-100 flex items-center gap-3">
+                    <CheckCircle size={20} />
+                    {success}
+                </div>
+            )}
+            {error && (
+                <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 flex items-center gap-3">
+                    <AlertCircle size={20} />
+                    {error}
+                </div>
+            )}
+
+            {loading ? (
+                <div className="flex items-center justify-center py-20 text-gray-400">
+                    <Loader2 className="animate-spin mr-2" size={24} />
+                    Chargement des prix...
+                </div>
+            ) : (
+                <>
+                    {renderLevelSection('SOUTIEN', 'Soutien Scolaire', 'Prix par niveau et matière', 'Ajouter une matière')}
+
+                    {renderLevelSection('COMMUNICATION', 'Communication (langues)', 'Prix mensuel par niveau et langue : Français, Anglais, Allemand…', 'Ajouter une langue')}
 
                     {/* Formations Professionnelles */}
                     <div className="bg-white rounded-2xl shadow-lg p-6 phone:p-4 border border-gray-200">

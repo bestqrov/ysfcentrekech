@@ -41,6 +41,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         if (photo) studentData.photo = photo;
         if (req.body.inscriptionFee) studentData.inscriptionFee = req.body.inscriptionFee;
         if (req.body.amountPaid) studentData.amountPaid = req.body.amountPaid;
+        if (req.body.department === 'COMMUNICATION') studentData.department = 'COMMUNICATION';
         if (parentName) studentData.parentName = parentName;
         if (parentPhone) studentData.parentPhone = parentPhone;
         if (parentRelation) studentData.parentRelation = parentRelation;

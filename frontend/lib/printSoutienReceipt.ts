@@ -22,6 +22,7 @@ export const receiptTitleFor = (type?: string): string => {
     const t = (type || '').toLowerCase();
     if (t.startsWith('soutien')) return 'Reçu de Soutien';
     if (t.startsWith('formation')) return 'Reçu de Formation';
+    if (t.startsWith('communication')) return 'Reçu de Communication';
     if (t.startsWith('mensualit')) return 'Reçu de Mensualité';
     return 'Reçu';
 };

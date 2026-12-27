@@ -14,7 +14,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart } from 'lucide-react';
+import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -77,6 +77,13 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
         { label: 'Groupes de formation', path: '/admin/groups?type=FORMATION' },
       ]
     },
+    {
+      id: 'communication', label: 'Communication', icon: Languages, activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]',
+      submenu: [
+        { label: 'Nouvelle inscription', path: '/admin/communication/inscription' },
+        { label: 'Groupes de langues', path: '/admin/groups?type=COMMUNICATION' },
+      ]
+    },
     { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents', activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]' },
     // ---- Money ----
     { section: 'Finance', id: 'etat-soutien', label: 'État du soutien', icon: BarChart3, path: '/admin/soutien-scolaire', activeColor: 'bg-[#334155]/50 border-[#34D399]', iconColor: 'text-[#34D399]' },
@@ -110,6 +117,12 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
       submenu: [
         { label: 'Inscrits & paiements', path: '/secretary/formation-pro' },
         { label: 'Nouvelle inscription', path: '/secretary/formation-pro/inscription' },
+      ]
+    },
+    {
+      id: 'communication', label: 'Communication', icon: Languages, activeColor: 'bg-[#334155]/50 border-[#22D3EE]', iconColor: 'text-[#22D3EE]',
+      submenu: [
+        { label: 'Nouvelle inscription', path: '/secretary/communication/inscription' },
       ]
     },
     { id: 'emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays, path: '/secretary/emploi-du-temps', activeColor: 'bg-[#334155]/50 border-[#A78BFA]', iconColor: 'text-[#A78BFA]' },

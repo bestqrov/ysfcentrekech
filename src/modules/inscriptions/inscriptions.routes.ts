@@ -16,7 +16,8 @@ router.get('/analytics', getAnalytics);
 // A secretary needs the section matching the inscription type
 const soutienOnly = secretaryPermission('soutien-inscriptions');
 const formationOnly = secretaryPermission('formation-inscription');
-router.post('/', (req, res, next) => (req.body?.type === 'FORMATION' ? formationOnly : soutienOnly)(req, res, next), create);
+const communicationOnly = secretaryPermission('communication-inscriptions');
+router.post('/', (req, res, next) => (req.body?.type === 'FORMATION' ? formationOnly : req.body?.type === 'COMMUNICATION' ? communicationOnly : soutienOnly)(req, res, next), create);
 router.get('/', getAll);
 router.get('/:id', getById);
 const manage = secretaryPermission('recus', 'formation-inscrits');

@@ -553,3 +553,20 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 
 **الاختبار:** 20/20 بملف Excel «فوضوي» حقيقي (سطور عنوان، عناوين عربية، تواريخ، هواتف رقمية، مستويات ومواد ومجموعات غير معروفة، تكرار، CSV).
 
+---
+
+## 25. طلبات الزبون: استمارة مبسّطة وقسم Communication
+
+**الاستمارة (Nouvelle inscription):** حُذف تاريخ الازدياد ورقم البطاقة الوطنية و«Lien de parenté»؛ اسم الولي مرة واحدة «Fille ou fils de» (يُحفظ في `parentName` و`fatherName`). نفس الشيء في نموذج Excel للاستيراد والبطاقة (بدون «Né(e) le» إذا لم يوجد التاريخ).
+
+**قسم Communication (اللغات: Française، Anglaise، Allemande…)** منفصل عن Soutien scolaire، لـ Primaire وCollège وLycée:
+- **Prix:** قسم «Communication (langues)» (الفئة `COMMUNICATION`)، ثمن شهري لكل مستوى ولغة. صفحة Prix نفسها لم تتغير (طلب الزبون كان شرحها فقط).
+- **التسجيل:** `/admin/communication/inscription` و`/secretary/communication/inscription` (نفس `SoutienInscriptionForm` مع `department="COMMUNICATION"`). المواد تُحفظ بمفتاح `com_<langue>`، التسجيل من نوع `InscriptionType.COMMUNICATION`، الوصل `YMA CM` (تسلسل خاص)، والأداء «Paiement à l'inscription (Communication)».
+- **المجموعات:** تبويب Communication في Groupes (`?type=COMMUNICATION`)، اللغة من Prix. الشهريات والحضور يشملان مجموعات Communication («Mensualité Communication · Anglaise»).
+- **المال:** `classifyPaymentNote` يعطي `COMMUNICATION`؛ Tableau de bord: بطاقة «Revenu Communication» وسطر في اليوم وفي التفصيل الشهري؛ أرقام الدعم لا تتغير.
+- **Reçus:** نوع «Communication» (قائمة، فلتر، إنشاء وصل).
+- **السكرتيرة:** صلاحية جديدة `communication-inscriptions` (مفعّلة افتراضياً لمن لم يغيّر له المدير الصلاحيات).
+- نفس التلميذ يمكن أن يكون في القسمين (المواد في نفس `subjects`، المفاتيح لا تختلط).
+
+**الاختبار:** 13/13 (ثمن، تسجيل، رقم CM، مجموعة، شهرية، مداخيل اليوم والشهر، شبكة التلميذ) + تسجيل Soutien يبقى ST ومداخيله لا تتغير.
+
