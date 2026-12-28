@@ -141,7 +141,7 @@ export default function TeacherSpacePage() {
 
     return (
         <div className="space-y-5">
-            <nav className="sticky top-14 z-10 -mx-4 px-4 py-2 bg-slate-50/95 backdrop-blur flex gap-2 overflow-x-auto">
+            <nav className="sticky top-16 z-10 -mx-4 px-4 py-2 bg-slate-50/95 backdrop-blur flex gap-2 overflow-x-auto">
                 {visibleTabs.map(t => (
                     <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-semibold ${tab === t.id ? 'bg-sky-600 text-white shadow' : 'bg-white border text-gray-600'}`}>{t.label}</button>
                 ))}

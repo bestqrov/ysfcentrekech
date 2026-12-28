@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import SchoolLogo from '@/components/SchoolLogo';
 import { PLATFORM_NAME, copyrightLine } from '@/lib/platform';
 
 // ---------- Theme by school level ----------
@@ -133,11 +134,11 @@ export const Timetable: React.FC<{ entries: TimetableEntry[]; theme: ProfileThem
 // ---------- Page shell ----------
 export const ProfileShell: React.FC<{ school: any; theme: ProfileTheme; children: React.ReactNode }> = ({ school, theme, children }) => (
     <div className="min-h-screen" style={{ background: `linear-gradient(180deg, ${theme.soft} 0%, #f8fafc 320px)` }}>
-        <header className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-3">
-            <img src={school?.logo || '/assets/youmed-logo.jpg'} alt="" className="w-11 h-11 rounded-xl object-contain bg-white shadow-sm p-1" />
+        <header className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-3 sm:gap-4">
+            <SchoolLogo src={school?.logo} name={school?.schoolName} className="w-16 h-16 sm:w-24 sm:h-24" />
             <div className="min-w-0">
-                <p className="font-bold text-gray-900 truncate">{school?.schoolName || 'YOUMED Académie Privée'}</p>
-                <p className="text-xs text-gray-500 truncate">{[school?.address, school?.city].filter(Boolean).join(', ')}</p>
+                <p className="text-lg sm:text-xl font-bold text-gray-900 leading-tight">{school?.schoolName || 'YOUMED Académie Privée'}</p>
+                <p className="mt-0.5 text-xs sm:text-sm text-gray-600">{[school?.address, school?.city].filter(Boolean).join(', ')}</p>
             </div>
         </header>
         <main className="max-w-6xl mx-auto px-4 sm:px-6 pb-10 space-y-5">{children}</main>

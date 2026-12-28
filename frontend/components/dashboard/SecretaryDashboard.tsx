@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import SchoolLogo from '@/components/SchoolLogo';
 import Link from 'next/link';
 import { CheckCircle2, ChevronDown, MessageCircle, Printer, ScanLine, Search, UserPlus, Wallet } from 'lucide-react';
 import UpcomingHolidaysCard from '@/components/UpcomingHolidaysCard';
@@ -237,9 +238,12 @@ export default function SecretaryDashboard() {
     return (
         <div className="space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Bonjour {`${user?.name || ''} ${user?.surname || ''}`.trim()}</h1>
-                    <p className="text-gray-600 first-letter:uppercase">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <div className="flex items-center gap-4 min-w-0">
+                    <SchoolLogo src={profile.logo} name={profile.schoolName} />
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-bold text-gray-900">Bonjour {`${user?.name || ''} ${user?.surname || ''}`.trim()}</h1>
+                        <p className="text-gray-600 first-letter:uppercase">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                    </div>
                 </div>
                 {(canPay || canOpen) && <StudentSearch unpaid={unpaid || []} canPay={canPay} canOpen={canOpen} onPay={setPaying} />}
             </div>
