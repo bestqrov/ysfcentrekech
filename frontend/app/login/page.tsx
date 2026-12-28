@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { homeFor } from '@/lib/homeFor';
 import { X } from 'lucide-react';
-import { PLATFORM_NAME, copyrightLine } from '@/lib/platform';
+import { PLATFORM_EMAIL, PLATFORM_NAME, copyrightLine } from '@/lib/platform';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -142,7 +142,7 @@ export default function LoginPage() {
                         <div className="flex flex-col gap-2 text-slate-400 font-medium text-xs">
                             <div className="flex items-center justify-center gap-2">
                                 <span>📧 Email :</span>
-                                <a href="mailto:advicermano@gmail.com" className="text-indigo-600 hover:underline font-bold">advicermano@gmail.com</a>
+                                <a href={`mailto:${PLATFORM_EMAIL}`} className="text-indigo-600 hover:underline font-bold">{PLATFORM_EMAIL}</a>
                             </div>
                             <div className="flex items-center justify-center gap-2">
                                 <span>📱 Gsm / WhatsApp :</span>

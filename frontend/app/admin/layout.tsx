@@ -25,9 +25,9 @@ export default function AdminLayout({
                         <div className="container mx-auto p-8 phone:px-4 phone:py-5">
                             <CentreBanner />
                             {children}
-                            <PlatformFooter className="mt-10" />
                         </div>
                     </main>
+                    <PlatformFooter />
                 </div>
             </div>
         </RequireRole>

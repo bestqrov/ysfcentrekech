@@ -38,9 +38,9 @@ export default function SecretaryLayout({
                                     </p>
                                 </div>
                             ) : children}
-                            <PlatformFooter className="mt-10" />
                         </div>
                     </main>
+                    <PlatformFooter />
                 </div>
             </div>
         </RequireRole>
