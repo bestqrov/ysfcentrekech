@@ -3,7 +3,7 @@ import type { CertificateContent } from './certificates';
 
 // Standard wording. Each centre can change it in Attestations › Textes.
 // The rules (length, {…} to keep) are checked again in src/modules/certificates/certificates.texts.ts
-export const DEFAULT_TEXTS = {
+const AR = {
     titleSuccess: 'شهادة نجاح',
     titleParticipation: 'شهادة مشاركة',
     titleAppreciation: 'شهادة تقدير',
@@ -35,10 +35,42 @@ export const DEFAULT_TEXTS = {
     TRES_BIEN: 'حسن جداً',
     EXCELLENT: 'ممتاز',
 };
-export type TextKey = keyof typeof DEFAULT_TEXTS;
+export type TextKey = keyof typeof AR;
 export type CertificateTexts = Record<TextKey, string>;
 
-export const withDefaults = (texts?: Partial<CertificateTexts> | null): CertificateTexts => ({ ...DEFAULT_TEXTS, ...(texts || {}) });
+const FR: CertificateTexts = {
+    titleSuccess: 'Attestation de réussite', titleParticipation: 'Attestation de participation', titleAppreciation: 'Certificat de mérite',
+    medalSuccess: 'Réussite', medalParticipation: 'Participation', medalAppreciation: 'Mérite',
+    introWaves: 'Cette attestation est décernée à', introGeometric: "Le centre a l'honneur de décerner cette attestation à",
+    cinF: 'Titulaire de la CIN n° {cin}', cinM: 'Titulaire de la CIN n° {cin}',
+    successF: 'pour avoir suivi avec succès la formation', successM: 'pour avoir suivi avec succès la formation',
+    participationF: 'pour sa participation à la formation', participationM: 'pour sa participation à la formation',
+    appreciationF: 'en reconnaissance de ses efforts remarquables', appreciationM: 'en reconnaissance de ses efforts remarquables',
+    mention: 'Mention : {mention}', hours: 'Durée : {heures}', period: 'du {debut} au {fin}', periodStart: 'à partir du {debut}', periodEnd: "jusqu'au {fin}",
+    signature: 'Signature et cachet du centre', dateLabel: 'Date', issuedOn: 'Fait le {date}', scan: 'Scannez pour vérifier',
+    PASSABLE: 'Passable', ASSEZ_BIEN: 'Assez bien', BIEN: 'Bien', TRES_BIEN: 'Très bien', EXCELLENT: 'Excellent',
+};
+const EN: CertificateTexts = {
+    titleSuccess: 'Certificate of Achievement', titleParticipation: 'Certificate of Participation', titleAppreciation: 'Certificate of Appreciation',
+    medalSuccess: 'Success', medalParticipation: 'Participant', medalAppreciation: 'Award',
+    introWaves: 'This certificate is presented to', introGeometric: 'This certificate is proudly presented to',
+    cinF: 'National ID No. {cin}', cinM: 'National ID No. {cin}',
+    successF: 'for successfully completing the course', successM: 'for successfully completing the course',
+    participationF: 'for taking part in the course', participationM: 'for taking part in the course',
+    appreciationF: 'in recognition of her outstanding efforts', appreciationM: 'in recognition of his outstanding efforts',
+    mention: 'Grade: {mention}', hours: 'Duration: {heures}', period: 'from {debut} to {fin}', periodStart: 'from {debut}', periodEnd: 'until {fin}',
+    signature: 'Signature and stamp', dateLabel: 'Date', issuedOn: 'Issued on {date}', scan: 'Scan to verify',
+    PASSABLE: 'Pass', ASSEZ_BIEN: 'Fairly good', BIEN: 'Good', TRES_BIEN: 'Very good', EXCELLENT: 'Excellent',
+};
+
+export const LANGUAGES = { AR: { label: 'Arabe', inWords: 'en arabe' }, FR: { label: 'Français', inWords: 'en français' }, EN: { label: 'Anglais', inWords: 'en anglais' } } as const;
+export type Language = keyof typeof LANGUAGES;
+export const LANGUAGE_IDS = Object.keys(LANGUAGES) as Language[];
+export type AllTexts = Record<Language, Partial<CertificateTexts>>;
+
+export const DEFAULT_TEXTS: Record<Language, CertificateTexts> = { AR, FR, EN };
+export const withDefaults = (texts?: Partial<CertificateTexts> | null, language: Language = 'AR'): CertificateTexts => ({ ...DEFAULT_TEXTS[language], ...(texts || {}) });
+export const dirOf = (language: Language = 'AR') => (language === 'AR' ? 'rtl' : 'ltr');
 
 export interface TextField {
     key: TextKey;
@@ -56,12 +88,12 @@ const mention = (key: TextKey, label: string): TextField => ({ key, label, max: 
 export const TEXT_GROUPS: { title: string; fields: TextField[] }[] = [
     {
         title: 'Titres', fields: [
-            { key: 'titleSuccess', label: 'Titre, réussite', max: 30, required: true, show: SUCCESS },
-            { key: 'titleParticipation', label: 'Titre, participation', max: 30, required: true, show: PARTICIPATION },
-            { key: 'titleAppreciation', label: 'Titre, appréciation', max: 30, required: true, show: APPRECIATION },
-            { key: 'medalSuccess', label: 'Médaille, réussite', max: 12, show: SUCCESS },
-            { key: 'medalParticipation', label: 'Médaille, participation', max: 12, show: PARTICIPATION },
-            { key: 'medalAppreciation', label: 'Médaille, appréciation', max: 12, show: APPRECIATION },
+            { key: 'titleSuccess', label: 'Titre, réussite', max: 40, required: true, show: SUCCESS },
+            { key: 'titleParticipation', label: 'Titre, participation', max: 40, required: true, show: PARTICIPATION },
+            { key: 'titleAppreciation', label: 'Titre, appréciation', max: 40, required: true, show: APPRECIATION },
+            { key: 'medalSuccess', label: 'Médaille, réussite', max: 14, show: SUCCESS },
+            { key: 'medalParticipation', label: 'Médaille, participation', max: 14, show: PARTICIPATION },
+            { key: 'medalAppreciation', label: 'Médaille, appréciation', max: 14, show: APPRECIATION },
         ],
     },
     {
@@ -103,12 +135,46 @@ export const TEXT_GROUPS: { title: string; fields: TextField[] }[] = [
 ];
 export const TEXT_FIELDS = TEXT_GROUPS.flatMap(g => g.fields);
 
+// The texts that one certificate really prints
+export const printedFields = (c: Pick<CertificateContent, 'type' | 'design' | 'hours' | 'startDate' | 'endDate'> & { genders: string[]; mentions: string[]; withCin: boolean }) => {
+    const needs: Partial<Record<TextKey, boolean>> = {
+        cinF: c.withCin, cinM: c.withCin, hours: !!c.hours, mention: c.mentions.length > 0,
+        period: !!(c.startDate && c.endDate), periodStart: !!c.startDate && !c.endDate, periodEnd: !c.startDate && !!c.endDate,
+    };
+    return TEXT_FIELDS.filter(f => (!f.show?.type || f.show.type === c.type) && (!f.show?.gender || c.genders.includes(f.show.gender)) && (!f.show?.mention || c.mentions.includes(f.show.mention))
+        && (!f.designs || f.designs.includes(c.design)) && needs[f.key] !== false);
+};
+
 // Ready-made occasions for APPRECIATION; everything can be changed afterwards
-export const OCCASIONS = [
-    { label: 'Excellence', title: 'شهادة تفوق', phrase: 'تقديراً للنتائج المتميزة', occasion: 'التفوق الدراسي' },
-    { label: 'Fête de fin d\'année', title: 'شهادة تقدير', phrase: 'بمناسبة', occasion: 'حفل نهاية السنة' },
-    { label: 'Assiduité', title: 'شهادة تقدير', phrase: 'تقديراً لحسن السلوك', occasion: 'الانضباط والمواظبة' },
-    { label: 'Concours', title: 'شهادة تقدير', phrase: 'تقديراً للمشاركة المتميزة في', occasion: 'المسابقة الثقافية' },
+export const OCCASIONS: { label: string; texts: Record<Language, { title: string; phrase: string; occasion: string }> }[] = [
+    {
+        label: 'Excellence', texts: {
+            AR: { title: 'شهادة تفوق', phrase: 'تقديراً للنتائج المتميزة', occasion: 'التفوق الدراسي' },
+            FR: { title: "Certificat d'excellence", phrase: 'pour ses résultats remarquables', occasion: 'Excellence scolaire' },
+            EN: { title: 'Certificate of Excellence', phrase: 'for outstanding results', occasion: 'Academic Excellence' },
+        },
+    },
+    {
+        label: "Fête de fin d'année", texts: {
+            AR: { title: 'شهادة تقدير', phrase: 'بمناسبة', occasion: 'حفل نهاية السنة' },
+            FR: { title: 'Certificat de mérite', phrase: "à l'occasion de", occasion: "La fête de fin d'année" },
+            EN: { title: 'Certificate of Appreciation', phrase: 'on the occasion of', occasion: 'The End-of-Year Celebration' },
+        },
+    },
+    {
+        label: 'Assiduité', texts: {
+            AR: { title: 'شهادة تقدير', phrase: 'تقديراً لحسن السلوك', occasion: 'الانضباط والمواظبة' },
+            FR: { title: 'Certificat de mérite', phrase: 'pour sa conduite exemplaire', occasion: 'Assiduité et discipline' },
+            EN: { title: 'Certificate of Appreciation', phrase: 'for exemplary conduct', occasion: 'Attendance and Discipline' },
+        },
+    },
+    {
+        label: 'Concours', texts: {
+            AR: { title: 'شهادة تقدير', phrase: 'تقديراً للمشاركة المتميزة في', occasion: 'المسابقة الثقافية' },
+            FR: { title: 'Certificat de mérite', phrase: 'pour sa brillante participation au', occasion: 'Concours culturel' },
+            EN: { title: 'Certificate of Appreciation', phrase: 'for outstanding participation in', occasion: 'The Cultural Contest' },
+        },
+    },
 ];
 
 export const textProblem = (f: TextField, value: string): string => {

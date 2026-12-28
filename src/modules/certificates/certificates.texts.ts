@@ -4,11 +4,11 @@ import { getSettings } from '../settings/settings.service';
 // Wording of the certificates, chosen by each centre. Only what differs from the
 // standard wording (frontend/lib/certificateTexts.ts) is stored; '' hides a line.
 interface Rule { max: number; required?: boolean; needs?: string[] }
-const TITLE: Rule = { max: 30, required: true };
+const TITLE: Rule = { max: 40, required: true };
 const MENTION: Rule = { max: 20, required: true };
 const RULES: Record<string, Rule> = {
     titleSuccess: TITLE, titleParticipation: TITLE, titleAppreciation: TITLE,
-    medalSuccess: { max: 12 }, medalParticipation: { max: 12 }, medalAppreciation: { max: 12 },
+    medalSuccess: { max: 14 }, medalParticipation: { max: 14 }, medalAppreciation: { max: 14 },
     introWaves: { max: 90 }, introGeometric: { max: 90 },
     cinF: { max: 90, needs: ['cin'] }, cinM: { max: 90, needs: ['cin'] },
     successF: { max: 90 }, successM: { max: 90 }, participationF: { max: 90 }, participationM: { max: 90 },
@@ -22,9 +22,16 @@ const RULES: Record<string, Rule> = {
 export type CertificateTexts = Record<string, string>;
 export const TITLE_KEYS: Record<string, string> = { SUCCESS: 'titleSuccess', PARTICIPATION: 'titleParticipation', APPRECIATION: 'titleAppreciation' };
 
-export const getCertificateTexts = async (): Promise<CertificateTexts> => ((await getSettings()).certificateTexts as CertificateTexts | null) || {};
+export const LANGUAGES = ['AR', 'FR', 'EN'];
+export type AllTexts = Record<string, CertificateTexts>; // by language
 
-export const saveCertificateTexts = async (body: any): Promise<CertificateTexts> => {
+// Stored as { …Arabic texts, FR: {…}, EN: {…} }: Arabic came first
+export const getCertificateTexts = async (): Promise<AllTexts> => {
+    const { FR = {}, EN = {}, ...AR } = ((await getSettings()).certificateTexts || {}) as any;
+    return { AR, FR, EN };
+};
+
+export const checkTexts = (body: any): CertificateTexts => {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Textes invalides');
     const texts: CertificateTexts = {};
     for (const [key, value] of Object.entries(body)) {
@@ -37,7 +44,13 @@ export const saveCertificateTexts = async (body: any): Promise<CertificateTexts>
         if (missing) throw new Error(`Il manque {${missing}} dans le texte : ${key}`);
         texts[key] = v;
     }
-    const settings = await getSettings();
-    await prisma.settings.update({ where: { id: settings.id }, data: { certificateTexts: texts } });
     return texts;
+};
+
+export const saveCertificateTexts = async (body: any): Promise<AllTexts> => {
+    if (!body || LANGUAGES.some(l => !body[l]) || Object.keys(body).length !== LANGUAGES.length) throw new Error('Textes invalides, rechargez la page');
+    const [AR, FR, EN] = LANGUAGES.map(l => checkTexts(body[l]));
+    const settings = await getSettings();
+    await prisma.settings.update({ where: { id: settings.id }, data: { certificateTexts: { ...AR, FR, EN } } });
+    return { AR, FR, EN };
 };

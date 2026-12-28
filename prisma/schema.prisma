@@ -302,6 +302,7 @@ model Certificate {
   endDate       String?
   mention       String?   // PASSABLE | ASSEZ_BIEN | BIEN | TRES_BIEN | EXCELLENT
   issuedOn      String    // YYYY-MM-DD
+  language      String?   // AR | FR | EN; absent = AR
   texts         Json?     // wording changed by the centre, as it was that day; absent = standard
   issuedByName  String?
   revokedAt     DateTime?

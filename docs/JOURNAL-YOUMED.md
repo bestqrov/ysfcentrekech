@@ -676,5 +676,6 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 
 - Formation Pro › Attestations (الأدمن فقط): إصدار شهادة نجاح أو مشاركة للمتدربين، أو **شهادة تقدير** (لسان Élèves، أو نوع Appréciation) لأي تلميذ وأي مناسبة بعنوان وجملة حرّين. ستة تصاميم (`frontend/lib/certificateDesigns.ts`)، برقم `AT` ورمز QR يفتح صفحة التحقق `/attestation`.
 - لسان **Textes**: تغيير كل العناوين والجمل مع معاينة مباشرة. الكلمات بين `{}` تُعوَّض تلقائياً، والنص الفارغ لا يُطبع. يُحفظ في `Settings.certificateTexts` ما تغيّر فقط.
+- اللغة: عربية أو فرنسية أو إنجليزية لكل شهادة (`Certificate.language`، بدونها = عربية). نافذة الإصدار فيها «Titre et textes» لتغيير نصوص تلك الشهادة وحدها. نفس الشهادة يمكن إصدارها مرة في كل لغة.
 - كل شهادة تحتفظ بالنصوص التي صدرت بها (`Certificate.texts`)، فلا تتغير الشواهد القديمة عند إعادة طباعتها.
 - النصوص الأصلية في `frontend/lib/certificateTexts.ts`، وقواعدها في `src/modules/certificates/certificates.texts.ts`.

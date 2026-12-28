@@ -7,7 +7,7 @@ import IssueCertificatesDialog, { Trainee } from '@/components/certificates/Issu
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import api from '@/lib/api';
 import { Certificate, certificatesService, printCertificates, TYPE_LABELS, verifyUrl } from '@/lib/certificates';
-import { CertificateTexts } from '@/lib/certificateTexts';
+import { AllTexts, LANGUAGES } from '@/lib/certificateTexts';
 import { groupsOfFormation, loadFormationGroups } from '@/lib/formationGroups';
 import { dh } from '@/lib/installments';
 
@@ -24,7 +24,7 @@ export default function AttestationsPage() {
     const [students, setStudents] = useState<(Trainee & { level: string })[]>([]);
     const [level, setLevel] = useState('');
     const [certificates, setCertificates] = useState<Certificate[]>([]);
-    const [texts, setTexts] = useState<Partial<CertificateTexts> | null>(null);
+    const [texts, setTexts] = useState<AllTexts | null>(null);
     const [groups, setGroups] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -167,7 +167,7 @@ export default function AttestationsPage() {
                                             <td data-title className={`px-5 py-3 font-semibold whitespace-nowrap ${c.revokedAt ? 'line-through text-gray-500' : 'text-gray-900'}`}>{c.number}</td>
                                             <td data-label="Nom" className="px-4 py-3 text-gray-900"><bdi>{c.studentName}</bdi></td>
                                             <td data-label="Formation" className="px-4 py-3 text-gray-600"><bdi>{c.type === 'APPRECIATION' ? c.trainingName : c.category}</bdi></td>
-                                            <td data-label="Type" className="px-4 py-3 text-gray-600">{TYPE_LABELS[c.type].fr}</td>
+                                            <td data-label="Type" className="px-4 py-3 text-gray-600">{TYPE_LABELS[c.type].fr}{c.language && c.language !== 'AR' && `, ${LANGUAGES[c.language].inWords}`}</td>
                                             <td data-label="Date" className="px-4 py-3 text-gray-600 whitespace-nowrap">{frDate(c.issuedOn)}{c.issuedByName && <span className="block text-xs text-gray-500">par {c.issuedByName}</span>}</td>
                                             <td className="px-4 py-3">
                                                 <div className="flex justify-end items-center gap-1">
@@ -188,7 +188,7 @@ export default function AttestationsPage() {
                     </div>
                 )}
             </div>
-            {issuing && <IssueCertificatesDialog trainees={issuing} known={certificates} texts={texts || {}} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />}
+            {issuing && texts && <IssueCertificatesDialog trainees={issuing} known={certificates} texts={texts} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />}
         </div>
     );
 }

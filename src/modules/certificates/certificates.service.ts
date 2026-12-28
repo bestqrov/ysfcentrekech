@@ -2,7 +2,7 @@ import prisma from '../../config/database';
 import { nextReceiptRef } from '../../utils/receiptNumber';
 import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
-import { CertificateTexts, getCertificateTexts, TITLE_KEYS } from './certificates.texts';
+import { CertificateTexts, checkTexts, getCertificateTexts, LANGUAGES, TITLE_KEYS } from './certificates.texts';
 
 const TYPES = ['SUCCESS', 'PARTICIPATION', 'APPRECIATION'];
 const DESIGNS = ['WAVES', 'GEOMETRIC', 'ELEGANT', 'CRIMSON', 'ROYAL', 'BURGUNDY'];
@@ -27,6 +27,18 @@ const day = (value: unknown, label: string): string | null => {
     return v;
 };
 
+// Language, and the wording: the centre's own plus what was changed for this certificate
+const wording = async (body: any) => {
+    const language = oneOf(body?.language ?? 'AR', LANGUAGES, 'La langue');
+    const own = checkTexts(body?.texts ?? {});
+    return { language, texts: { ...(await getCertificateTexts())[language], ...own } };
+};
+// The same certificate may exist once in each language
+const alreadyIssued = <C extends { revokedAt: Date | null; language: string | null; studentName: string; number: string }>(list: C[], language: string) => {
+    const active = list.find(c => !c.revokedAt && (c.language || 'AR') === language);
+    if (active) throw new Error(`${active.studentName} a déjà cette attestation (${active.number}). Réimprimez-la depuis le registre, ou annulez-la d'abord.`);
+};
+
 export const listCertificates = () => prisma.certificate.findMany({ orderBy: { createdAt: 'desc' } });
 
 // One certificate per person. Everything is checked before the first one is
@@ -35,6 +47,8 @@ export const issueCertificates = async (body: any, issuedByName?: string) => {
     const type = oneOf(body?.type, TYPES, "Le type d'attestation");
     if (type === 'APPRECIATION') return issueAppreciations(body, issuedByName);
     const design = oneOf(body?.design, DESIGNS, 'Le modèle');
+    // Kept with the certificate: a later change of wording does not alter it
+    const { language, texts } = await wording(body);
     const trainingName = text(body?.trainingName, 'Le nom de la formation', 90);
     const startDate = day(body?.startDate, 'La date de début');
     const endDate = day(body?.endDate, 'La date de fin');
@@ -63,15 +77,12 @@ export const issueCertificates = async (body: any, issuedByName?: string) => {
             where: { id: { in: ids }, type: 'FORMATION' },
             select: { id: true, studentId: true, category: true, student: { select: { cin: true } } },
         }),
-        prisma.certificate.findMany({ where: { inscriptionId: { in: ids }, type }, select: { studentName: true, number: true, revokedAt: true } }),
+        prisma.certificate.findMany({ where: { inscriptionId: { in: ids }, type }, select: { studentName: true, number: true, revokedAt: true, language: true } }),
     ]);
     const byId = new Map(inscriptions.map(i => [i.id, i]));
     if (byId.size !== ids.length) throw new Error('Inscription introuvable');
-    const active = existing.find(c => !c.revokedAt);
-    if (active) throw new Error(`${active.studentName} a déjà cette attestation (${active.number}). Réimprimez-la depuis le registre, ou annulez-la d'abord.`);
+    alreadyIssued(existing, language);
 
-    // Kept with the certificate: a later change of wording does not alter it
-    const texts = await getCertificateTexts();
     const created = [];
     for (const p of people) {
         const inscription = byId.get(p.inscriptionId)!;
@@ -80,22 +91,20 @@ export const issueCertificates = async (body: any, issuedByName?: string) => {
         created.push(await prisma.certificate.create({
             data: {
                 ...p, number, token: newProfileToken(), type, design, trainingName, hours, startDate, endDate, issuedOn,
-                studentId: inscription.studentId, category: inscription.category, cin: inscription.student?.cin || null, issuedByName, texts,
+                studentId: inscription.studentId, category: inscription.category, cin: inscription.student?.cin || null, issuedByName, language, texts,
             },
         }));
     }
     return created;
 };
 
-// For any student, trainee or not: prize, party, contest… Title and sentence can be
-// written for the occasion, otherwise the wording of the centre is used.
+// For any student, trainee or not: prize, party, contest…
 const issueAppreciations = async (body: any, issuedByName?: string) => {
     const design = oneOf(body?.design, DESIGNS, 'Le modèle');
     const occasion = text(body?.trainingName, "L'occasion", 90);
     const issuedOn = day(body?.issuedOn, 'La date de délivrance');
     if (!issuedOn) throw new Error('La date de délivrance est requise');
-    const title = body?.title ? text(body.title, 'Le titre', 30) : '';
-    const phrase = body?.phrase ? text(body.phrase, 'La phrase', 90) : '';
+    const { language, texts } = await wording(body);
 
     if (!Array.isArray(body?.people) || !body.people.length) throw new Error('Choisissez au moins un élève');
     if (body.people.length > MAX_AT_ONCE) throw new Error(`${MAX_AT_ONCE} attestations maximum à la fois`);
@@ -107,22 +116,19 @@ const issueAppreciations = async (body: any, issuedByName?: string) => {
     const ids = people.map(p => p.studentId);
     if (ids.some(id => !/^[0-9a-f]{24}$/.test(id)) || new Set(ids).size !== ids.length) throw new Error("Liste d'élèves invalide");
 
-    const [found, same, centreTexts] = await Promise.all([
+    const [found, same] = await Promise.all([
         prisma.student.count({ where: { id: { in: ids } } }),
-        prisma.certificate.findMany({ where: { studentId: { in: ids }, type: 'APPRECIATION', trainingName: occasion, issuedOn }, select: { studentName: true, number: true, revokedAt: true } }),
-        getCertificateTexts(),
+        prisma.certificate.findMany({ where: { studentId: { in: ids }, type: 'APPRECIATION', trainingName: occasion, issuedOn }, select: { studentName: true, number: true, revokedAt: true, language: true } }),
     ]);
     if (found !== ids.length) throw new Error('Élève introuvable');
-    const active = same.find(c => !c.revokedAt);
-    if (active) throw new Error(`${active.studentName} a déjà cette attestation (${active.number}). Réimprimez-la depuis le registre, ou annulez-la d'abord.`);
+    alreadyIssued(same, language);
 
-    const texts = { ...centreTexts, ...(title && { titleAppreciation: title }), ...(phrase && { appreciationF: phrase, appreciationM: phrase }) };
     const created = [];
     for (const p of people) {
         const number = await nextReceiptRef('CERTIFICATE');
         if (!number) throw new Error("Impossible d'attribuer un numéro");
         created.push(await prisma.certificate.create({
-            data: { ...p, number, token: newProfileToken(), type: 'APPRECIATION', design, category: 'Appréciation', trainingName: occasion, issuedOn, issuedByName, texts },
+            data: { ...p, number, token: newProfileToken(), type: 'APPRECIATION', design, category: 'Appréciation', trainingName: occasion, issuedOn, issuedByName, language, texts },
         }));
     }
     return created;
@@ -145,7 +151,7 @@ export const getPublicCertificate = async (token: string) => {
     const texts = (c.texts || {}) as CertificateTexts;
     return {
         number: c.number, type: c.type, studentName: c.studentName, trainingName: c.trainingName, hours: c.hours,
-        startDate: c.startDate, endDate: c.endDate, mention: c.mention, issuedOn: c.issuedOn, revoked: !!c.revokedAt,
+        startDate: c.startDate, endDate: c.endDate, mention: c.mention, issuedOn: c.issuedOn, revoked: !!c.revokedAt, language: c.language || 'AR',
         // Same words as on the paper, when the centre changed them
         title: texts[TITLE_KEYS[c.type]], mentionLabel: c.mention ? texts[c.mention] : undefined,
         school: { schoolName: school.schoolName, logo: school.logo },

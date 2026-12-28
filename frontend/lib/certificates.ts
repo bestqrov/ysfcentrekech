@@ -1,8 +1,8 @@
 import QRCode from 'qrcode';
 import api from './api';
 import { absoluteAssetUrl, DEFAULT_LOGO_PATH } from './branding';
-import { ART, CertificateDesign, DESIGNS, esc, fit } from './certificateDesigns';
-import { CertificateTexts, TextKey, withDefaults } from './certificateTexts';
+import { ART, CertificateDesign, DESIGNS, esc, fit, widthOf } from './certificateDesigns';
+import { AllTexts, CertificateTexts, dirOf, Language, TextKey, withDefaults } from './certificateTexts';
 
 export type { CertificateDesign };
 // SUCCESS and PARTICIPATION: a training. APPRECIATION: any student, any occasion
@@ -24,7 +24,8 @@ export interface CertificateContent {
     issuedOn: string;
     number: string;
     token?: string; // absent in the preview, before it is issued
-    texts?: Partial<CertificateTexts> | null; // wording changed by the centre
+    language?: Language | null; // absent = Arabic
+    texts?: Partial<CertificateTexts> | null; // what differs from the standard wording of that language
 }
 
 export interface Certificate extends CertificateContent {
@@ -54,8 +55,8 @@ export const MENTIONS: Record<string, { fr: string; ar: string }> = {
 export const certificatesService = {
     list: async (): Promise<Certificate[]> => (await api.get('/certificates')).data.data || [],
     issue: async (body: unknown): Promise<Certificate[]> => (await api.post('/certificates', body)).data.data,
-    texts: async (): Promise<Partial<CertificateTexts>> => (await api.get('/certificates/texts')).data.data || {},
-    saveTexts: async (texts: Partial<CertificateTexts>): Promise<Partial<CertificateTexts>> => (await api.put('/certificates/texts', texts)).data.data || {},
+    texts: async (): Promise<AllTexts> => (await api.get('/certificates/texts')).data.data,
+    saveTexts: async (texts: AllTexts): Promise<AllTexts> => (await api.put('/certificates/texts', texts)).data.data,
     revoke: async (id: string): Promise<Certificate> => (await api.post(`/certificates/${id}/revoke`)).data.data,
 };
 
@@ -63,17 +64,19 @@ export const verifyUrl = (token: string) => `${window.location.origin}/attestati
 export const arabicDate = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
 // 3 to 10 hours take the plural (ساعات), everything else the singular
 export const arabicHours = (h: number) => (h === 1 ? 'ساعة واحدة' : h === 2 ? 'ساعتان' : `${h} ${h % 100 >= 3 && h % 100 <= 10 ? 'ساعات' : 'ساعة'}`);
+export const hoursText = (h: number, language: Language = 'AR') => (language === 'AR' ? arabicHours(h) : `${h} ${language === 'FR' ? 'heure' : 'hour'}${h > 1 ? 's' : ''}`);
 
 // ---------- drawing ----------
 
 // Names of the texts that depend on the type
-const KEYS: Record<CertificateType, { title: TextKey; medal: TextKey; F: TextKey; M: TextKey }> = {
+export const KEYS: Record<CertificateType, { title: TextKey; medal: TextKey; F: TextKey; M: TextKey }> = {
     SUCCESS: { title: 'titleSuccess', medal: 'medalSuccess', F: 'successF', M: 'successM' },
     PARTICIPATION: { title: 'titleParticipation', medal: 'medalParticipation', F: 'participationF', M: 'participationM' },
     APPRECIATION: { title: 'titleAppreciation', medal: 'medalAppreciation', F: 'appreciationF', M: 'appreciationM' },
 };
-const titleOf = (c: CertificateContent) => withDefaults(c.texts)[KEYS[c.type].title];
-const medalWord = (c: CertificateContent) => withDefaults(c.texts)[KEYS[c.type].medal];
+const titleOf = (c: CertificateContent) => withDefaults(c.texts, c.language || 'AR')[KEYS[c.type].title];
+const medalWord = (c: CertificateContent) => withDefaults(c.texts, c.language || 'AR')[KEYS[c.type].medal];
+const comma = (c: CertificateContent) => ((c.language || 'AR') === 'AR' ? '، ' : ', ');
 const bdi = (s: unknown) => `<bdi>${esc(s)}</bdi>`;
 // Puts the values (already HTML) in place of {cin}, {date}…
 const fill = (text: string, values: Record<string, string> = {}) => esc(text).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
@@ -83,7 +86,7 @@ const line = (html: string, chars: number, cls = '', size = 22) => (html ? `<p c
 
 // Sentences agree with the trainee (لإتمامها / لإتمامه)
 const sentences = (c: CertificateContent) => {
-    const t = withDefaults(c.texts);
+    const t = withDefaults(c.texts, c.language || 'AR');
     const her = c.gender === 'F';
     const dates = { debut: bdi(arabicDate(c.startDate)), fin: bdi(arabicDate(c.endDate)) };
     const period = c.startDate && c.endDate ? t.period : c.endDate ? t.periodEnd : c.startDate ? t.periodStart : '';
@@ -92,13 +95,13 @@ const sentences = (c: CertificateContent) => {
         cin: c.cin ? fill(her ? t.cinF : t.cinM, { cin: bdi(c.cin) }) : '',
         reason: fill(t[KEYS[c.type][c.gender]]),
         mention: mention ? fill(t.mention, { mention: `<b>${esc(mention)}</b>` }) : '',
-        details: [c.hours ? fill(t.hours, { heures: arabicHours(c.hours) }) : '', fill(period, dates)].filter(Boolean).join('، '),
+        details: [c.hours ? fill(t.hours, { heures: hoursText(c.hours, c.language || 'AR') }) : '', fill(period, dates)].filter(Boolean).join(comma(c)),
     };
 };
 
 const pageHtml = (c: CertificateContent, logo: string, qr: string) => {
     const s = sentences(c);
-    const t = withDefaults(c.texts);
+    const t = withDefaults(c.texts, c.language || 'AR');
     const title = titleOf(c);
     const issued = bdi(arabicDate(c.issuedOn));
     const small = (text: string, chars: number, values = {}) => (text ? `<small style="white-space:nowrap;font-size:${fit(visible(fill(text, values)), 15, chars)}px">${fill(text, values)}</small>` : '');
@@ -112,18 +115,18 @@ const pageHtml = (c: CertificateContent, logo: string, qr: string) => {
         ? `<div class="sign right"><em></em>${under(t.signature)}</div><div class="middle">${code}</div><div class="sign left"><em>${issued}</em>${under(t.dateLabel)}</div>`
         : `<div class="sign right"><em></em>${under(t.signature)}${small(t.issuedOn, 34, { date: issued })}</div><div class="sign left">${code}</div>`;
     const banner = `<div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${esc(c.trainingName)}</div><div class="dots"></div>
-${line([s.mention, s.details].filter(Boolean).join('، '), 95)}`;
+${line([s.mention, s.details].filter(Boolean).join(comma(c)), 95)}`;
     const plain = `${name(22)}${line(s.reason, 72)}<h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${esc(c.trainingName)}</h3>${line(s.details, 72)}${line(s.mention, 72)}`;
     const intro = line(fill(t.introGeometric), 72);
     const body: Record<CertificateDesign, () => string> = {
-        WAVES: () => `<div class="in">${mark}<div class="title"${title.length > 16 ? ' style="width:640px"' : ''}><i></i><i></i>${heading(58, 14)}</div>${line(fill(t.introWaves), 70)}${name(24)}${line(s.reason, 70)}${banner}</div>`,
-        GEOMETRIC: () => `<div class="in">${mark}${heading(74, 17)}${intro}${plain}</div>`,
-        ELEGANT: () => `<div class="in">${mark}${heading(66, 16)}${intro}${plain}</div>`,
-        CRIMSON: () => `<div class="top"><span class="plate">${mark}</span>${heading(66, 20)}</div><div class="in">${intro}${plain}</div>`,
-        ROYAL: () => `<div class="top">${heading(66, 18)}</div>${intro ? `<div class="pill">${line(fill(t.introGeometric), 54)}</div>` : ''}<div class="in">${mark}${plain}</div>`,
-        BURGUNDY: () => `<div class="top"><span class="plate">${mark}</span></div><div class="side">${heading(54, 13)}</div><div class="in">${intro}${name(24)}${line(s.reason, 95)}${banner}</div>`,
+        WAVES: () => `<div class="in">${mark}<div class="title"${widthOf(title) > 16 ? ' style="width:690px"' : ''}><i></i><i></i>${heading(58, widthOf(title) > 16 ? 19 : 14)}</div>${line(fill(t.introWaves), 70)}${name(24)}${line(s.reason, 70)}${banner}</div>`,
+        GEOMETRIC: () => `<div class="in">${mark}${heading(74, 20)}${intro}${plain}</div>`,
+        ELEGANT: () => `<div class="in">${mark}${heading(66, 21)}${intro}${plain}</div>`,
+        CRIMSON: () => `<div class="top"><span class="plate">${mark}</span>${heading(66, 23)}</div><div class="in">${intro}${plain}</div>`,
+        ROYAL: () => `<div class="top">${heading(66, 19)}</div>${intro ? `<div class="pill">${line(fill(t.introGeometric), 54)}</div>` : ''}<div class="in">${mark}${plain}</div>`,
+        BURGUNDY: () => `<div class="top"><span class="plate">${mark}</span></div><div class="side">${heading(54, 15)}</div><div class="in">${intro}${name(24)}${line(s.reason, 95)}${banner}</div>`,
     };
-    return `<section class="sheet"><div class="page ${c.design.toLowerCase()}" dir="rtl">${ART[c.design](medalWord(c))}${body[c.design]()}${footer}</div></section>`;
+    return `<section class="sheet"><div class="page ${c.design.toLowerCase()}" dir="${dirOf(c.language || 'AR')}">${ART[c.design](medalWord(c))}${body[c.design]()}${footer}</div></section>`;
 };
 
 // Drawn at 1400 × 990 and scaled to A4 landscape (297 × 210 mm). With zoom, not a
@@ -166,7 +169,7 @@ h2{white-space:nowrap}.cin{font-size:18px}p:empty{display:none}
 .royal .pill{position:absolute;left:350px;right:350px;top:182px;height:56px;line-height:56px;text-align:center;border-radius:28px;background:linear-gradient(90deg,#f39a1d,#ffbe45,#f39a1d);color:#2c0f70;font-weight:700}.royal .pill p{line-height:56px}
 .royal .in{top:254px;left:320px;right:320px}.royal .logo{height:108px}.royal h2{line-height:1.5;color:#2c0f70;border-bottom:3px solid #f39a1d;margin:0 60px 8px}.royal h3{line-height:1.5;color:#b85a00}
 .royal .sign{width:240px;top:690px}.royal .right{right:310px}.royal .left{left:310px}.royal .right em{height:78px;border-bottom:3px solid #2c0f70}
-.burgundy .top{top:16px}.burgundy .side{left:900px;right:50px;top:232px}.burgundy h1{font-weight:800;line-height:1.5;color:#5c0f1c}
+.burgundy .top{top:16px}.burgundy .side{left:900px;right:50px;top:232px}.burgundy[dir=ltr] .side{left:50px;right:900px}.burgundy h1{font-weight:800;line-height:1.5;color:#5c0f1c}
 .burgundy .in{top:396px;left:200px;right:200px}.burgundy h2{line-height:1.5;color:#5c0f1c}.burgundy .dots{width:800px;margin:6px auto;border-top:4px dotted #5c0f1c}
 .burgundy .band{width:860px;margin:0 auto;background:linear-gradient(90deg,#6d1524,#3c0810,#6d1524);color:#fff;font-weight:700;height:58px;line-height:58px;white-space:nowrap;clip-path:polygon(0 0,100% 0,97.5% 50%,100% 100%,0 100%,2.5% 50%)}
 .burgundy .sign{width:270px;top:716px}.burgundy .sign em{border-bottom:2px solid #5c0f1c}.burgundy .right{right:140px}.burgundy .left{left:140px}
@@ -180,7 +183,7 @@ export async function buildCertificatesHtml(list: CertificateContent[], logo?: s
         });
         return pageHtml(c, src, qr);
     }));
-    return `<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><title>${list.length === 1 ? esc(`${titleOf(list[0])} - ${list[0].studentName}`) : `Attestations (${list.length})`}</title><style>${CSS(window.location.origin)}</style></head><body>${pages.join('')}</body></html>`;
+    return `<!DOCTYPE html><html lang="${list.length ? (list[0].language || 'AR').toLowerCase() : 'ar'}"><head><meta charset="utf-8"><title>${list.length === 1 ? esc(`${titleOf(list[0])} - ${list[0].studentName}`) : `Attestations (${list.length})`}</title><style>${CSS(window.location.origin)}</style></head><body>${pages.join('')}</body></html>`;
 }
 
 export async function printCertificates(list: CertificateContent[], logo?: string | null) {

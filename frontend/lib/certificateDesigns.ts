@@ -13,7 +13,9 @@ export const DESIGN_IDS = Object.keys(DESIGNS) as CertificateDesign[];
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 // Long names get smaller letters instead of a second line
-export const fit = (s: string, size: number, chars: number) => Math.round(s.length <= chars ? size : Math.max(size * 0.5, (size * chars) / s.length));
+// (Latin letters are wider than Arabic ones, vowel marks take no room)
+export const widthOf = (s: string) => Array.from(s).reduce((n, c) => n + (/[\u064B-\u0652]/.test(c) ? 0 : /[A-ZÀ-Þ]/.test(c) ? 1.4 : /[a-zß-ÿ]/.test(c) ? 1.2 : 1), 0);
+export const fit = (s: string, size: number, chars: number) => { const w = widthOf(s); return Math.round(w <= chars ? size : Math.max(size * 0.45, (size * chars) / w)); };
 
 
 const ring = (points: number, outer: (i: number) => number, start = 0) =>
