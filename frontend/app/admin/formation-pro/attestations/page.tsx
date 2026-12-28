@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Award, Ban, ExternalLink, Loader2, Printer, Search } from 'lucide-react';
+import CertificateTextsEditor from '@/components/certificates/CertificateTextsEditor';
 import IssueCertificatesDialog, { Trainee } from '@/components/certificates/IssueCertificatesDialog';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import api from '@/lib/api';
 import { Certificate, certificatesService, printCertificates, TYPE_LABELS, verifyUrl } from '@/lib/certificates';
+import { CertificateTexts } from '@/lib/certificateTexts';
 import { groupsOfFormation, loadFormationGroups } from '@/lib/formationGroups';
 import { dh } from '@/lib/installments';
 
@@ -15,9 +17,10 @@ const FILTER = 'px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white';
 
 export default function AttestationsPage() {
     const { profile } = useSchoolProfile();
-    const [tab, setTab] = useState<'TRAINEES' | 'REGISTER'>('TRAINEES');
+    const [tab, setTab] = useState<'TRAINEES' | 'REGISTER' | 'TEXTS'>('TRAINEES');
     const [trainees, setTrainees] = useState<Trainee[]>([]);
     const [certificates, setCertificates] = useState<Certificate[]>([]);
+    const [texts, setTexts] = useState<Partial<CertificateTexts> | null>(null);
     const [groups, setGroups] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -29,13 +32,14 @@ export default function AttestationsPage() {
 
     const load = useCallback(async () => {
         try {
-            const [inscriptions, list, g] = await Promise.all([api.get('/inscriptions'), certificatesService.list(), loadFormationGroups().catch(() => [])]);
+            const [inscriptions, list, g, wording] = await Promise.all([api.get('/inscriptions'), certificatesService.list(), loadFormationGroups().catch(() => []), certificatesService.texts()]);
             setTrainees((inscriptions.data?.data || []).filter((i: any) => i.type === 'FORMATION').map((i: any) => ({
                 inscriptionId: i.id, studentId: i.studentId, category: i.category, cin: i.student?.cin, date: localDay(i.date || i.createdAt), remaining: Number(i.remaining) || 0,
                 name: `${i.student?.name || ''} ${i.student?.surname && i.student.surname !== '.' ? i.student.surname : ''}`.trim() || 'Inconnu',
             })));
             setCertificates(list);
             setGroups(g);
+            setTexts(wording);
             setError('');
         } catch (e: any) {
             setError(e?.response?.data?.message || 'Impossible de charger les attestations');
@@ -82,11 +86,13 @@ export default function AttestationsPage() {
 
             <div className="bg-white rounded-2xl border border-gray-200">
                 <div className="flex gap-6 px-5 border-b border-gray-200" role="tablist">
-                    {([['TRAINEES', 'Stagiaires'], ['REGISTER', `Registre (${certificates.length})`]] as const).map(([id, label]) => (
+                    {([['TRAINEES', 'Stagiaires'], ['REGISTER', `Registre (${certificates.length})`], ['TEXTS', 'Textes']] as const).map(([id, label]) => (
                         <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`py-3.5 font-semibold border-b-2 -mb-px ${tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>{label}</button>
                     ))}
                 </div>
-                <div className="p-4 flex flex-wrap gap-3">
+                {/* Kept while another tab is open, so nothing typed is lost */}
+                {texts && <div className={tab === 'TEXTS' ? '' : 'hidden'}><CertificateTextsEditor texts={texts} logo={profile.logo} onSaved={setTexts} /></div>}
+                <div className={tab === 'TEXTS' ? 'hidden' : 'p-4 flex flex-wrap gap-3'}>
                     <div className="relative flex-1 min-w-[200px]">
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                         <input value={search} onChange={e => setSearch(e.target.value)} aria-label="Rechercher" placeholder={tab === 'TRAINEES' ? 'Nom ou CIN' : 'Nom, numéro ou CIN'} className={`${FILTER} w-full pl-9`} />
@@ -109,7 +115,7 @@ export default function AttestationsPage() {
                     </div>
                 )}
 
-                {loading ? <div className="flex justify-center py-16 text-gray-500"><Loader2 className="animate-spin" /></div> : (
+                {tab === 'TEXTS' && !loading ? null : loading ? <div className="flex justify-center py-16 text-gray-500"><Loader2 className="animate-spin" /></div> : (
                     <div className="overflow-x-auto">
                         {tab === 'TRAINEES' ? (
                             <table className="table-cards w-full text-sm">
@@ -166,7 +172,7 @@ export default function AttestationsPage() {
                     </div>
                 )}
             </div>
-            {issuing && <IssueCertificatesDialog trainees={issuing} known={certificates} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />}
+            {issuing && <IssueCertificatesDialog trainees={issuing} known={certificates} texts={texts || {}} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />}
         </div>
     );
 }

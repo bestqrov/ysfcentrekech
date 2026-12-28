@@ -29,10 +29,10 @@ function Verification() {
                 : [HelpCircle, 'bg-orange-50 text-orange-900', 'تعذّر التحقق', 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة'] as const;
     const rows: [string, React.ReactNode][] = data ? [
         ['الاسم', data.studentName],
-        ['نوع الشهادة', TYPE_LABELS[data.type as CertificateType]?.ar],
+        ['نوع الشهادة', data.title || TYPE_LABELS[data.type as CertificateType]?.ar],
         ['التكوين', data.trainingName],
         ['المدة', data.hours ? arabicHours(data.hours) : ''],
-        ['الميزة', data.mention ? MENTIONS[data.mention]?.ar : ''],
+        ['الميزة', data.mention ? data.mentionLabel || MENTIONS[data.mention]?.ar : ''],
         ['تاريخ البداية', arabicDate(data.startDate)],
         ['تاريخ النهاية', arabicDate(data.endDate)],
         ['تاريخ الإصدار', arabicDate(data.issuedOn)],

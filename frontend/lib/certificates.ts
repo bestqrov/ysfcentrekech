@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import api from './api';
 import { absoluteAssetUrl, DEFAULT_LOGO_PATH } from './branding';
+import { CertificateTexts, withDefaults } from './certificateTexts';
 
 export type CertificateType = 'SUCCESS' | 'PARTICIPATION';
 export type CertificateDesign = 'WAVES' | 'GEOMETRIC';
@@ -21,6 +22,7 @@ export interface CertificateContent {
     issuedOn: string;
     number: string;
     token?: string; // absent in the preview, before it is issued
+    texts?: Partial<CertificateTexts> | null; // wording changed by the centre
 }
 
 export interface Certificate extends CertificateContent {
@@ -50,6 +52,8 @@ export const MENTIONS: Record<string, { fr: string; ar: string }> = {
 export const certificatesService = {
     list: async (): Promise<Certificate[]> => (await api.get('/certificates')).data.data || [],
     issue: async (body: unknown): Promise<Certificate[]> => (await api.post('/certificates', body)).data.data,
+    texts: async (): Promise<Partial<CertificateTexts>> => (await api.get('/certificates/texts')).data.data || {},
+    saveTexts: async (texts: Partial<CertificateTexts>): Promise<Partial<CertificateTexts>> => (await api.put('/certificates/texts', texts)).data.data || {},
     revoke: async (id: string): Promise<Certificate> => (await api.post(`/certificates/${id}/revoke`)).data.data,
 };
 
@@ -65,6 +69,12 @@ const bdi = (s: unknown) => `<bdi>${esc(s)}</bdi>`;
 // Long names get smaller letters instead of a second line
 const fit = (s: string, size: number, chars: number) => Math.round(s.length <= chars ? size : Math.max(size * 0.5, (size * chars) / s.length));
 
+// Puts the values (already HTML) in place of {cin}, {date}…
+const fill = (text: string, values: Record<string, string> = {}) => esc(text).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
+const visible = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '.').replace(/[\u064B-\u0652]/g, '');
+// One printed line, never two: the page has no room to spare
+const line = (html: string, chars: number, cls = '', size = 22) => (html ? `<p class="${cls}" style="white-space:nowrap;font-size:${fit(visible(html), size, chars)}px">${html}</p>` : '');
+
 const ring = (points: number, outer: (i: number) => number, start = 0) =>
     `${Array.from({ length: points }, (_, i) => {
         const a = start + (2 * Math.PI * i) / points;
@@ -74,7 +84,8 @@ const seal = (r: number, depth: number, teeth: number) => ring(teeth * 2, i => (
 const star = (r: number) => ring(10, i => (i % 2 ? r * 0.42 : r), -Math.PI / 2);
 
 const GOLD = '<linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#b57a12"/><stop offset=".35" stop-color="#ffd84d"/><stop offset=".65" stop-color="#d99a1c"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>';
-const medalWord = (c: CertificateContent) => (c.type === 'SUCCESS' ? 'نجاح' : 'مشاركة');
+const titleOf = (c: CertificateContent) => withDefaults(c.texts)[c.type === 'SUCCESS' ? 'titleSuccess' : 'titleParticipation'];
+const medalWord = (c: CertificateContent) => withDefaults(c.texts)[c.type === 'SUCCESS' ? 'medalSuccess' : 'medalParticipation'];
 
 const wavesArt = (c: CertificateContent) => `<svg class="art" viewBox="0 0 1400 990"><defs>${GOLD}
 <linearGradient id="teal" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#043f40"/><stop offset="1" stop-color="#1c8c87"/></linearGradient></defs>
@@ -83,7 +94,7 @@ const wavesArt = (c: CertificateContent) => `<svg class="art" viewBox="0 0 1400 
 <g transform="translate(218,183)"><path d="M-75 45L-130 225L-75 193L-44 235L-5 70Z" fill="#0a5a59"/><path d="M5 70L42 235L75 193L130 225L72 45Z" fill="#127a76"/>
 <path d="${seal(100, 9, 30)}" fill="url(#gold)"/><circle r="80" fill="url(#teal)" stroke="#ffe27a" stroke-width="3"/>
 ${[[-34, -42, 8], [0, -52, 11], [34, -42, 8], [-34, 42, 8], [0, 52, 11], [34, 42, 8]].map(([x, y, r]) => `<path d="${star(r)}" transform="translate(${x},${y})" fill="#ffd84d"/>`).join('')}
-<text y="12" text-anchor="middle" font-size="34" font-weight="800" fill="#ffe27a">${medalWord(c)}</text></g></svg>`;
+<text y="12" text-anchor="middle" font-size="${fit(medalWord(c), 34, 7)}" font-weight="800" fill="#ffe27a">${esc(medalWord(c))}</text></g></svg>`;
 
 const SIDE = `<path d="M0 0H130L330 235L268 312Z" fill="url(#navy)"/><path d="M0 0L268 312L160 442L0 262Z" fill="url(#green)" filter="url(#shadow)"/><path d="M48 312L160 442L0 632V368Z" fill="url(#navy)" filter="url(#shadow)"/>
 <g clip-path="url(#corner)">${Array.from({ length: 17 }, (_, i) => `<path d="M-20 ${632 + i * 26}L260 ${300 + i * 26}V${313 + i * 26}L-20 ${645 + i * 26}Z" fill="url(#stripes)"/>`).join('')}</g>`;
@@ -98,37 +109,43 @@ const geometricArt = (c: CertificateContent) => `<svg class="art" viewBox="0 0 1
 <g transform="translate(700,808)"><path d="M-28 45L-72 128L-40 120L-22 146L8 62Z" fill="url(#gold)"/><path d="M28 45L72 128L40 120L22 146L-8 62Z" fill="url(#gold)"/>
 <path d="${seal(80, 8, 18)}" fill="#1f5361" stroke="#1f5361" stroke-width="6" stroke-linejoin="round"/><circle r="62" fill="#f7f3df" stroke="#d99a1c" stroke-width="3"/><circle r="43" fill="url(#gold)"/>
 ${[-60, -30, 0, 30, 60].map(a => `<path d="${star(6)}" fill="#c9972b" transform="rotate(${a}) translate(0,-52)"/>`).join('')}
-<text y="9" text-anchor="middle" font-size="${c.type === 'SUCCESS' ? 25 : 21}" font-weight="800" fill="#6b430a">${medalWord(c)}</text></g></svg>`;
+<text y="9" text-anchor="middle" font-size="${fit(medalWord(c), 25, 5)}" font-weight="800" fill="#6b430a">${esc(medalWord(c))}</text></g></svg>`;
 
 // Sentences agree with the trainee (لإتمامها / لإتمامه)
 const sentences = (c: CertificateContent) => {
+    const t = withDefaults(c.texts);
     const her = c.gender === 'F';
-    const mention = c.type === 'SUCCESS' && c.mention ? MENTIONS[c.mention]?.ar : '';
-    const period = c.startDate && c.endDate ? `من ${bdi(arabicDate(c.startDate))} إلى ${bdi(arabicDate(c.endDate))}` : c.endDate ? `إلى غاية ${bdi(arabicDate(c.endDate))}` : c.startDate ? `ابتداءً من ${bdi(arabicDate(c.startDate))}` : '';
+    const dates = { debut: bdi(arabicDate(c.startDate)), fin: bdi(arabicDate(c.endDate)) };
+    const period = c.startDate && c.endDate ? t.period : c.endDate ? t.periodEnd : c.startDate ? t.periodStart : '';
+    const mention = c.type === 'SUCCESS' && c.mention && c.mention in MENTIONS ? t[c.mention as keyof CertificateTexts] : '';
     return {
-        cin: c.cin ? `${her ? 'الحاملة' : 'الحامل'} للبطاقة الوطنية رقم ${bdi(c.cin)}` : '',
-        reason: c.type === 'SUCCESS' ? `تقديراً ${her ? 'لإتمامها' : 'لإتمامه'} بنجاح تكوين` : `تقديراً ${her ? 'لمشاركتها' : 'لمشاركته'} في تكوين`,
-        mention: mention ? `بميزة <b>${mention}</b>` : '',
-        details: [c.hours ? `مدة التكوين ${arabicHours(c.hours)}` : '', period].filter(Boolean).join('، '),
+        cin: c.cin ? fill(her ? t.cinF : t.cinM, { cin: bdi(c.cin) }) : '',
+        reason: fill(c.type === 'SUCCESS' ? (her ? t.successF : t.successM) : her ? t.participationF : t.participationM),
+        mention: mention ? fill(t.mention, { mention: `<b>${esc(mention)}</b>` }) : '',
+        details: [c.hours ? fill(t.hours, { heures: arabicHours(c.hours) }) : '', fill(period, dates)].filter(Boolean).join('، '),
     };
 };
 
 const pageHtml = (c: CertificateContent, logo: string, qr: string) => {
     const s = sentences(c);
-    const title = TYPE_LABELS[c.type].ar;
-    const code = `<div class="qr">${qr}<small>امسح الرمز للتحقق</small><small>${bdi(c.number)}</small></div>`;
+    const t = withDefaults(c.texts);
+    const title = titleOf(c);
+    const issued = bdi(arabicDate(c.issuedOn));
+    const small = (text: string, chars: number, values = {}) => (text ? `<small style="white-space:nowrap;font-size:${fit(visible(fill(text, values)), 15, chars)}px">${fill(text, values)}</small>` : '');
+    const under = (text: string) => `<span style="white-space:nowrap;font-size:${fit(text, 19, 28)}px">${esc(text)}</span>`;
+    const code = `<div class="qr">${qr}${small(t.scan, 26)}<small>${bdi(c.number)}</small></div>`;
     const body = c.design === 'WAVES'
         ? `${wavesArt(c)}<div class="in">
-<img class="logo" src="${esc(logo)}" alt=""><div class="title"><i></i><i></i><h1>${title}</h1></div>
-<p>تُمنح هذه الشهادة إلى</p><h2 style="font-size:${fit(c.studentName, 56, 24)}px">${esc(c.studentName)}</h2><p class="cin">${s.cin}</p>
-<p>${s.reason}</p><div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${esc(c.trainingName)}</div><div class="dots"></div>
-<p class="more">${[s.mention, s.details].filter(Boolean).join('، ')}</p></div>
-<div class="sign right"><em></em>توقيع المدير وختم المركز</div><div class="middle">${code}</div><div class="sign left"><em>${bdi(arabicDate(c.issuedOn))}</em>التاريخ</div>`
+<img class="logo" src="${esc(logo)}" alt=""><div class="title"${title.length > 16 ? ' style="width:640px"' : ''}><i></i><i></i><h1 style="font-size:${fit(title, 58, 14)}px">${esc(title)}</h1></div>
+${line(fill(t.introWaves), 70)}<h2 style="font-size:${fit(c.studentName, 56, 24)}px">${esc(c.studentName)}</h2>${line(s.cin, 85, 'cin', 18)}
+${line(s.reason, 70)}<div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${esc(c.trainingName)}</div><div class="dots"></div>
+${line([s.mention, s.details].filter(Boolean).join('، '), 95)}</div>
+<div class="sign right"><em></em>${under(t.signature)}</div><div class="middle">${code}</div><div class="sign left"><em>${issued}</em>${under(t.dateLabel)}</div>`
         : `${geometricArt(c)}<div class="in">
-<img class="logo" src="${esc(logo)}" alt=""><h1>${title}</h1><p>يتشرف المركز بمنح هذه الشهادة إلى</p>
-<h2 style="font-size:${fit(c.studentName, 56, 22)}px">${esc(c.studentName)}</h2><p class="cin">${s.cin}</p>
-<p>${s.reason}</p><h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${esc(c.trainingName)}</h3><p>${s.details}</p><p>${s.mention}</p></div>
-<div class="sign right"><em></em>توقيع المدير وختم المركز<small>حُرّر في ${bdi(arabicDate(c.issuedOn))}</small></div><div class="sign left">${code}</div>`;
+<img class="logo" src="${esc(logo)}" alt=""><h1 style="font-size:${fit(title, 74, 17)}px">${esc(title)}</h1>${line(fill(t.introGeometric), 72)}
+<h2 style="font-size:${fit(c.studentName, 56, 22)}px">${esc(c.studentName)}</h2>${line(s.cin, 85, 'cin', 18)}
+${line(s.reason, 72)}<h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${esc(c.trainingName)}</h3>${line(s.details, 72)}${line(s.mention, 72)}</div>
+<div class="sign right"><em></em>${under(t.signature)}${small(t.issuedOn, 34, { date: issued })}</div><div class="sign left">${code}</div>`;
     return `<section class="sheet"><div class="page ${c.design === 'WAVES' ? 'waves' : 'geo'}" dir="rtl">${body}</div></section>`;
 };
 
@@ -170,7 +187,7 @@ export async function buildCertificatesHtml(list: CertificateContent[], logo?: s
         });
         return pageHtml(c, src, qr);
     }));
-    return `<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><title>${list.length === 1 ? esc(`${TYPE_LABELS[list[0].type].ar} - ${list[0].studentName}`) : `Attestations (${list.length})`}</title><style>${CSS(window.location.origin)}</style></head><body>${pages.join('')}</body></html>`;
+    return `<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><title>${list.length === 1 ? esc(`${titleOf(list[0])} - ${list[0].studentName}`) : `Attestations (${list.length})`}</title><style>${CSS(window.location.origin)}</style></head><body>${pages.join('')}</body></html>`;
 }
 
 export async function printCertificates(list: CertificateContent[], logo?: string | null) {

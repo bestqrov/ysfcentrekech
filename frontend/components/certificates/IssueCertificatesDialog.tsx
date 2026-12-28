@@ -6,6 +6,7 @@ import { dh } from '@/lib/installments';
 import {
     Certificate, CertificateDesign, CertificateType, certificatesService, DESIGN_LABELS, Gender, MENTIONS, printCertificates, TYPE_LABELS,
 } from '@/lib/certificates';
+import { CertificateTexts } from '@/lib/certificateTexts';
 import CertificatePreview from './CertificatePreview';
 
 export interface Trainee {
@@ -21,6 +22,7 @@ export interface Trainee {
 interface Props {
     trainees: Trainee[]; // all of the same training
     known: Certificate[]; // earlier certificates, to start from what was typed before
+    texts: Partial<CertificateTexts>; // wording chosen by the centre
     logo?: string | null;
     onIssued: () => void;
     onClose: () => void;
@@ -30,7 +32,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const FIELD = 'mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-normal';
 const LABEL = 'block text-sm font-semibold text-gray-700';
 
-export default function IssueCertificatesDialog({ trainees, known, logo, onIssued, onClose }: Props) {
+export default function IssueCertificatesDialog({ trainees, known, texts, logo, onIssued, onClose }: Props) {
     const [form, setForm] = useState(() => {
         const last = known.find(c => c.category === trainees[0].category);
         return {
@@ -95,7 +97,7 @@ export default function IssueCertificatesDialog({ trainees, known, logo, onIssue
                         </div>
                     </div>
                 ) : (
-                    <div className="overflow-y-auto p-6 phone:p-4 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6">
+                    <div className="overflow-y-auto p-6 phone:p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6">
                         <div className="space-y-4">
                             <div className="grid grid-cols-2 gap-3">
                                 {(Object.keys(TYPE_LABELS) as CertificateType[]).map(t => (
@@ -150,7 +152,7 @@ export default function IssueCertificatesDialog({ trainees, known, logo, onIssue
                             </div>
                             <CertificatePreview logo={logo} content={{
                                 type: form.type, design: form.design, trainingName: form.trainingName, hours: Number(form.hours) || null, startDate: form.startDate, endDate: form.endDate,
-                                issuedOn: form.issuedOn, studentName: person.printed, gender: person.gender || 'M', cin: person.cin, mention: person.mention, number: 'APERÇU',
+                                issuedOn: form.issuedOn, studentName: person.printed, gender: person.gender || 'M', cin: person.cin, mention: person.mention, number: 'APERÇU', texts,
                             }} />
                             {owing.length > 0 && (
                                 <div className="flex gap-2 rounded-lg bg-orange-50 text-orange-900 p-3 text-sm">

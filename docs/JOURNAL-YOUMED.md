@@ -669,3 +669,12 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - Reçus: نوع «Mixte» (قسم خاص، فلتر، إنشاء/تعديل وصل)، واللغات تُكتب «Communication · Allemande». نافذة الحذف تعرض المبلغين معاً. التلميذ يظهر في Élèves › Soutien وCommunication.
 - الاختبار: 8/8 (الرقم MX، النوع، التقسيم 300 + 180، لوحة القيادة، الحذف، الشهر الأول للمادتين، وتسجيل Soutien وحده يبقى ST).
 
+
+---
+
+## 37. الشواهد (Attestations) ونصوصها
+
+- Formation Pro › Attestations (الأدمن فقط): إصدار شهادة نجاح أو مشاركة، بتصميم Vagues أو Géométrique، برقم `AT` ورمز QR يفتح صفحة التحقق `/attestation`.
+- لسان **Textes**: تغيير كل العناوين والجمل مع معاينة مباشرة. الكلمات بين `{}` تُعوَّض تلقائياً، والنص الفارغ لا يُطبع. يُحفظ في `Settings.certificateTexts` ما تغيّر فقط.
+- كل شهادة تحتفظ بالنصوص التي صدرت بها (`Certificate.texts`)، فلا تتغير الشواهد القديمة عند إعادة طباعتها.
+- النصوص الأصلية في `frontend/lib/certificateTexts.ts`، وقواعدها في `src/modules/certificates/certificates.texts.ts`.

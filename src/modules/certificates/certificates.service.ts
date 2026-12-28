@@ -2,6 +2,7 @@ import prisma from '../../config/database';
 import { nextReceiptRef } from '../../utils/receiptNumber';
 import { newProfileToken } from '../../utils/token';
 import { getPublicProfile } from '../settings/settings.service';
+import { CertificateTexts, getCertificateTexts } from './certificates.texts';
 
 const TYPES = ['SUCCESS', 'PARTICIPATION'];
 const DESIGNS = ['WAVES', 'GEOMETRIC'];
@@ -68,6 +69,8 @@ export const issueCertificates = async (body: any, issuedByName?: string) => {
     const active = existing.find(c => !c.revokedAt);
     if (active) throw new Error(`${active.studentName} a déjà cette attestation (${active.number}). Réimprimez-la depuis le registre, ou annulez-la d'abord.`);
 
+    // Kept with the certificate: a later change of wording does not alter it
+    const texts = await getCertificateTexts();
     const created = [];
     for (const p of people) {
         const inscription = byId.get(p.inscriptionId)!;
@@ -76,7 +79,7 @@ export const issueCertificates = async (body: any, issuedByName?: string) => {
         created.push(await prisma.certificate.create({
             data: {
                 ...p, number, token: newProfileToken(), type, design, trainingName, hours, startDate, endDate, issuedOn,
-                studentId: inscription.studentId, category: inscription.category, cin: inscription.student?.cin || null, issuedByName,
+                studentId: inscription.studentId, category: inscription.category, cin: inscription.student?.cin || null, issuedByName, texts,
             },
         }));
     }
@@ -97,9 +100,12 @@ export const getPublicCertificate = async (token: string) => {
     const c = await prisma.certificate.findFirst({ where: { token } });
     if (!c) return null;
     const school = await getPublicProfile();
+    const texts = (c.texts || {}) as CertificateTexts;
     return {
         number: c.number, type: c.type, studentName: c.studentName, trainingName: c.trainingName, hours: c.hours,
         startDate: c.startDate, endDate: c.endDate, mention: c.mention, issuedOn: c.issuedOn, revoked: !!c.revokedAt,
+        // Same words as on the paper, when the centre changed them
+        title: texts[c.type === 'SUCCESS' ? 'titleSuccess' : 'titleParticipation'], mentionLabel: c.mention ? texts[c.mention] : undefined,
         school: { schoolName: school.schoolName, logo: school.logo },
     };
 };

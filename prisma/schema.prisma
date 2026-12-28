@@ -257,6 +257,7 @@ model Settings {
   email        String?
   holidays     Json?    // [{ label, start: "YYYY-MM-DD", end: "YYYY-MM-DD", type: SCHOOL | NATIONAL | RELIGIOUS }]
   theme        Json?    // { primary, sidebar, font } — appearance chosen in Paramètres › Thème
+  certificateTexts Json? // wording of the certificates, only what was changed (see certificates.texts.ts)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -301,6 +302,7 @@ model Certificate {
   endDate       String?
   mention       String?   // PASSABLE | ASSEZ_BIEN | BIEN | TRES_BIEN | EXCELLENT
   issuedOn      String    // YYYY-MM-DD
+  texts         Json?     // wording changed by the centre, as it was that day; absent = standard
   issuedByName  String?
   revokedAt     DateTime?
   createdAt     DateTime  @default(now())
