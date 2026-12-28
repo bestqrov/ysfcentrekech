@@ -36,11 +36,17 @@ export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) 
     const saved = drafts(texts);
     const dirty = LANGUAGE_IDS.some(l => TEXT_FIELDS.some(f => all[l][f.key] !== saved[l][f.key]));
     const standard = TEXT_FIELDS.every(f => draft[f.key] === original[f.key]);
-    const free = show.type === 'APPRECIATION';
+    const free = show.type === 'APPRECIATION' || show.type === 'TEST';
 
     const change = (f: TextField, value: string) => { setMessage(null); setAll(a => ({ ...a, [language]: { ...a[language], [f.key]: value } })); };
     // The design shown changes only when the current one does not print this text
-    const focus = (f: TextField) => { setShow(f.show || {}); if (f.designs && !f.designs.includes(design)) setDesign(f.designs[0]); };
+    const focus = (f: TextField) => {
+        // Printed by every model, the school's included
+        if (f.key === 'scan') return;
+        setShow(f.show || {});
+        if (f.designs ? !f.designs.includes(design) : design === 'SCHOOL') setDesign(f.designs?.[0] || 'WAVES');
+    };
+    const pick = (d: CertificateDesign) => { setDesign(d); if (show.type === 'TEST') setShow({}); };
     const save = async () => {
         for (const l of LANGUAGE_IDS) {
             const wrong = TEXT_FIELDS.find(f => textProblem(f, all[l][f.key]));
@@ -76,7 +82,7 @@ export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) 
             </div>
 
             <div className="space-y-4 lg:sticky lg:top-4 phone:order-1">
-                <DesignPicker value={design} onChange={setDesign} />
+                <DesignPicker value={design} onChange={pick} />
                 <CertificatePreview logo={logo} content={{
                     ...SAMPLE, ...show, studentName: words.name, trainingName: free ? words.occasion : words.training,
                     ...(free && { cin: null, hours: null, startDate: null, endDate: null }), design, language, texts: draft,

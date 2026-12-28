@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2, Printer, X } from 'lucide-react';
+import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { dh } from '@/lib/installments';
 import {
-    Certificate, CertificateDesign, CertificateType, certificatesService, Gender, MENTIONS, printCertificates, TYPE_LABELS,
+    Certificate, CertificateDesign, CertificateType, certificatesService, Gender, MENTIONS, TYPE_LABELS,
 } from '@/lib/certificates';
 import { AllTexts, CertificateTexts, dirOf, Language, LANGUAGES, OCCASIONS, printedFields, TextKey, textProblem, withDefaults } from '@/lib/certificateTexts';
+import { CertificateImage } from '@/lib/certificateImages';
 import CertificatePreview from './CertificatePreview';
 import CertificateTextInput from './CertificateTextInput';
 import DesignPicker from './DesignPicker';
+import ImagePicker from './ImagePicker';
+import IssuedPanel from './IssuedPanel';
 import LanguagePicker from './LanguagePicker';
 
 export interface Trainee {
@@ -26,6 +29,8 @@ interface Props {
     trainees: Trainee[]; // all of the same training, or students
     known: Certificate[]; // earlier certificates, to start from what was typed before
     texts: AllTexts; // wording chosen by the centre
+    images: CertificateImage[];
+    onImage: (image: CertificateImage) => void;
     logo?: string | null;
     onIssued: () => void;
     onClose: () => void;
@@ -35,7 +40,9 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const FIELD = 'mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-normal';
 const LABEL = 'block text-sm font-semibold text-gray-700';
 
-export default function IssueCertificatesDialog({ trainees, known, texts, logo, onIssued, onClose }: Props) {
+export default function IssueCertificatesDialog({ trainees, known: earlier, texts, images, onImage, logo, onIssued, onClose }: Props) {
+    // The school's own model has its own window and is not proposed here
+    const known = earlier.filter(c => c.design !== 'SCHOOL');
     const student = !trainees[0].inscriptionId;
     // Name and training as already written in that language, otherwise as registered
     const nameIn = (t: Trainee, l: Language) => known.find(c => c.studentId === t.studentId && (c.language || 'AR') === l)?.studentName || t.name;
@@ -47,6 +54,7 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
             type: (student ? 'APPRECIATION' : last?.type || 'SUCCESS') as CertificateType,
             // the one chosen last time for this training (or for students), then the last one of all
             design: (last?.design || known[0]?.design || 'WAVES') as CertificateDesign,
+            imageId: images.find(i => i.id === last?.imageId && !i.archived)?.id || '', // remembered for each training
             language: (last?.language || 'AR') as Language,
             occasion: '',
             trainingName: last?.trainingName || trainees[0].category,
@@ -75,6 +83,7 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
 
     const free = form.type === 'APPRECIATION';
     const language = form.language;
+    const image = images.find(i => i.id === form.imageId)?.data;
     const inWords = LANGUAGES[language].inWords;
     const centre = withDefaults(texts[language], language);
     const printed: CertificateTexts = { ...centre, ...own[language] };
@@ -101,13 +110,13 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
         setError('');
         setSaving(true);
         try {
-            setIssued(await certificatesService.issue({
+            setIssued((await certificatesService.issue({
                 ...form,
                 trainingName: free ? form.occasion : form.trainingName,
                 // Only the texts that are printed and differ from those of the centre
                 texts: Object.fromEntries(fields.filter(f => printed[f.key].trim() !== centre[f.key]).map(f => [f.key, printed[f.key]])),
                 people: people.map(p => ({ studentId: p.studentId, inscriptionId: p.inscriptionId, name: p.printed, gender: p.gender, mention: form.type === 'SUCCESS' ? p.mention : '' })),
-            }));
+            })).map(c => ({ ...c, image })));
             onIssued();
         } catch (e: any) {
             setError(e?.response?.data?.message || "Échec de l'enregistrement");
@@ -125,15 +134,7 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
                 </div>
 
                 {issued ? (
-                    <div className="p-10 phone:p-6 text-center">
-                        <CheckCircle2 size={44} className="mx-auto text-green-600" />
-                        <p className="mt-3 text-lg font-bold text-gray-900">{issued.length === 1 ? 'Attestation enregistrée' : `${issued.length} attestations enregistrées`}</p>
-                        <p className="text-gray-600">{issued[0].number}{issued.length > 1 && ` à ${issued[issued.length - 1].number}`}</p>
-                        <div className="mt-6 flex flex-wrap justify-center gap-3">
-                            <button onClick={onClose} className="px-5 py-2.5 rounded-lg border border-gray-300 font-semibold text-gray-700 hover:bg-gray-50">Fermer</button>
-                            <button onClick={() => printCertificates(issued, logo)} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"><Printer size={18} /> Imprimer</button>
-                        </div>
-                    </div>
+                    <IssuedPanel issued={issued} logo={logo} onClose={onClose} />
                 ) : (
                     <div className="overflow-y-auto p-6 phone:p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6">
                         <div className="space-y-4">
@@ -142,7 +143,7 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
                                 <LanguagePicker value={language} onChange={setLanguage} />
                             </div>
                             {!student && <div className="grid grid-cols-3 gap-2">
-                                {(Object.keys(TYPE_LABELS) as CertificateType[]).map(t => (
+                                {(['SUCCESS', 'PARTICIPATION', 'APPRECIATION'] as CertificateType[]).map(t => (
                                     <button key={t} type="button" aria-pressed={form.type === t} onClick={() => set({ type: t })}
                                         className={`py-2.5 px-1 rounded-lg border font-semibold phone:text-sm ${form.type === t ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{TYPE_LABELS[t].fr}</button>
                                 ))}
@@ -190,6 +191,10 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
                                     ))}
                                 </div>
                             </div>
+                            <div>
+                                <p className={`${LABEL} mb-1`}>Image à côté du logo</p>
+                                <ImagePicker images={images} value={form.imageId} none="Aucune" onChange={imageId => set({ imageId })} onAdded={i => { onImage(i); set({ imageId: i.id }); }} />
+                            </div>
                             <details open className="border border-gray-200 rounded-lg">
                                 <summary className="px-4 py-3 cursor-pointer font-bold text-gray-900">Titre et textes</summary>
                                 <div className="px-4 pb-4 space-y-3">
@@ -205,7 +210,7 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
                                 type: form.type, design: form.design,
                                 ...(free ? { trainingName: form.occasion } : { trainingName: form.trainingName, hours: Number(form.hours) || null, startDate: form.startDate, endDate: form.endDate, cin: person.cin }),
                                 issuedOn: form.issuedOn, studentName: person.printed, gender: person.gender || 'M', mention: person.mention, number: 'APERÇU',
-                                language, texts: printed,
+                                language, texts: printed, image,
                             }} />
                             {!free && owing.length > 0 && (
                                 <div className="flex gap-2 rounded-lg bg-orange-50 text-orange-900 p-3 text-sm">

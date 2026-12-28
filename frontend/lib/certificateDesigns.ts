@@ -7,9 +7,10 @@ export const DESIGNS = {
     CRIMSON: { label: 'Rouge et or', qr: '#7d0620' },
     ROYAL: { label: 'Violet', qr: '#2c0f70' },
     BURGUNDY: { label: 'Bordeaux', qr: '#5c0f1c' },
+    SCHOOL: { label: "Modèle de l'école", qr: '#0a2a6c' }, // the school's own model, used from its own tab
 } as const;
 export type CertificateDesign = keyof typeof DESIGNS;
-export const DESIGN_IDS = Object.keys(DESIGNS) as CertificateDesign[];
+export const DESIGN_IDS = (Object.keys(DESIGNS) as CertificateDesign[]).filter(d => d !== 'SCHOOL');
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 // Long names get smaller letters instead of a second line
@@ -100,8 +101,20 @@ const burgundyArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990">
 ${[-1, 0, 1].flatMap(i => [-42, 42].map(y => `<path d="${star(i ? 8 : 11)}" transform="translate(${i * 30},${y})" fill="#ffd84d"/>`)).join('')}
 <text y="11" text-anchor="middle" font-size="${fit(medal, 32, 6)}" font-weight="800" fill="#ffe27a">${esc(medal)}</text></g></svg>`;
 
-export const ART: Record<CertificateDesign, (medal: string) => string> = {
+// Centres of the watermark, as on the paper of the school
+const BADGES = [[295, 315], [340, 575], [383, 826], [250, 60], [1273, 160], [1317, 405], [820, 492], [864, 744], [1350, 658], [910, 1000]];
+const CAPS = [[528, 310], [570, 530], [613, 785], [1035, 200], [1080, 440], [1122, 700], [1165, 950], [80, 365], [118, 610], [165, 850]];
+
+export const ART: Record<CertificateDesign, (medal: string, image?: string | null) => string> = {
     WAVES: wavesArt, GEOMETRIC: geometricArt, ELEGANT: elegantArt, CRIMSON: crimsonArt, ROYAL: royalArt, BURGUNDY: burgundyArt,
+    // Made from the PDF of the school, without the words that can be changed
+    // With another picture, the English badge gives way to it, in the watermark too.
+    SCHOOL: (_medal, image) => {
+        const file = (name: string) => `${window.location.origin}/assets/certificates/${name}.webp`;
+        if (!image) return `<img class="art" src="${file('english-test')}" alt="">`;
+        const marks = (src: string, spots: number[][]) => spots.map(([x, y]) => `<img src="${esc(src)}" style="left:${x - 100}px;top:${y - 100}px" alt="">`).join('');
+        return `<img class="art" src="${file('school-blank')}" alt=""><div class="marks-bg">${marks(image, BADGES)}${marks(file('youmed-mark'), CAPS)}</div><img class="badge" src="${esc(image)}" alt="">`;
+    },
 };
 
 // Small picture for the choice of design. An image and not inline SVG: the ids of the

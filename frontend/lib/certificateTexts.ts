@@ -29,6 +29,12 @@ const AR = {
     dateLabel: 'التاريخ',
     issuedOn: 'حُرّر في {date}',
     scan: 'امسح الرمز للتحقق',
+    schoolTitle: 'شهادة إنجاز',
+    schoolIntro: 'تشهد المؤسسة أن',
+    schoolSentence: 'قد اجتاز الاختبار بنجاح ومُنح شهادة في',
+    schoolSignature: 'المدير',
+    schoolPlace: 'حُرّر بـ {ville}،',
+    schoolDate: 'في {date}',
     PASSABLE: 'مقبول',
     ASSEZ_BIEN: 'مستحسن',
     BIEN: 'حسن',
@@ -48,6 +54,8 @@ const FR: CertificateTexts = {
     appreciationF: 'en reconnaissance de ses efforts remarquables', appreciationM: 'en reconnaissance de ses efforts remarquables',
     mention: 'Mention : {mention}', hours: 'Durée : {heures}', period: 'du {debut} au {fin}', periodStart: 'à partir du {debut}', periodEnd: "jusqu'au {fin}",
     signature: 'Signature et cachet du centre', dateLabel: 'Date', issuedOn: 'Fait le {date}', scan: 'Scannez pour vérifier',
+    schoolTitle: 'CERTIFICAT DE RÉUSSITE', schoolIntro: 'NOUS CERTIFIONS QUE', schoolSentence: 'a réussi le test et a obtenu un certificat en',
+    schoolSignature: 'Le directeur', schoolPlace: 'Fait à {ville},', schoolDate: 'le {date}',
     PASSABLE: 'Passable', ASSEZ_BIEN: 'Assez bien', BIEN: 'Bien', TRES_BIEN: 'Très bien', EXCELLENT: 'Excellent',
 };
 const EN: CertificateTexts = {
@@ -60,6 +68,9 @@ const EN: CertificateTexts = {
     appreciationF: 'in recognition of her outstanding efforts', appreciationM: 'in recognition of his outstanding efforts',
     mention: 'Grade: {mention}', hours: 'Duration: {heures}', period: 'from {debut} to {fin}', periodStart: 'from {debut}', periodEnd: 'until {fin}',
     signature: 'Signature and stamp', dateLabel: 'Date', issuedOn: 'Issued on {date}', scan: 'Scan to verify',
+    // Word for word from the model of the school
+    schoolTitle: 'CERTIFICATE OF ACHIEVEMENT', schoolIntro: 'THIS CERTIFIES THAT', schoolSentence: 'Has successfully completed the test and was awarded a certificate in',
+    schoolSignature: 'Director', schoolPlace: 'Done at {ville},', schoolDate: 'on {date}',
     PASSABLE: 'Pass', ASSEZ_BIEN: 'Fairly good', BIEN: 'Good', TRES_BIEN: 'Very good', EXCELLENT: 'Excellent',
 };
 
@@ -83,6 +94,7 @@ export interface TextField {
 }
 
 const SUCCESS = { type: 'SUCCESS' } as const, PARTICIPATION = { type: 'PARTICIPATION' } as const, APPRECIATION = { type: 'APPRECIATION' } as const;
+const SCHOOL = { designs: ['SCHOOL'] as CertificateDesign[], show: { type: 'TEST' } as const };
 const mention = (key: TextKey, label: string): TextField => ({ key, label, max: 20, required: true, show: { ...SUCCESS, mention: key } });
 
 export const TEXT_GROUPS: { title: string; fields: TextField[] }[] = [
@@ -128,6 +140,16 @@ export const TEXT_GROUPS: { title: string; fields: TextField[] }[] = [
         ],
     },
     {
+        title: "Modèle de l'école", fields: [
+            { key: 'schoolTitle', label: 'Titre', max: 40, required: true, ...SCHOOL },
+            { key: 'schoolIntro', label: 'Avant le nom', max: 40, ...SCHOOL },
+            { key: 'schoolSentence', label: 'Après le nom', max: 90, ...SCHOOL },
+            { key: 'schoolSignature', label: 'Signature', max: 40, ...SCHOOL },
+            { key: 'schoolPlace', label: 'Lieu', max: 80, ...SCHOOL },
+            { key: 'schoolDate', label: 'Date', max: 40, needs: ['date'], ...SCHOOL },
+        ],
+    },
+    {
         title: 'Mentions', fields: [
             mention('PASSABLE', 'Passable'), mention('ASSEZ_BIEN', 'Assez bien'), mention('BIEN', 'Bien'), mention('TRES_BIEN', 'Très bien'), mention('EXCELLENT', 'Excellent'),
         ],
@@ -141,6 +163,8 @@ export const printedFields = (c: Pick<CertificateContent, 'type' | 'design' | 'h
         cinF: c.withCin, cinM: c.withCin, hours: !!c.hours, mention: c.mentions.length > 0,
         period: !!(c.startDate && c.endDate), periodStart: !!c.startDate && !c.endDate, periodEnd: !c.startDate && !!c.endDate,
     };
+    // The school's model has its own texts
+    if (c.design === 'SCHOOL') return TEXT_FIELDS.filter(f => f.designs?.includes('SCHOOL') || f.key === 'scan');
     return TEXT_FIELDS.filter(f => (!f.show?.type || f.show.type === c.type) && (!f.show?.gender || c.genders.includes(f.show.gender)) && (!f.show?.mention || c.mentions.includes(f.show.mention))
         && (!f.designs || f.designs.includes(c.design)) && needs[f.key] !== false);
 };

@@ -16,11 +16,12 @@ const RULES: Record<string, Rule> = {
     mention: { max: 60, needs: ['mention'] }, hours: { max: 60, needs: ['heures'] },
     period: { max: 60, needs: ['debut', 'fin'] }, periodStart: { max: 60, needs: ['debut'] }, periodEnd: { max: 60, needs: ['fin'] },
     signature: { max: 40 }, dateLabel: { max: 40 }, issuedOn: { max: 40, needs: ['date'] }, scan: { max: 40 },
+    schoolTitle: TITLE, schoolIntro: { max: 40 }, schoolSentence: { max: 90 }, schoolSignature: { max: 40 }, schoolPlace: { max: 80 }, schoolDate: { max: 40, needs: ['date'] },
     PASSABLE: MENTION, ASSEZ_BIEN: MENTION, BIEN: MENTION, TRES_BIEN: MENTION, EXCELLENT: MENTION,
 };
 
 export type CertificateTexts = Record<string, string>;
-export const TITLE_KEYS: Record<string, string> = { SUCCESS: 'titleSuccess', PARTICIPATION: 'titleParticipation', APPRECIATION: 'titleAppreciation' };
+export const TITLE_KEYS: Record<string, string> = { SUCCESS: 'titleSuccess', PARTICIPATION: 'titleParticipation', APPRECIATION: 'titleAppreciation', TEST: 'schoolTitle' };
 
 export const LANGUAGES = ['AR', 'FR', 'EN'];
 export type AllTexts = Record<string, CertificateTexts>; // by language

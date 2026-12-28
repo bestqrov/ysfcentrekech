@@ -283,18 +283,30 @@ model Formation {
 // Certificate given to a trainee (Formation Pro). The text is copied here when it is
 // issued, so a reprint and the verification page never change afterwards, even if
 // the training is renamed or the trainee deleted.
+// Pictures that can be printed on the certificates (flag, badge…), reduced by the browser
+model CertificateImage {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  centreId  String?  @db.ObjectId // owning centre (multi-centre), set automatically
+  name      String
+  data      String   // data:image/…;base64
+  archived  Boolean  @default(false) // removed, but still printed on earlier certificates
+  createdAt DateTime @default(now())
+
+  @@map("certificate_images")
+}
+
 model Certificate {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
   centreId      String?   @db.ObjectId // owning centre (multi-centre), set automatically
   number        String    // e.g. "YMA AT 01/12/2026"
   token         String    // secret part of the verification link printed as QR
-  type          String    // SUCCESS | PARTICIPATION | APPRECIATION (any student, any occasion)
+  type          String    // SUCCESS | PARTICIPATION | APPRECIATION (any student, any occasion) | TEST (the school's own model)
   design        String    // see DESIGNS in certificates.service.ts
   inscriptionId String?   @db.ObjectId // absent for APPRECIATION. Plain references: the certificate outlives them
   studentId     String    @db.ObjectId
   category      String    // training as written on the registration, or "Appréciation"
   studentName   String    // as printed (Arabic)
-  gender        String    // F | M (Arabic wording)
+  gender        String?   // F | M (Arabic wording)
   cin           String?
   trainingName  String    // as printed (Arabic): the training, or the occasion
   hours         Int?
@@ -303,6 +315,7 @@ model Certificate {
   mention       String?   // PASSABLE | ASSEZ_BIEN | BIEN | TRES_BIEN | EXCELLENT
   issuedOn      String    // YYYY-MM-DD
   language      String?   // AR | FR | EN; absent = AR
+  imageId       String?   @db.ObjectId // picture next to the logo (CertificateImage)
   texts         Json?     // wording changed by the centre, as it was that day; absent = standard
   issuedByName  String?
   revokedAt     DateTime?
