@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { create, getAll, getById, getAnalytics } from './payments.controller';
+import { create, getAll, getById, getAnalytics, getToday } from './payments.controller';
 import { salaryCalculation, createSalary, generateSalaries, listSalaries, paySalary, deleteSalary } from './salary-payments.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { secretaryPermission } from '../../middlewares/permission.middleware';
@@ -13,6 +13,9 @@ router.use(authMiddleware);
 // secretary's workflow, mirroring inscription creation which already
 // implicitly creates a payment.
 router.post('/', roleMiddleware('ADMIN', 'SECRETARY'), secretaryPermission('eleves', 'recus', 'mensualites'), create);
+
+// Today's payments, to print their receipt again from the secretary dashboard
+router.get('/today', roleMiddleware('ADMIN', 'SECRETARY'), secretaryPermission('recus', 'mensualites'), getToday);
 
 // Everything else (salary management, listing/analytics) stays ADMIN-only
 router.use(roleMiddleware('ADMIN'));

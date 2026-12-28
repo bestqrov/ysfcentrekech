@@ -10,23 +10,42 @@ import PaymentChecklist from './PaymentChecklist';
 import InstallmentPayment from '@/components/formation/InstallmentPayment';
 
 const now = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const fullName = (s: UnpaidStudent) => `${s.name} ${s.surname}`.trim();
+export const fullName = (s: UnpaidStudent) => `${s.name} ${s.surname}`.trim();
 const sum = (lines: { remaining: number }[]) => lines.reduce((t, l) => t + l.remaining, 0);
 
 // "Octobre 2026 : 300 DH (Maths, Physique)", one entry per month
-const byMonth = (lines: UnpaidStudent['lines']) =>
+export const byMonth = (lines: UnpaidStudent['lines']) =>
     Array.from(new Set(lines.map(l => l.month))).map(month => {
         const own = lines.filter(l => l.month === month);
         return { month, amount: sum(own), subjects: own.map(l => l.subject).join(', ') };
     });
 
-const reminderText = (s: UnpaidStudent, school: string) => {
+export const reminderText = (s: UnpaidStudent, school: string) => {
     const detail = byMonth(s.lines).map(m => `- ${formatMonth(m.month)} : ${m.amount} DH (${m.subjects})`).join('\n');
     return `Bonjour,\n${school} vous rappelle les mensualités à régler pour ${fullName(s)} :\n${detail}\nTotal : ${s.totalDue} DH\n`
         + "Si vous avez déjà payé, merci de ne pas tenir compte de ce message.\n\n"
         + `السلام عليكم، نذكّركم بأداء الواجب الشهري الخاص بـ ${fullName(s)}. المجموع: ${s.totalDue} درهم.\n`
         + 'إذا سبق لكم الأداء، المرجو عدم أخذ هذه الرسالة بعين الاعتبار. شكرا لكم.';
 };
+
+// Everything one student owes (trainings paid by months, then monthly subjects), with the form to receive it
+export function PayStudentModal({ student, onClose }: { student: UnpaidStudent; onClose: () => void }) {
+    const inscriptionIds = Array.from(new Set(student.lines.flatMap(l => (l.inscriptionId ? [l.inscriptionId] : []))));
+    return (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div className="flex justify-between items-center px-6 phone:px-4 py-4 border-b border-gray-200 sticky top-0 bg-white z-10">
+                    <h2 className="text-lg font-bold text-gray-900">Encaisser : {fullName(student)}</h2>
+                    <button onClick={onClose} aria-label="Fermer" className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+                </div>
+                <div className="p-6 phone:p-4 space-y-5">
+                    {inscriptionIds.map(id => <InstallmentPayment key={id} inscriptionId={id} studentName={fullName(student)} />)}
+                    {student.lines.some(l => !l.inscriptionId) && <PaymentChecklist studentId={student.studentId} studentName={fullName(student)} />}
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function UnpaidList() {
     const { profile } = useSchoolProfile();
@@ -196,21 +215,7 @@ export default function UnpaidList() {
                 )}
             </div>
 
-            {paying && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                        <div className="flex justify-between items-center px-6 phone:px-4 py-4 border-b border-gray-200 sticky top-0 bg-white z-10">
-                            <h2 className="text-lg font-bold text-gray-900">Encaisser : {fullName(paying)}</h2>
-                            <button onClick={() => { setPaying(null); load(); }} aria-label="Fermer" className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
-                        </div>
-                        <div className="p-6 phone:p-4 space-y-5">
-                            {Array.from(new Set(paying.lines.flatMap(l => (l.inscriptionId ? [l.inscriptionId] : [])))).map(id =>
-                                <InstallmentPayment key={id} inscriptionId={id} studentName={fullName(paying)} />)}
-                            {paying.lines.some(l => !l.inscriptionId) && <PaymentChecklist studentId={paying.studentId} studentName={fullName(paying)} />}
-                        </div>
-                    </div>
-                </div>
-            )}
+            {paying && <PayStudentModal student={paying} onClose={() => { setPaying(null); load(); }} />}
         </div>
     );
 }

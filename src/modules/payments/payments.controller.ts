@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import {
     createPayment,
     getAllPayments,
+    getTodayPayments,
     getPaymentById,
     getPaymentAnalytics,
 } from './payments.service';
@@ -39,6 +40,15 @@ export const getAll = async (req: Request, res: Response): Promise<void> => {
     try {
         const payments = await getAllPayments();
         sendSuccess(res, payments, 'Payments retrieved successfully', 200);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to retrieve payments', 500);
+    }
+};
+
+// GET /payments/today -> money received from students today
+export const getToday = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await getTodayPayments(), 'Payments retrieved successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to retrieve payments', 500);
     }

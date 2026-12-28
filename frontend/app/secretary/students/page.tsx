@@ -46,11 +46,12 @@ const BASE = '/secretary/students';
 
 function SecretaryStudentsPageContent() {
     const router = useRouter();
-    const dept = deptFromParam(useSearchParams().get('dept'));
+    const params = useSearchParams();
+    const dept = deptFromParam(params.get('dept'));
     const { profile: schoolProfile } = useSchoolProfile();
     const [students, setStudents] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(params.get('q') || ''); // ?q= from the dashboard search
     const [filterLevel, setFilterLevel] = useState('ALL');
     const [isAddMode, setIsAddMode] = useState(false);
     const [editingStudent, setEditingStudent] = useState<any | null>(null);

@@ -111,6 +111,21 @@ export const getAllPayments = async () => {
     return payments;
 };
 
+// Payments received today, latest first (secretary dashboard). Same day as
+// studentReceipts, and only what a receipt needs: no other student data.
+export const getTodayPayments = async () => {
+    const now = new Date();
+    return prisma.payment.findMany({
+        where: { date: { gte: dayOf(now), lt: dayOf(now, 1) } },
+        select: {
+            id: true, studentId: true, amount: true, method: true, note: true, date: true, createdAt: true,
+            receiptRef: true, receiptNo: true,
+            student: { select: { name: true, surname: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+    });
+};
+
 export const getPaymentById = async (id: string) => {
     const payment = await prisma.payment.findUnique({
         where: { id },

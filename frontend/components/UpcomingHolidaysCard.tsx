@@ -9,7 +9,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 // Holidays not over yet + official calendar, for staff dashboards
-export default function UpcomingHolidaysCard() {
+export default function UpcomingHolidaysCard({ initial = 6 }: { initial?: number }) {
     const [holidays, setHolidays] = useState<Holiday[] | null>(null);
     const [calendar, setCalendar] = useState<any>(null);
 
@@ -25,7 +25,7 @@ export default function UpcomingHolidaysCard() {
     return (
         <section className="rounded-2xl bg-white border border-gray-100 shadow-sm p-5">
             <h2 className="font-bold text-gray-900 mb-3">🌴 Vacances &amp; jours fériés</h2>
-            {holidays === null ? <p className="text-sm text-gray-400">Chargement…</p> : <HolidayList holidays={holidays} calendar={calendar} initial={6} />}
+            {holidays === null ? <p className="text-sm text-gray-400">Chargement…</p> : <HolidayList holidays={holidays} calendar={calendar} initial={initial} />}
         </section>
     );
 }
