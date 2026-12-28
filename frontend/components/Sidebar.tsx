@@ -14,7 +14,7 @@ import {
   Building,
   Calendar
 } from 'lucide-react';
-import { AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages, PlusCircle } from 'lucide-react';
+import { Award, AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages, PlusCircle } from 'lucide-react';
 import { useState, useEffect, Suspense } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
@@ -86,6 +86,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     // ---- Formation Pro ----
     { section: 'Formation Pro', id: 'fp-inscrits', label: 'Inscrits & état', icon: Briefcase, path: '/admin/formation-pro', ...c('border-[#C084FC]', 'text-[#C084FC]') },
     { id: 'fp-inscription', label: 'Nouvelle inscription', icon: UserPlus, path: '/admin/formation-pro/inscription', ...c('border-[#C084FC]', 'text-[#C084FC]') },
+    { id: 'fp-attestations', label: 'Attestations', icon: Award, path: '/admin/formation-pro/attestations', ...c('border-[#C084FC]', 'text-[#C084FC]') },
     { id: 'fp-new', label: 'Nouvelle formation', icon: PlusCircle, path: '/admin/formation-pro/new', ...c('border-[#C084FC]', 'text-[#C084FC]') },
     { id: 'fp-groupes', label: 'Groupes de formation', icon: Layers, path: '/admin/groups?type=FORMATION', ...c('border-[#C084FC]', 'text-[#C084FC]') },
     // ---- Organisation ----

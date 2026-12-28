@@ -1,0 +1,171 @@
+'use client';
+
+import { useState } from 'react';
+import { AlertTriangle, CheckCircle2, Loader2, Printer, X } from 'lucide-react';
+import { dh } from '@/lib/installments';
+import {
+    Certificate, CertificateDesign, CertificateType, certificatesService, DESIGN_LABELS, Gender, MENTIONS, printCertificates, TYPE_LABELS,
+} from '@/lib/certificates';
+import CertificatePreview from './CertificatePreview';
+
+export interface Trainee {
+    inscriptionId: string;
+    studentId: string;
+    name: string;
+    category: string;
+    cin?: string | null;
+    date: string; // registration day
+    remaining: number;
+}
+
+interface Props {
+    trainees: Trainee[]; // all of the same training
+    known: Certificate[]; // earlier certificates, to start from what was typed before
+    logo?: string | null;
+    onIssued: () => void;
+    onClose: () => void;
+}
+
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const FIELD = 'mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-normal';
+const LABEL = 'block text-sm font-semibold text-gray-700';
+
+export default function IssueCertificatesDialog({ trainees, known, logo, onIssued, onClose }: Props) {
+    const [form, setForm] = useState(() => {
+        const last = known.find(c => c.category === trainees[0].category);
+        return {
+            type: (last?.type || 'SUCCESS') as CertificateType,
+            design: (known[0]?.design || 'WAVES') as CertificateDesign, // the one chosen last time
+            trainingName: last?.trainingName || trainees[0].category,
+            hours: last?.hours ? String(last.hours) : '',
+            startDate: trainees.length === 1 ? trainees[0].date : last?.startDate || '',
+            endDate: last?.endDate || '',
+            issuedOn: today(),
+        };
+    });
+    const [people, setPeople] = useState(() => trainees.map(t => {
+        const before = known.find(c => c.studentId === t.studentId);
+        return { ...t, printed: before?.studentName || t.name, gender: (before?.gender || '') as Gender | '', mention: '' };
+    }));
+    const [shown, setShown] = useState(0);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [issued, setIssued] = useState<Certificate[] | null>(null);
+
+    const set = (change: Partial<typeof form>) => setForm(f => ({ ...f, ...change }));
+    const setPerson = (i: number, change: Partial<(typeof people)[number]>) => { setShown(i); setPeople(list => list.map((p, k) => (k === i ? { ...p, ...change } : p))); };
+    const owing = people.filter(p => p.remaining > 0);
+    const person = people[shown];
+
+    const save = async () => {
+        if (people.some(p => !p.printed.trim())) { setError('Écrivez le nom de chaque stagiaire'); return; }
+        const missing = people.find(p => !p.gender);
+        if (missing) { setError(`Choisissez Mme ou M. pour ${missing.name}`); return; }
+        setError('');
+        setSaving(true);
+        try {
+            setIssued(await certificatesService.issue({
+                ...form,
+                people: people.map(p => ({ inscriptionId: p.inscriptionId, name: p.printed, gender: p.gender, mention: form.type === 'SUCCESS' ? p.mention : '' })),
+            }));
+            onIssued();
+        } catch (e: any) {
+            setError(e?.response?.data?.message || "Échec de l'enregistrement");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="!mt-0 fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 phone:p-2">
+            <div role="dialog" aria-label="Délivrer des attestations" className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col">
+                <div className="flex items-center justify-between gap-3 px-6 phone:px-4 py-4 border-b">
+                    <h2 className="text-lg font-bold text-gray-900">{trainees.length === 1 ? `Attestation de ${trainees[0].name}` : `${trainees.length} attestations · ${trainees[0].category}`}</h2>
+                    <button onClick={onClose} aria-label="Fermer" className="text-gray-500 hover:text-gray-700"><X size={22} /></button>
+                </div>
+
+                {issued ? (
+                    <div className="p-10 phone:p-6 text-center">
+                        <CheckCircle2 size={44} className="mx-auto text-green-600" />
+                        <p className="mt-3 text-lg font-bold text-gray-900">{issued.length === 1 ? 'Attestation enregistrée' : `${issued.length} attestations enregistrées`}</p>
+                        <p className="text-gray-600">{issued[0].number}{issued.length > 1 && ` à ${issued[issued.length - 1].number}`}</p>
+                        <div className="mt-6 flex flex-wrap justify-center gap-3">
+                            <button onClick={onClose} className="px-5 py-2.5 rounded-lg border border-gray-300 font-semibold text-gray-700 hover:bg-gray-50">Fermer</button>
+                            <button onClick={() => printCertificates(issued, logo)} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"><Printer size={18} /> Imprimer</button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="overflow-y-auto p-6 phone:p-4 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6">
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-3">
+                                {(Object.keys(TYPE_LABELS) as CertificateType[]).map(t => (
+                                    <button key={t} type="button" aria-pressed={form.type === t} onClick={() => set({ type: t })}
+                                        className={`py-2.5 rounded-lg border font-semibold ${form.type === t ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{TYPE_LABELS[t].fr}</button>
+                                ))}
+                            </div>
+                            <label className={LABEL}>Formation, en arabe
+                                <input dir="auto" value={form.trainingName} maxLength={90} onChange={e => set({ trainingName: e.target.value })} className={FIELD} />
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                                <label className={LABEL}>Début<input type="date" value={form.startDate} onChange={e => set({ startDate: e.target.value })} className={FIELD} /></label>
+                                <label className={LABEL}>Fin<input type="date" value={form.endDate} onChange={e => set({ endDate: e.target.value })} className={FIELD} /></label>
+                                <label className={LABEL}>Nombre d&apos;heures<input type="number" min="1" value={form.hours} onChange={e => set({ hours: e.target.value })} className={FIELD} /></label>
+                                <label className={LABEL}>Délivrée le<input type="date" value={form.issuedOn} onChange={e => set({ issuedOn: e.target.value })} className={FIELD} /></label>
+                            </div>
+                            <div>
+                                <p className={LABEL}>{people.length === 1 ? 'Stagiaire' : 'Stagiaires'} (nom en arabe)</p>
+                                <div className="mt-1 divide-y divide-gray-100 border border-gray-200 rounded-lg max-h-72 overflow-y-auto">
+                                    {people.map((p, i) => (
+                                        <div key={p.inscriptionId} className={`p-3 ${shown === i && people.length > 1 ? 'bg-blue-50/60' : ''}`} onFocus={() => setShown(i)}>
+                                            {people.length > 1 && <p className="text-sm text-gray-600 mb-1">{p.name}</p>}
+                                            <input dir="auto" aria-label={`Nom en arabe de ${p.name}`} value={p.printed} maxLength={70} onChange={e => setPerson(i, { printed: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white" />
+                                            <div className="flex gap-2 mt-2">
+                                                {(['F', 'M'] as Gender[]).map(g => (
+                                                    <button key={g} type="button" aria-pressed={p.gender === g} onClick={() => setPerson(i, { gender: g })}
+                                                        className={`px-4 py-1.5 rounded-lg border text-sm font-semibold ${p.gender === g ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700'}`}>{g === 'F' ? 'Mme' : 'M.'}</button>
+                                                ))}
+                                                {form.type === 'SUCCESS' && (
+                                                    <select aria-label={`Mention de ${p.name}`} value={p.mention} onChange={e => setPerson(i, { mention: e.target.value })} className="flex-1 min-w-0 px-2 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">
+                                                        <option value="">Sans mention</option>
+                                                        {Object.entries(MENTIONS).map(([k, m]) => <option key={k} value={k}>{m.fr}</option>)}
+                                                    </select>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm font-semibold text-gray-700">Modèle</span>
+                                {(Object.keys(DESIGN_LABELS) as CertificateDesign[]).map(d => (
+                                    <button key={d} type="button" aria-pressed={form.design === d} onClick={() => set({ design: d })}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border font-semibold text-sm ${form.design === d ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
+                                        <span className="w-6 h-4 rounded-sm" style={{ background: d === 'WAVES' ? 'linear-gradient(160deg,#0d6b69 35%,#e0a526 35% 48%,#fff 48%)' : 'linear-gradient(100deg,#12305c 28%,#fff 28% 72%,#2f7468 72%)', boxShadow: '0 0 0 1px #cbd5e1' }} />
+                                        {DESIGN_LABELS[d]}
+                                    </button>
+                                ))}
+                            </div>
+                            <CertificatePreview logo={logo} content={{
+                                type: form.type, design: form.design, trainingName: form.trainingName, hours: Number(form.hours) || null, startDate: form.startDate, endDate: form.endDate,
+                                issuedOn: form.issuedOn, studentName: person.printed, gender: person.gender || 'M', cin: person.cin, mention: person.mention, number: 'APERÇU',
+                            }} />
+                            {owing.length > 0 && (
+                                <div className="flex gap-2 rounded-lg bg-orange-50 text-orange-900 p-3 text-sm">
+                                    <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+                                    <p><b>Paiement incomplet :</b> {owing.map(p => `${p.name} (reste ${dh(p.remaining)})`).join(', ')}. Vous pouvez quand même délivrer {people.length === 1 ? "l'attestation" : 'les attestations'}.</p>
+                                </div>
+                            )}
+                            {error && <p role="alert" className="rounded-lg bg-red-50 text-red-700 p-3 text-sm">{error}</p>}
+                            <button onClick={save} disabled={saving} className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold disabled:opacity-60">
+                                {saving && <Loader2 size={18} className="animate-spin" />} {people.length === 1 ? "Délivrer l'attestation" : `Délivrer les ${people.length} attestations`}
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

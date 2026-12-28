@@ -5,6 +5,7 @@ import { roleMiddleware } from '../../middlewares/role.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 import { rootPrisma } from '../../config/database';
 import { tenantStorage } from '../../config/tenant';
+import { getPublicCertificate } from '../certificates/certificates.service';
 import { ensureStudentToken, ensureTeacherToken, getStudentProfile, getTeacherProfile, ensureFamilyToken, getFamilyProfile, getStudentMaterialFile } from './profiles.service';
 
 // ---- Admin / secretary: get (or regenerate) a profile link token ----
@@ -43,6 +44,7 @@ publicProfilesRouter.param('token', async (req: Request, res: Response, next, to
         const owner = kind === 'student' ? await rootPrisma.student.findFirst({ where: { profileToken: t }, select: { centreId: true } })
             : kind === 'teacher' ? await rootPrisma.teacher.findFirst({ where: { profileToken: t }, select: { centreId: true } })
             : kind === 'family' ? await rootPrisma.student.findFirst({ where: { familyToken: t }, select: { centreId: true } })
+            : kind === 'certificate' ? await rootPrisma.certificate.findFirst({ where: { token: t }, select: { centreId: true } })
             : null;
         if (!owner?.centreId) { sendError(res, 'Profil introuvable', 'Not found', 404); return; }
         tenantStorage.run({ centreId: owner.centreId }, () => next());
@@ -71,6 +73,15 @@ publicProfilesRouter.get('/family/:token', async (req: Request, res: Response) =
         if (!profile) { sendError(res, 'Profil introuvable', 'Not found', 404); return; }
         sendSuccess(res, profile);
     } catch (e: any) { sendError(res, e.message, 'Failed to load profile', 500); }
+});
+
+// Opened by the QR code of a certificate: is it genuine, and still valid?
+publicProfilesRouter.get('/certificate/:token', async (req: Request, res: Response) => {
+    try {
+        const certificate = await getPublicCertificate(req.params.token);
+        if (!certificate) { sendError(res, 'Attestation introuvable', 'Not found', 404); return; }
+        sendSuccess(res, certificate);
+    } catch (e: any) { sendError(res, e.message, 'Failed to load certificate', 500); }
 });
 
 publicProfilesRouter.get('/student/:token/material/:id', async (req: Request, res: Response) => {

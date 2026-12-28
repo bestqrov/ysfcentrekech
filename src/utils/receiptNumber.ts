@@ -3,15 +3,15 @@ import { currentCentreId } from '../config/tenant';
 
 // Receipt numbers: "YMA ST 01/12/2026" for soutien, "YMA FP 01/12/2026" for trainings,
 // "YMA COM 01/12/2026" for Communication (languages), "YMA MX 01/12/2026" for a registration
-// with both (Reçu mixte):
+// with both (Reçu mixte), "YMA AT 01/12/2026" for a training certificate (attestation):
 // centre prefix, series, number / month / year. Each series counts on its own and starts
 // again at 01 every year (the month only says when the receipt was made). The increment
 // is done by the database, so two receipts made at the same moment never share a number.
-export type ReceiptType = 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION' | 'MIXTE';
-const SERIES: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'COM', MIXTE: 'MX' };
+export type ReceiptType = 'SOUTIEN' | 'FORMATION' | 'COMMUNICATION' | 'MIXTE' | 'CERTIFICATE';
+const SERIES: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'COM', MIXTE: 'MX', CERTIFICATE: 'AT' };
 // Counter of each series in Centre.receiptSeries (Communication keeps its first key "CM",
 // so its numbering goes on after the rename to COM)
-const COUNTER: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'CM', MIXTE: 'MX' };
+const COUNTER: Record<ReceiptType, string> = { SOUTIEN: 'ST', FORMATION: 'FP', COMMUNICATION: 'CM', MIXTE: 'MX', CERTIFICATE: 'AT' };
 
 export const cleanPrefix = (value: unknown): string | null =>
     String(value ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8) || null;

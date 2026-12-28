@@ -1,0 +1,105 @@
+import prisma from '../../config/database';
+import { nextReceiptRef } from '../../utils/receiptNumber';
+import { newProfileToken } from '../../utils/token';
+import { getPublicProfile } from '../settings/settings.service';
+
+const TYPES = ['SUCCESS', 'PARTICIPATION'];
+const DESIGNS = ['WAVES', 'GEOMETRIC'];
+const MENTIONS = ['PASSABLE', 'ASSEZ_BIEN', 'BIEN', 'TRES_BIEN', 'EXCELLENT'];
+const MAX_AT_ONCE = 100;
+
+const text = (value: unknown, label: string, max: number): string => {
+    const v = String(value ?? '').replace(/\s+/g, ' ').trim();
+    if (!v) throw new Error(`${label} est requis`);
+    if (v.length > max) throw new Error(`${label} est trop long (${max} caractères maximum)`);
+    return v;
+};
+const oneOf = (value: unknown, allowed: string[], label: string): string => {
+    if (!allowed.includes(String(value))) throw new Error(`${label} invalide`);
+    return String(value);
+};
+const day = (value: unknown, label: string): string | null => {
+    if (value === undefined || value === null || value === '') return null;
+    const v = String(value);
+    const d = new Date(`${v}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) throw new Error(`${label} invalide`);
+    return v;
+};
+
+export const listCertificates = () => prisma.certificate.findMany({ orderBy: { createdAt: 'desc' } });
+
+// One certificate per person. Everything is checked before the first one is
+// created, so a mistake on one line does not leave half a group done.
+export const issueCertificates = async (body: any, issuedByName?: string) => {
+    const type = oneOf(body?.type, TYPES, "Le type d'attestation");
+    const design = oneOf(body?.design, DESIGNS, 'Le modèle');
+    const trainingName = text(body?.trainingName, 'Le nom de la formation', 90);
+    const startDate = day(body?.startDate, 'La date de début');
+    const endDate = day(body?.endDate, 'La date de fin');
+    const issuedOn = day(body?.issuedOn, 'La date de délivrance');
+    if (!issuedOn) throw new Error('La date de délivrance est requise');
+    if (startDate && endDate && endDate < startDate) throw new Error('La date de fin est avant la date de début');
+    let hours: number | null = null;
+    if (body?.hours !== undefined && body.hours !== null && body.hours !== '') {
+        hours = Number(body.hours);
+        if (!Number.isInteger(hours) || hours < 1 || hours > 5000) throw new Error("Le nombre d'heures est invalide");
+    }
+
+    if (!Array.isArray(body?.people) || !body.people.length) throw new Error('Choisissez au moins un stagiaire');
+    if (body.people.length > MAX_AT_ONCE) throw new Error(`${MAX_AT_ONCE} attestations maximum à la fois`);
+    const people = body.people.map((p: any) => ({
+        inscriptionId: String(p?.inscriptionId || ''),
+        studentName: text(p?.name, 'Le nom du stagiaire', 70),
+        gender: oneOf(p?.gender, ['F', 'M'], 'Le genre'),
+        mention: type === 'SUCCESS' && p?.mention ? oneOf(p.mention, MENTIONS, 'La mention') : null,
+    }));
+    const ids: string[] = people.map((p: { inscriptionId: string }) => p.inscriptionId);
+    if (ids.some(id => !/^[0-9a-f]{24}$/.test(id)) || new Set(ids).size !== ids.length) throw new Error('Liste de stagiaires invalide');
+
+    const [inscriptions, existing] = await Promise.all([
+        prisma.inscription.findMany({
+            where: { id: { in: ids }, type: 'FORMATION' },
+            select: { id: true, studentId: true, category: true, student: { select: { cin: true } } },
+        }),
+        prisma.certificate.findMany({ where: { inscriptionId: { in: ids }, type }, select: { studentName: true, number: true, revokedAt: true } }),
+    ]);
+    const byId = new Map(inscriptions.map(i => [i.id, i]));
+    if (byId.size !== ids.length) throw new Error('Inscription introuvable');
+    const active = existing.find(c => !c.revokedAt);
+    if (active) throw new Error(`${active.studentName} a déjà cette attestation (${active.number}). Réimprimez-la depuis le registre, ou annulez-la d'abord.`);
+
+    const created = [];
+    for (const p of people) {
+        const inscription = byId.get(p.inscriptionId)!;
+        const number = await nextReceiptRef('CERTIFICATE');
+        if (!number) throw new Error("Impossible d'attribuer un numéro");
+        created.push(await prisma.certificate.create({
+            data: {
+                ...p, number, token: newProfileToken(), type, design, trainingName, hours, startDate, endDate, issuedOn,
+                studentId: inscription.studentId, category: inscription.category, cin: inscription.student?.cin || null, issuedByName,
+            },
+        }));
+    }
+    return created;
+};
+
+// The number is never used again; the verification page then says "annulée"
+export const revokeCertificate = async (id: string) => {
+    const certificate = await prisma.certificate.findUnique({ where: { id } });
+    if (!certificate) throw new Error('Attestation introuvable');
+    if (certificate.revokedAt) return certificate;
+    return prisma.certificate.update({ where: { id }, data: { revokedAt: new Date() } });
+};
+
+// Public page: only what is needed to compare with the paper (no CIN, no phone)
+export const getPublicCertificate = async (token: string) => {
+    if (!token || token.length < 16) return null;
+    const c = await prisma.certificate.findFirst({ where: { token } });
+    if (!c) return null;
+    const school = await getPublicProfile();
+    return {
+        number: c.number, type: c.type, studentName: c.studentName, trainingName: c.trainingName, hours: c.hours,
+        startDate: c.startDate, endDate: c.endDate, mention: c.mention, issuedOn: c.issuedOn, revoked: !!c.revokedAt,
+        school: { schoolName: school.schoolName, logo: school.logo },
+    };
+};

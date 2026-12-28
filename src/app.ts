@@ -27,6 +27,7 @@ import { teacherSpaceRouter, teacherAccessRouter } from './modules/teacher-space
 import announcementsRoutes from './modules/learning/announcements.routes';
 import photosRoutes from './modules/photos/photos.routes';
 import teacherAttendanceRoutes from './modules/teacher-attendance/teacher-attendance.routes';
+import certificatesRoutes from './modules/certificates/certificates.routes';
 import { holidayCalendarAdmin, centreFilesRouter } from './modules/documents/centre-documents';
 
 const app: Application = express();
@@ -86,6 +87,7 @@ apiRouter.use('/rooms', roomsRoutes);
 apiRouter.use('/profile-links', profileLinksRouter);
 apiRouter.use('/public', publicProfilesRouter);
 apiRouter.use('/cards', cardsRoutes);
+apiRouter.use('/certificates', certificatesRoutes);
 apiRouter.use('/teacher-space', teacherSpaceRouter);
 apiRouter.use('/teacher-access', teacherAccessRouter);
 apiRouter.use('/announcements', announcementsRoutes);

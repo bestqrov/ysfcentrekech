@@ -310,7 +310,7 @@ export default function SecretaryDashboard() {
             </div>
 
             {paying && <PayStudentModal student={paying} onClose={() => { setPaying(null); load(); }} />}
-            <NewPaymentModal open={newPayment} onClose={() => { setNewPayment(false); load(); }} />
+            <div className="!mt-0"><NewPaymentModal open={newPayment} onClose={() => { setNewPayment(false); load(); }} /></div>
         </div>
     );
 }

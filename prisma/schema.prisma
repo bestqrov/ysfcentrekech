@@ -279,6 +279,37 @@ model Formation {
   @@map("formations")
 }
 
+// Certificate given to a trainee (Formation Pro). The text is copied here when it is
+// issued, so a reprint and the verification page never change afterwards, even if
+// the training is renamed or the trainee deleted.
+model Certificate {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  centreId      String?   @db.ObjectId // owning centre (multi-centre), set automatically
+  number        String    // e.g. "YMA AT 01/12/2026"
+  token         String    // secret part of the verification link printed as QR
+  type          String    // SUCCESS | PARTICIPATION
+  design        String    // WAVES | GEOMETRIC
+  inscriptionId String    @db.ObjectId // plain references: the certificate outlives them
+  studentId     String    @db.ObjectId
+  category      String    // training as written on the registration
+  studentName   String    // as printed (Arabic)
+  gender        String    // F | M (Arabic wording)
+  cin           String?
+  trainingName  String    // as printed (Arabic)
+  hours         Int?
+  startDate     String?   // YYYY-MM-DD
+  endDate       String?
+  mention       String?   // PASSABLE | ASSEZ_BIEN | BIEN | TRES_BIEN | EXCELLENT
+  issuedOn      String    // YYYY-MM-DD
+  issuedByName  String?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([token])
+  @@index([inscriptionId])
+  @@map("certificates")
+}
+
 enum TransactionType {
   INCOME
   EXPENSE

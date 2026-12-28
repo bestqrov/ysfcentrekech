@@ -24,6 +24,7 @@ export const ensureIndexes = async () => {
         teachers: [{ profileToken: 1 }],
         users: [{ email: 1 }],
         payments: [{ studentId: 1 }],
+        certificates: [{ token: 1 }],
         monthly_tuitions: [{ studentId: 1, month: 1 }],
     };
     const collections = Prisma.dmmf.datamodel.models
