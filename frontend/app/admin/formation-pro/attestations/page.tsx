@@ -9,6 +9,7 @@ import SchoolCertificateDialog from '@/components/certificates/SchoolCertificate
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import api from '@/lib/api';
 import { Certificate, certificatesService, printCertificates, TYPE_LABELS, verifyUrl } from '@/lib/certificates';
+import { CertificateDesign } from '@/lib/certificateDesigns';
 import { CertificateImage, imagesService, withImages } from '@/lib/certificateImages';
 import { AllTexts, LANGUAGES } from '@/lib/certificateTexts';
 import { groupsOfFormation } from '@/lib/formationGroups';
@@ -37,7 +38,9 @@ export default function AttestationsPage() {
     const [formation, setFormation] = useState('');
     const [groupId, setGroupId] = useState('');
     const [selected, setSelected] = useState<string[]>([]);
-    const [issuing, setIssuing] = useState<Trainee[] | null>(null);
+    const [issuing, setIssuingPeople] = useState<Trainee[] | null>(null);
+    const [model, setModel] = useState<CertificateDesign | null>(null); // chosen in the window; null = the one of the tab
+    const setIssuing = (list: Trainee[] | null) => { setModel(null); setIssuingPeople(list); };
 
     const load = useCallback(async () => {
         try {
@@ -81,6 +84,10 @@ export default function AttestationsPage() {
     const ownModel = /youmed/i.test(profile.schoolName);
     const school = tab === 'SCHOOL';
     const people = tab === 'STUDENTS' || school;
+    const schoolWindow = model ? model === 'SCHOOL' : school;
+    // Each person once, with the training they follow
+    const schoolPeople = (issuing || []).filter((t, i, all) => all.findIndex(x => x.studentId === t.studentId) === i)
+        .map(t => ({ studentId: t.studentId, name: t.name, training: t.inscriptionId ? t.category : students.find(s => s.studentId === t.studentId)?.training || '' }));
     const rows: Trainee[] = people ? shownStudents : shownTrainees;
     const chosen = rows.filter(t => selected.includes(idOf(t)));
     const mixed = new Set(chosen.map(t => t.category)).size > 1;
@@ -112,7 +119,7 @@ export default function AttestationsPage() {
                     ))}
                 </div>
                 {/* Kept while another tab is open, so nothing typed is lost */}
-                {texts && <div className={tab === 'TEXTS' ? '' : 'hidden'}><CertificateTextsEditor texts={texts} logo={profile.logo} onSaved={setTexts} /></div>}
+                {texts && <div className={tab === 'TEXTS' ? '' : 'hidden'}><CertificateTextsEditor ownModel={ownModel} texts={texts} logo={profile.logo} onSaved={setTexts} /></div>}
                 {tab === 'IMAGES' && !loading && <ImageLibrary images={images} onAdded={i => setImages(list => [...list, i])} onChanged={async () => setImages(await imagesService.list())} />}
                 <div className={tab === 'TEXTS' || tab === 'IMAGES' ? 'hidden' : 'p-4 flex flex-wrap gap-3'}>
                     <div className="relative flex-1 min-w-[200px]">
@@ -206,10 +213,10 @@ export default function AttestationsPage() {
                     </div>
                 )}
             </div>
-            {issuing && texts && school && (
-                <SchoolCertificateDialog key="school" students={issuing as typeof students} known={certificates} texts={texts} images={images} onImage={i => setImages(list => [...list, i])} city={profile.city} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />
+            {issuing && texts && schoolWindow && (
+                <SchoolCertificateDialog key="school" students={schoolPeople} onDesign={setModel} known={certificates} texts={texts} images={images} onImage={i => setImages(list => [...list, i])} city={profile.city} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />
             )}
-            {issuing && texts && !school && <IssueCertificatesDialog trainees={issuing} known={certificates} texts={texts} images={images} onImage={i => setImages(list => [...list, i])} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />}
+            {issuing && texts && !schoolWindow && <IssueCertificatesDialog ownModel={ownModel} design={model} onSchool={() => setModel('SCHOOL')} trainees={issuing} known={certificates} texts={texts} images={images} onImage={i => setImages(list => [...list, i])} logo={profile.logo} onIssued={() => { setSelected([]); load(); }} onClose={() => setIssuing(null)} />}
         </div>
     );
 }

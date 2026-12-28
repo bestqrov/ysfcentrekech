@@ -32,6 +32,9 @@ interface Props {
     images: CertificateImage[];
     onImage: (image: CertificateImage) => void;
     logo?: string | null;
+    ownModel: boolean; // the school has its own model
+    design?: CertificateDesign | null; // already chosen in the window of the school's model
+    onSchool: () => void;
     onIssued: () => void;
     onClose: () => void;
 }
@@ -40,8 +43,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const FIELD = 'mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-normal';
 const LABEL = 'block text-sm font-semibold text-gray-700';
 
-export default function IssueCertificatesDialog({ trainees, known: earlier, texts, images, onImage, logo, onIssued, onClose }: Props) {
-    // The school's own model has its own window and is not proposed here
+export default function IssueCertificatesDialog({ trainees, known: earlier, texts, images, onImage, logo, ownModel, design: chosen, onSchool, onIssued, onClose }: Props) {
+    // The school's own model has its own window: choosing it goes there
     const known = earlier.filter(c => c.design !== 'SCHOOL');
     const student = !trainees[0].inscriptionId;
     // Name and training as already written in that language, otherwise as registered
@@ -53,7 +56,7 @@ export default function IssueCertificatesDialog({ trainees, known: earlier, text
         return {
             type: (student ? 'APPRECIATION' : last?.type || 'SUCCESS') as CertificateType,
             // the one chosen last time for this training (or for students), then the last one of all
-            design: (last?.design || known[0]?.design || 'WAVES') as CertificateDesign,
+            design: (chosen || last?.design || known[0]?.design || 'WAVES') as CertificateDesign,
             imageId: images.find(i => i.id === last?.imageId && !i.archived)?.id || '', // remembered for each training
             language: (last?.language || 'AR') as Language,
             occasion: '',
@@ -205,7 +208,7 @@ export default function IssueCertificatesDialog({ trainees, known: earlier, text
                         </div>
 
                         <div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
-                            <DesignPicker value={form.design} onChange={design => set({ design })} />
+                            <DesignPicker ownModel={ownModel} value={form.design} onChange={design => (design === 'SCHOOL' ? onSchool() : set({ design }))} />
                             <CertificatePreview logo={logo} content={{
                                 type: form.type, design: form.design,
                                 ...(free ? { trainingName: form.occasion } : { trainingName: form.trainingName, hours: Number(form.hours) || null, startDate: form.startDate, endDate: form.endDate, cin: person.cin }),

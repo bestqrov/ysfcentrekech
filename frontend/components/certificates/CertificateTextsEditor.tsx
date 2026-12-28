@@ -21,10 +21,10 @@ const SAMPLE_WORDS: Record<Language, { name: string; training: string; occasion:
 type Drafts = Record<Language, CertificateTexts>;
 const drafts = (texts: AllTexts): Drafts => ({ AR: withDefaults(texts.AR, 'AR'), FR: withDefaults(texts.FR, 'FR'), EN: withDefaults(texts.EN, 'EN') });
 
-interface Props { texts: AllTexts; logo?: string | null; onSaved: (texts: AllTexts) => void }
+interface Props { texts: AllTexts; logo?: string | null; ownModel: boolean; onSaved: (texts: AllTexts) => void }
 
 // Every title and sentence printed on the certificates, in each language
-export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) {
+export default function CertificateTextsEditor({ texts, logo, ownModel, onSaved }: Props) {
     const [all, setAll] = useState(() => drafts(texts));
     const [language, setLanguage] = useState<Language>('AR');
     const [design, setDesign] = useState<CertificateDesign>('WAVES');
@@ -46,7 +46,7 @@ export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) 
         setShow(f.show || {});
         if (f.designs ? !f.designs.includes(design) : design === 'SCHOOL') setDesign(f.designs?.[0] || 'WAVES');
     };
-    const pick = (d: CertificateDesign) => { setDesign(d); if (show.type === 'TEST') setShow({}); };
+    const pick = (d: CertificateDesign) => { setDesign(d); if (d === 'SCHOOL') setShow({ type: 'TEST' }); else if (show.type === 'TEST') setShow({}); };
     const save = async () => {
         for (const l of LANGUAGE_IDS) {
             const wrong = TEXT_FIELDS.find(f => textProblem(f, all[l][f.key]));
@@ -82,7 +82,7 @@ export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) 
             </div>
 
             <div className="space-y-4 lg:sticky lg:top-4 phone:order-1">
-                <DesignPicker value={design} onChange={pick} />
+                <DesignPicker ownModel={ownModel} value={design} onChange={pick} />
                 <CertificatePreview logo={logo} content={{
                     ...SAMPLE, ...show, studentName: words.name, trainingName: free ? words.occasion : words.training,
                     ...(free && { cin: null, hours: null, startDate: null, endDate: null }), design, language, texts: draft,

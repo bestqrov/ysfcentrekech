@@ -5,8 +5,10 @@ import { Loader2, X } from 'lucide-react';
 import { Certificate, certificatesService } from '@/lib/certificates';
 import { AllTexts, CertificateTexts, Language, LANGUAGES, printedFields, textProblem, withDefaults } from '@/lib/certificateTexts';
 import { CertificateImage } from '@/lib/certificateImages';
+import { CertificateDesign } from '@/lib/certificateDesigns';
 import CertificatePreview from './CertificatePreview';
 import CertificateTextInput from './CertificateTextInput';
+import DesignPicker from './DesignPicker';
 import ImagePicker from './ImagePicker';
 import IssuedPanel from './IssuedPanel';
 import LanguagePicker from './LanguagePicker';
@@ -20,6 +22,7 @@ interface Props {
     onImage: (image: CertificateImage) => void;
     city?: string;
     logo?: string | null;
+    onDesign: (design: CertificateDesign) => void; // another design instead
     onIssued: () => void;
     onClose: () => void;
 }
@@ -31,7 +34,7 @@ const ENGLISH: Record<Language, string> = { AR: 'اللغة الإنجليزية
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 // The school's own model (English Test, or another picture): everything is filled in, only to be checked
-export default function SchoolCertificateDialog({ students, known, texts, images, onImage, city: schoolCity, logo, onIssued, onClose }: Props) {
+export default function SchoolCertificateDialog({ students, known, texts, images, onImage, city: schoolCity, logo, onDesign, onIssued, onClose }: Props) {
     const nameIn = (s: Student, l: Language) => known.find(c => c.studentId === s.studentId && (c.language || 'AR') === l)?.studentName || s.name;
     const [language, setLanguageState] = useState<Language>('EN');
     const [people, setPeople] = useState(() => students.map(s => ({ ...s, printed: nameIn(s, 'EN'), test: ENGLISH.EN })));
@@ -148,6 +151,7 @@ export default function SchoolCertificateDialog({ students, known, texts, images
                         </div>
 
                         <div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
+                            <DesignPicker ownModel value="SCHOOL" onChange={d => { if (d !== 'SCHOOL') onDesign(d); }} />
                             <CertificatePreview logo={logo} content={{ type: 'TEST', design: 'SCHOOL', language, texts: printed, studentName: person.printed, trainingName: person.test, issuedOn, number: 'APERÇU', image: picture?.data }} />
                             {error && <p role="alert" className="rounded-lg bg-red-50 text-red-700 p-3 text-sm">{error}</p>}
                             <button onClick={save} disabled={saving} className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold disabled:opacity-60">

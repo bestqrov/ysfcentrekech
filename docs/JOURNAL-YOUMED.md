@@ -681,3 +681,4 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - لسان **Modèle de l'école** (English Test): نموذج المدرسة الخاص (خلفية `frontend/public/assets/certificates/english-test.webp` مستخرجة من ملف PDF الأصلي دون الكلمات القابلة للتغيير). يظهر فقط إذا كان اسم المركز يحتوي على «youmed». النوع `TEST`، والاسم والاختبار والمدينة والتاريخ تُملأ تلقائياً، لكل شخص اختباره أو مستواه.
 - كل شهادة تحتفظ بالنصوص التي صدرت بها (`Certificate.texts`)، فلا تتغير الشواهد القديمة عند إعادة طباعتها.
 - النصوص الأصلية في `frontend/lib/certificateTexts.ts`، وقواعدها في `src/modules/certificates/certificates.texts.ts`.
+- نموذج المدرسة معروض أيضاً أولاً بين التصاميم (نافذتا Stagiaires وÉlèves، ولسان Textes): اختياره يفتح نافذته، ويمكن الرجوع إلى باقي التصاميم.
