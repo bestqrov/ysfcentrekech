@@ -30,7 +30,7 @@ function Verification() {
     const rows: [string, React.ReactNode][] = data ? [
         ['الاسم', data.studentName],
         ['نوع الشهادة', data.title || TYPE_LABELS[data.type as CertificateType]?.ar],
-        ['التكوين', data.trainingName],
+        [data.type === 'APPRECIATION' ? 'المناسبة' : 'التكوين', data.trainingName],
         ['المدة', data.hours ? arabicHours(data.hours) : ''],
         ['الميزة', data.mention ? data.mentionLabel || MENTIONS[data.mention]?.ar : ''],
         ['تاريخ البداية', arabicDate(data.startDate)],

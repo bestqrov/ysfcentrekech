@@ -1,10 +1,12 @@
 import QRCode from 'qrcode';
 import api from './api';
 import { absoluteAssetUrl, DEFAULT_LOGO_PATH } from './branding';
-import { CertificateTexts, withDefaults } from './certificateTexts';
+import { ART, CertificateDesign, DESIGNS, esc, fit } from './certificateDesigns';
+import { CertificateTexts, TextKey, withDefaults } from './certificateTexts';
 
-export type CertificateType = 'SUCCESS' | 'PARTICIPATION';
-export type CertificateDesign = 'WAVES' | 'GEOMETRIC';
+export type { CertificateDesign };
+// SUCCESS and PARTICIPATION: a training. APPRECIATION: any student, any occasion
+export type CertificateType = 'SUCCESS' | 'PARTICIPATION' | 'APPRECIATION';
 export type Gender = 'F' | 'M';
 
 // What is printed on the paper
@@ -14,7 +16,7 @@ export interface CertificateContent {
     studentName: string;
     gender: Gender;
     cin?: string | null;
-    trainingName: string;
+    trainingName: string; // or the occasion
     hours?: number | null;
     startDate?: string | null; // YYYY-MM-DD
     endDate?: string | null;
@@ -29,7 +31,7 @@ export interface Certificate extends CertificateContent {
     id: string;
     token: string;
     studentId: string;
-    inscriptionId: string;
+    inscriptionId?: string | null;
     category: string;
     issuedByName?: string | null;
     revokedAt?: string | null;
@@ -39,8 +41,8 @@ export interface Certificate extends CertificateContent {
 export const TYPE_LABELS: Record<CertificateType, { fr: string; ar: string }> = {
     SUCCESS: { fr: 'Réussite', ar: 'شهادة نجاح' },
     PARTICIPATION: { fr: 'Participation', ar: 'شهادة مشاركة' },
+    APPRECIATION: { fr: 'Appréciation', ar: 'شهادة تقدير' },
 };
-export const DESIGN_LABELS: Record<CertificateDesign, string> = { WAVES: 'Vagues', GEOMETRIC: 'Géométrique' };
 export const MENTIONS: Record<string, { fr: string; ar: string }> = {
     PASSABLE: { fr: 'Passable', ar: 'مقبول' },
     ASSEZ_BIEN: { fr: 'Assez bien', ar: 'مستحسن' },
@@ -64,52 +66,20 @@ export const arabicHours = (h: number) => (h === 1 ? 'ساعة واحدة' : h =
 
 // ---------- drawing ----------
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+// Names of the texts that depend on the type
+const KEYS: Record<CertificateType, { title: TextKey; medal: TextKey; F: TextKey; M: TextKey }> = {
+    SUCCESS: { title: 'titleSuccess', medal: 'medalSuccess', F: 'successF', M: 'successM' },
+    PARTICIPATION: { title: 'titleParticipation', medal: 'medalParticipation', F: 'participationF', M: 'participationM' },
+    APPRECIATION: { title: 'titleAppreciation', medal: 'medalAppreciation', F: 'appreciationF', M: 'appreciationM' },
+};
+const titleOf = (c: CertificateContent) => withDefaults(c.texts)[KEYS[c.type].title];
+const medalWord = (c: CertificateContent) => withDefaults(c.texts)[KEYS[c.type].medal];
 const bdi = (s: unknown) => `<bdi>${esc(s)}</bdi>`;
-// Long names get smaller letters instead of a second line
-const fit = (s: string, size: number, chars: number) => Math.round(s.length <= chars ? size : Math.max(size * 0.5, (size * chars) / s.length));
-
 // Puts the values (already HTML) in place of {cin}, {date}…
 const fill = (text: string, values: Record<string, string> = {}) => esc(text).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
 const visible = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '.').replace(/[\u064B-\u0652]/g, '');
 // One printed line, never two: the page has no room to spare
 const line = (html: string, chars: number, cls = '', size = 22) => (html ? `<p class="${cls}" style="white-space:nowrap;font-size:${fit(visible(html), size, chars)}px">${html}</p>` : '');
-
-const ring = (points: number, outer: (i: number) => number, start = 0) =>
-    `${Array.from({ length: points }, (_, i) => {
-        const a = start + (2 * Math.PI * i) / points;
-        return `${i ? 'L' : 'M'}${(outer(i) * Math.cos(a)).toFixed(1)} ${(outer(i) * Math.sin(a)).toFixed(1)}`;
-    }).join('')}Z`;
-const seal = (r: number, depth: number, teeth: number) => ring(teeth * 2, i => (i % 2 ? r - depth : r));
-const star = (r: number) => ring(10, i => (i % 2 ? r * 0.42 : r), -Math.PI / 2);
-
-const GOLD = '<linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#b57a12"/><stop offset=".35" stop-color="#ffd84d"/><stop offset=".65" stop-color="#d99a1c"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>';
-const titleOf = (c: CertificateContent) => withDefaults(c.texts)[c.type === 'SUCCESS' ? 'titleSuccess' : 'titleParticipation'];
-const medalWord = (c: CertificateContent) => withDefaults(c.texts)[c.type === 'SUCCESS' ? 'medalSuccess' : 'medalParticipation'];
-
-const wavesArt = (c: CertificateContent) => `<svg class="art" viewBox="0 0 1400 990"><defs>${GOLD}
-<linearGradient id="teal" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#043f40"/><stop offset="1" stop-color="#1c8c87"/></linearGradient></defs>
-<path d="M0 0H640C450 20 250 90 0 330Z" fill="#1c8c87"/><path d="M0 95C190 88 390 40 640 0C430 60 200 150 0 372Z" fill="url(#teal)"/><path d="M0 178C175 150 420 60 640 0C420 78 190 190 0 262Z" fill="url(#gold)"/>
-<path d="M1400 850C1100 925 700 1010 0 935V990H1400Z" fill="#1c8c87"/><path d="M1400 862C1050 960 640 1000 330 990H1400Z" fill="url(#teal)"/><path d="M1400 806C1080 925 640 985 0 930C640 1000 1090 950 1400 834Z" fill="url(#gold)"/>
-<g transform="translate(218,183)"><path d="M-75 45L-130 225L-75 193L-44 235L-5 70Z" fill="#0a5a59"/><path d="M5 70L42 235L75 193L130 225L72 45Z" fill="#127a76"/>
-<path d="${seal(100, 9, 30)}" fill="url(#gold)"/><circle r="80" fill="url(#teal)" stroke="#ffe27a" stroke-width="3"/>
-${[[-34, -42, 8], [0, -52, 11], [34, -42, 8], [-34, 42, 8], [0, 52, 11], [34, 42, 8]].map(([x, y, r]) => `<path d="${star(r)}" transform="translate(${x},${y})" fill="#ffd84d"/>`).join('')}
-<text y="12" text-anchor="middle" font-size="${fit(medalWord(c), 34, 7)}" font-weight="800" fill="#ffe27a">${esc(medalWord(c))}</text></g></svg>`;
-
-const SIDE = `<path d="M0 0H130L330 235L268 312Z" fill="url(#navy)"/><path d="M0 0L268 312L160 442L0 262Z" fill="url(#green)" filter="url(#shadow)"/><path d="M48 312L160 442L0 632V368Z" fill="url(#navy)" filter="url(#shadow)"/>
-<g clip-path="url(#corner)">${Array.from({ length: 17 }, (_, i) => `<path d="M-20 ${632 + i * 26}L260 ${300 + i * 26}V${313 + i * 26}L-20 ${645 + i * 26}Z" fill="url(#stripes)"/>`).join('')}</g>`;
-const geometricArt = (c: CertificateContent) => `<svg class="art" viewBox="0 0 1400 990"><defs>${GOLD}
-<linearGradient id="paper"><stop offset="0" stop-color="#bcd6cf"/><stop offset=".32" stop-color="#fff"/><stop offset=".68" stop-color="#fff"/><stop offset="1" stop-color="#bcd6cf"/></linearGradient>
-<linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c2558"/><stop offset="1" stop-color="#275a68"/></linearGradient>
-<linearGradient id="green" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#0c2558"/><stop offset="1" stop-color="#2f7468"/></linearGradient>
-<linearGradient id="stripes" gradientUnits="userSpaceOnUse" x1="0" y1="600" x2="150" y2="990"><stop offset="0" stop-color="#12305c"/><stop offset=".55" stop-color="#2f8079"/><stop offset="1" stop-color="#e6d79c"/></linearGradient>
-<clipPath id="corner"><path d="M0 640L30 604L215 822L70 990H0Z"/></clipPath>
-<filter id="shadow" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="8" dy="10" stdDeviation="14" flood-color="#0c2558" flood-opacity=".28"/></filter></defs>
-<rect width="1400" height="990" fill="url(#paper)"/><path d="M118 31H1282V34H118ZM20 957H1380V960H20Z" fill="#c9972b"/>${SIDE}<g transform="translate(1400,0) scale(-1,1)">${SIDE}</g>
-<g transform="translate(700,808)"><path d="M-28 45L-72 128L-40 120L-22 146L8 62Z" fill="url(#gold)"/><path d="M28 45L72 128L40 120L22 146L-8 62Z" fill="url(#gold)"/>
-<path d="${seal(80, 8, 18)}" fill="#1f5361" stroke="#1f5361" stroke-width="6" stroke-linejoin="round"/><circle r="62" fill="#f7f3df" stroke="#d99a1c" stroke-width="3"/><circle r="43" fill="url(#gold)"/>
-${[-60, -30, 0, 30, 60].map(a => `<path d="${star(6)}" fill="#c9972b" transform="rotate(${a}) translate(0,-52)"/>`).join('')}
-<text y="9" text-anchor="middle" font-size="${fit(medalWord(c), 25, 5)}" font-weight="800" fill="#6b430a">${esc(medalWord(c))}</text></g></svg>`;
 
 // Sentences agree with the trainee (لإتمامها / لإتمامه)
 const sentences = (c: CertificateContent) => {
@@ -120,7 +90,7 @@ const sentences = (c: CertificateContent) => {
     const mention = c.type === 'SUCCESS' && c.mention && c.mention in MENTIONS ? t[c.mention as keyof CertificateTexts] : '';
     return {
         cin: c.cin ? fill(her ? t.cinF : t.cinM, { cin: bdi(c.cin) }) : '',
-        reason: fill(c.type === 'SUCCESS' ? (her ? t.successF : t.successM) : her ? t.participationF : t.participationM),
+        reason: fill(t[KEYS[c.type][c.gender]]),
         mention: mention ? fill(t.mention, { mention: `<b>${esc(mention)}</b>` }) : '',
         details: [c.hours ? fill(t.hours, { heures: arabicHours(c.hours) }) : '', fill(period, dates)].filter(Boolean).join('، '),
     };
@@ -134,19 +104,26 @@ const pageHtml = (c: CertificateContent, logo: string, qr: string) => {
     const small = (text: string, chars: number, values = {}) => (text ? `<small style="white-space:nowrap;font-size:${fit(visible(fill(text, values)), 15, chars)}px">${fill(text, values)}</small>` : '');
     const under = (text: string) => `<span style="white-space:nowrap;font-size:${fit(text, 19, 28)}px">${esc(text)}</span>`;
     const code = `<div class="qr">${qr}${small(t.scan, 26)}<small>${bdi(c.number)}</small></div>`;
-    const body = c.design === 'WAVES'
-        ? `${wavesArt(c)}<div class="in">
-<img class="logo" src="${esc(logo)}" alt=""><div class="title"${title.length > 16 ? ' style="width:640px"' : ''}><i></i><i></i><h1 style="font-size:${fit(title, 58, 14)}px">${esc(title)}</h1></div>
-${line(fill(t.introWaves), 70)}<h2 style="font-size:${fit(c.studentName, 56, 24)}px">${esc(c.studentName)}</h2>${line(s.cin, 85, 'cin', 18)}
-${line(s.reason, 70)}<div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${esc(c.trainingName)}</div><div class="dots"></div>
-${line([s.mention, s.details].filter(Boolean).join('، '), 95)}</div>
-<div class="sign right"><em></em>${under(t.signature)}</div><div class="middle">${code}</div><div class="sign left"><em>${issued}</em>${under(t.dateLabel)}</div>`
-        : `${geometricArt(c)}<div class="in">
-<img class="logo" src="${esc(logo)}" alt=""><h1 style="font-size:${fit(title, 74, 17)}px">${esc(title)}</h1>${line(fill(t.introGeometric), 72)}
-<h2 style="font-size:${fit(c.studentName, 56, 22)}px">${esc(c.studentName)}</h2>${line(s.cin, 85, 'cin', 18)}
-${line(s.reason, 72)}<h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${esc(c.trainingName)}</h3>${line(s.details, 72)}${line(s.mention, 72)}</div>
-<div class="sign right"><em></em>${under(t.signature)}${small(t.issuedOn, 34, { date: issued })}</div><div class="sign left">${code}</div>`;
-    return `<section class="sheet"><div class="page ${c.design === 'WAVES' ? 'waves' : 'geo'}" dir="rtl">${body}</div></section>`;
+    const mark = `<img class="logo" src="${esc(logo)}" alt="">`;
+    const heading = (size: number, chars: number) => `<h1 style="font-size:${fit(title, size, chars)}px">${esc(title)}</h1>`;
+    const name = (chars: number) => `<h2 style="font-size:${fit(c.studentName, 56, chars)}px">${esc(c.studentName)}</h2>${line(s.cin, 85, 'cin', 18)}`;
+    // Date on its own line, code in the middle; or, when a medal is in the middle, date under the signature
+    const footer = c.design === 'WAVES' || c.design === 'ELEGANT' || c.design === 'BURGUNDY'
+        ? `<div class="sign right"><em></em>${under(t.signature)}</div><div class="middle">${code}</div><div class="sign left"><em>${issued}</em>${under(t.dateLabel)}</div>`
+        : `<div class="sign right"><em></em>${under(t.signature)}${small(t.issuedOn, 34, { date: issued })}</div><div class="sign left">${code}</div>`;
+    const banner = `<div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${esc(c.trainingName)}</div><div class="dots"></div>
+${line([s.mention, s.details].filter(Boolean).join('، '), 95)}`;
+    const plain = `${name(22)}${line(s.reason, 72)}<h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${esc(c.trainingName)}</h3>${line(s.details, 72)}${line(s.mention, 72)}`;
+    const intro = line(fill(t.introGeometric), 72);
+    const body: Record<CertificateDesign, () => string> = {
+        WAVES: () => `<div class="in">${mark}<div class="title"${title.length > 16 ? ' style="width:640px"' : ''}><i></i><i></i>${heading(58, 14)}</div>${line(fill(t.introWaves), 70)}${name(24)}${line(s.reason, 70)}${banner}</div>`,
+        GEOMETRIC: () => `<div class="in">${mark}${heading(74, 17)}${intro}${plain}</div>`,
+        ELEGANT: () => `<div class="in">${mark}${heading(66, 16)}${intro}${plain}</div>`,
+        CRIMSON: () => `<div class="top"><span class="plate">${mark}</span>${heading(66, 20)}</div><div class="in">${intro}${plain}</div>`,
+        ROYAL: () => `<div class="top">${heading(66, 18)}</div>${intro ? `<div class="pill">${line(fill(t.introGeometric), 54)}</div>` : ''}<div class="in">${mark}${plain}</div>`,
+        BURGUNDY: () => `<div class="top"><span class="plate">${mark}</span></div><div class="side">${heading(54, 13)}</div><div class="in">${intro}${name(24)}${line(s.reason, 95)}${banner}</div>`,
+    };
+    return `<section class="sheet"><div class="page ${c.design.toLowerCase()}" dir="rtl">${ART[c.design](medalWord(c))}${body[c.design]()}${footer}</div></section>`;
 };
 
 // Drawn at 1400 × 990 and scaled to A4 landscape (297 × 210 mm). With zoom, not a
@@ -173,17 +150,33 @@ h2{white-space:nowrap}.cin{font-size:18px}p:empty{display:none}
 .waves .band{width:800px;margin:0 auto;background:linear-gradient(90deg,#07504f,#1c8c87,#07504f);color:#fff;font-weight:700;height:58px;line-height:58px;white-space:nowrap;clip-path:polygon(0 0,100% 0,97.5% 50%,100% 100%,0 100%,2.5% 50%)}
 .waves .sign{width:270px;top:690px}.waves .sign em{border-bottom:2px solid #8fa3a3}.waves .right{right:200px}.waves .left{left:200px}
 .waves .middle{position:absolute;left:600px;width:200px;top:686px;text-align:center;color:#0d6b69}
-.geo .in{top:46px;left:320px;right:320px}.geo .logo{height:122px}
-.geo h1{font-size:74px;font-weight:800;line-height:1.4;color:#1f5361}.geo h2{line-height:1.45;padding-bottom:12px;color:#a06c0c;border-bottom:3px solid #12305c;margin:0 20px 8px}
-.geo h3{line-height:1.5;color:#12305c}
-.geo .sign{width:250px;top:742px}.geo .right{right:330px}.geo .left{left:330px}.geo .right em{height:78px;border-bottom:3px solid #12305c}
+.geometric .in{top:46px;left:320px;right:320px}.geometric .logo{height:122px}
+.geometric h1{font-size:74px;font-weight:800;line-height:1.4;color:#1f5361}.geometric h2{line-height:1.45;padding-bottom:12px;color:#a06c0c;border-bottom:3px solid #12305c;margin:0 20px 8px}
+.geometric h3{line-height:1.5;color:#12305c}
+.geometric .sign{width:250px;top:742px}.geometric .right{right:330px}.geometric .left{left:330px}.geometric .right em{height:78px;border-bottom:3px solid #12305c}
+.top,.side{position:absolute;text-align:center;left:300px;right:300px}.plate{display:inline-block;background:#fff;border-radius:14px;padding:8px 22px}.plate .logo{height:92px}
+.elegant .in{top:88px;left:320px;right:320px}.elegant .logo{height:112px}.elegant h1{font-weight:800;line-height:1.45;color:#23233f}
+.elegant h2{line-height:1.5;color:#a4602f}.elegant h3{line-height:1.5;color:#23233f}
+.elegant .sign{width:270px;top:690px}.elegant .sign em{border-bottom:2px solid #a4602f}.elegant .right{right:260px}.elegant .left{left:260px}
+.elegant .middle,.burgundy .middle{position:absolute;left:600px;width:200px;top:716px;text-align:center}.burgundy .middle{top:738px}
+.crimson .top{top:50px}.crimson h1{font-weight:800;line-height:1.5;color:#fff}.crimson .in{top:392px;left:320px;right:320px}
+.crimson h2{line-height:1.45;color:#8c0a22}.crimson h3{line-height:1.45;color:#3a4650}
+.crimson .sign{width:250px;top:734px}.crimson .right{right:300px}.crimson .left{left:300px}.crimson .right em{height:78px;border-bottom:2px solid #8c0a22}
+.royal .top{top:44px;left:380px;right:380px}.royal h1{font-weight:800;line-height:1.6;color:#fff}
+.royal .pill{position:absolute;left:350px;right:350px;top:182px;height:56px;line-height:56px;text-align:center;border-radius:28px;background:linear-gradient(90deg,#f39a1d,#ffbe45,#f39a1d);color:#2c0f70;font-weight:700}.royal .pill p{line-height:56px}
+.royal .in{top:254px;left:320px;right:320px}.royal .logo{height:108px}.royal h2{line-height:1.5;color:#2c0f70;border-bottom:3px solid #f39a1d;margin:0 60px 8px}.royal h3{line-height:1.5;color:#b85a00}
+.royal .sign{width:240px;top:690px}.royal .right{right:310px}.royal .left{left:310px}.royal .right em{height:78px;border-bottom:3px solid #2c0f70}
+.burgundy .top{top:16px}.burgundy .side{left:900px;right:50px;top:232px}.burgundy h1{font-weight:800;line-height:1.5;color:#5c0f1c}
+.burgundy .in{top:396px;left:200px;right:200px}.burgundy h2{line-height:1.5;color:#5c0f1c}.burgundy .dots{width:800px;margin:6px auto;border-top:4px dotted #5c0f1c}
+.burgundy .band{width:860px;margin:0 auto;background:linear-gradient(90deg,#6d1524,#3c0810,#6d1524);color:#fff;font-weight:700;height:58px;line-height:58px;white-space:nowrap;clip-path:polygon(0 0,100% 0,97.5% 50%,100% 100%,0 100%,2.5% 50%)}
+.burgundy .sign{width:270px;top:716px}.burgundy .sign em{border-bottom:2px solid #5c0f1c}.burgundy .right{right:140px}.burgundy .left{left:140px}
 `;
 
 export async function buildCertificatesHtml(list: CertificateContent[], logo?: string | null): Promise<string> {
     const src = absoluteAssetUrl(logo || DEFAULT_LOGO_PATH) || DEFAULT_LOGO_PATH;
     const pages = await Promise.all(list.map(async c => {
         const qr = await QRCode.toString(c.token ? verifyUrl(c.token) : window.location.origin, {
-            type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: c.design === 'WAVES' ? '#0d6b69' : '#12305c', light: '#ffffff' },
+            type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: DESIGNS[c.design].qr, light: '#ffffff' },
         });
         return pageHtml(c, src, qr);
     }));

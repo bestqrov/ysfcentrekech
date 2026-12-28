@@ -288,15 +288,15 @@ model Certificate {
   centreId      String?   @db.ObjectId // owning centre (multi-centre), set automatically
   number        String    // e.g. "YMA AT 01/12/2026"
   token         String    // secret part of the verification link printed as QR
-  type          String    // SUCCESS | PARTICIPATION
-  design        String    // WAVES | GEOMETRIC
-  inscriptionId String    @db.ObjectId // plain references: the certificate outlives them
+  type          String    // SUCCESS | PARTICIPATION | APPRECIATION (any student, any occasion)
+  design        String    // see DESIGNS in certificates.service.ts
+  inscriptionId String?   @db.ObjectId // absent for APPRECIATION. Plain references: the certificate outlives them
   studentId     String    @db.ObjectId
-  category      String    // training as written on the registration
+  category      String    // training as written on the registration, or "Appréciation"
   studentName   String    // as printed (Arabic)
   gender        String    // F | M (Arabic wording)
   cin           String?
-  trainingName  String    // as printed (Arabic)
+  trainingName  String    // as printed (Arabic): the training, or the occasion
   hours         Int?
   startDate     String?   // YYYY-MM-DD
   endDate       String?

@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { Loader2, RotateCcw } from 'lucide-react';
-import { CertificateContent, CertificateDesign, certificatesService, DESIGN_LABELS } from '@/lib/certificates';
+import { CertificateContent, CertificateDesign, certificatesService } from '@/lib/certificates';
 import { CertificateTexts, DEFAULT_TEXTS, TEXT_FIELDS, TEXT_GROUPS, TextField, textProblem, withDefaults } from '@/lib/certificateTexts';
 import CertificatePreview from './CertificatePreview';
+import DesignPicker from './DesignPicker';
 
 const SAMPLE: CertificateContent = {
     type: 'SUCCESS', design: 'WAVES', studentName: 'الاسم الكامل', gender: 'F', cin: 'X000000', trainingName: 'اسم التكوين', hours: 120,
@@ -26,7 +27,8 @@ export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) 
     const standard = TEXT_FIELDS.every(f => draft[f.key] === DEFAULT_TEXTS[f.key]);
 
     const change = (f: TextField, value: string) => { setMessage(null); setDraft(d => ({ ...d, [f.key]: value })); };
-    const focus = (f: TextField) => { setShow(f.show || {}); if (f.show?.design) setDesign(f.show.design); };
+    // The design shown changes only when the current one does not print this text
+    const focus = (f: TextField) => { setShow(f.show || {}); if (f.designs && !f.designs.includes(design)) setDesign(f.designs[0]); };
     const save = async () => {
         const wrong = TEXT_FIELDS.find(f => textProblem(f, draft[f.key]));
         if (wrong) { setMessage({ ok: false, text: `${wrong.label} : ${textProblem(wrong, draft[wrong.key])}` }); return; }
@@ -74,13 +76,8 @@ export default function CertificateTextsEditor({ texts, logo, onSaved }: Props) 
             </div>
 
             <div className="space-y-4 lg:sticky lg:top-4 phone:order-1">
-                <div className="flex gap-3">
-                    {(Object.keys(DESIGN_LABELS) as CertificateDesign[]).map(d => (
-                        <button key={d} type="button" aria-pressed={design === d} onClick={() => setDesign(d)}
-                            className={`flex-1 py-2 rounded-lg border font-semibold text-sm ${design === d ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{DESIGN_LABELS[d]}</button>
-                    ))}
-                </div>
-                <CertificatePreview logo={logo} content={{ ...SAMPLE, ...show, design, texts: draft }} />
+                <DesignPicker value={design} onChange={setDesign} />
+                <CertificatePreview logo={logo} content={{ ...SAMPLE, ...show, ...(show.type === 'APPRECIATION' && { trainingName: 'المناسبة', cin: null, hours: null, startDate: null, endDate: null }), design, texts: draft }} />
                 <p className="text-sm text-gray-600">Les mots entre accolades, comme {'{cin}'}, sont remplacés automatiquement. Un texte vide n&apos;est pas imprimé. Les attestations déjà délivrées gardent leurs textes.</p>
                 {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>{message.text}</p>}
                 <div className="flex flex-wrap gap-3">

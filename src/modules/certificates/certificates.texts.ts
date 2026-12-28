@@ -7,11 +7,12 @@ interface Rule { max: number; required?: boolean; needs?: string[] }
 const TITLE: Rule = { max: 30, required: true };
 const MENTION: Rule = { max: 20, required: true };
 const RULES: Record<string, Rule> = {
-    titleSuccess: TITLE, titleParticipation: TITLE,
-    medalSuccess: { max: 12 }, medalParticipation: { max: 12 },
+    titleSuccess: TITLE, titleParticipation: TITLE, titleAppreciation: TITLE,
+    medalSuccess: { max: 12 }, medalParticipation: { max: 12 }, medalAppreciation: { max: 12 },
     introWaves: { max: 90 }, introGeometric: { max: 90 },
     cinF: { max: 90, needs: ['cin'] }, cinM: { max: 90, needs: ['cin'] },
     successF: { max: 90 }, successM: { max: 90 }, participationF: { max: 90 }, participationM: { max: 90 },
+    appreciationF: { max: 90 }, appreciationM: { max: 90 },
     mention: { max: 60, needs: ['mention'] }, hours: { max: 60, needs: ['heures'] },
     period: { max: 60, needs: ['debut', 'fin'] }, periodStart: { max: 60, needs: ['debut'] }, periodEnd: { max: 60, needs: ['fin'] },
     signature: { max: 40 }, dateLabel: { max: 40 }, issuedOn: { max: 40, needs: ['date'] }, scan: { max: 40 },
@@ -19,6 +20,7 @@ const RULES: Record<string, Rule> = {
 };
 
 export type CertificateTexts = Record<string, string>;
+export const TITLE_KEYS: Record<string, string> = { SUCCESS: 'titleSuccess', PARTICIPATION: 'titleParticipation', APPRECIATION: 'titleAppreciation' };
 
 export const getCertificateTexts = async (): Promise<CertificateTexts> => ((await getSettings()).certificateTexts as CertificateTexts | null) || {};
 

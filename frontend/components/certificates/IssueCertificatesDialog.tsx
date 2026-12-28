@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Printer, X } from 'lucide-react';
 import { dh } from '@/lib/installments';
 import {
-    Certificate, CertificateDesign, CertificateType, certificatesService, DESIGN_LABELS, Gender, MENTIONS, printCertificates, TYPE_LABELS,
+    Certificate, CertificateDesign, CertificateType, certificatesService, Gender, MENTIONS, printCertificates, TYPE_LABELS,
 } from '@/lib/certificates';
-import { CertificateTexts } from '@/lib/certificateTexts';
+import { CertificateTexts, OCCASIONS, withDefaults } from '@/lib/certificateTexts';
 import CertificatePreview from './CertificatePreview';
+import DesignPicker from './DesignPicker';
 
 export interface Trainee {
-    inscriptionId: string;
+    inscriptionId: string; // '' = student chosen outside a training: APPRECIATION only
     studentId: string;
     name: string;
     category: string;
@@ -20,7 +21,7 @@ export interface Trainee {
 }
 
 interface Props {
-    trainees: Trainee[]; // all of the same training
+    trainees: Trainee[]; // all of the same training, or students
     known: Certificate[]; // earlier certificates, to start from what was typed before
     texts: Partial<CertificateTexts>; // wording chosen by the centre
     logo?: string | null;
@@ -33,11 +34,14 @@ const FIELD = 'mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white 
 const LABEL = 'block text-sm font-semibold text-gray-700';
 
 export default function IssueCertificatesDialog({ trainees, known, texts, logo, onIssued, onClose }: Props) {
+    const student = !trainees[0].inscriptionId;
     const [form, setForm] = useState(() => {
         const last = known.find(c => c.category === trainees[0].category);
         return {
-            type: (last?.type || 'SUCCESS') as CertificateType,
-            design: (known[0]?.design || 'WAVES') as CertificateDesign, // the one chosen last time
+            type: (student ? 'APPRECIATION' : last?.type || 'SUCCESS') as CertificateType,
+            // the one chosen last time for this training (or for students), then the last one of all
+            design: (last?.design || known[0]?.design || 'WAVES') as CertificateDesign,
+            title: '', phrase: '', occasion: '',
             trainingName: last?.trainingName || trainees[0].category,
             hours: last?.hours ? String(last.hours) : '',
             startDate: trainees.length === 1 ? trainees[0].date : last?.startDate || '',
@@ -54,12 +58,16 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
     const [error, setError] = useState('');
     const [issued, setIssued] = useState<Certificate[] | null>(null);
 
-    const set = (change: Partial<typeof form>) => setForm(f => ({ ...f, ...change }));
-    const setPerson = (i: number, change: Partial<(typeof people)[number]>) => { setShown(i); setPeople(list => list.map((p, k) => (k === i ? { ...p, ...change } : p))); };
+    const set = (change: Partial<typeof form>) => { setError(''); setForm(f => ({ ...f, ...change })); };
+    const setPerson = (i: number, change: Partial<(typeof people)[number]>) => { setError(''); setShown(i); setPeople(list => list.map((p, k) => (k === i ? { ...p, ...change } : p))); };
     const owing = people.filter(p => p.remaining > 0);
     const person = people[shown];
 
+    const free = form.type === 'APPRECIATION';
+    const standard = withDefaults(texts);
+
     const save = async () => {
+        if (free && !form.occasion.trim()) { setError("Écrivez l'occasion"); return; }
         if (people.some(p => !p.printed.trim())) { setError('Écrivez le nom de chaque stagiaire'); return; }
         const missing = people.find(p => !p.gender);
         if (missing) { setError(`Choisissez Mme ou M. pour ${missing.name}`); return; }
@@ -68,7 +76,8 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
         try {
             setIssued(await certificatesService.issue({
                 ...form,
-                people: people.map(p => ({ inscriptionId: p.inscriptionId, name: p.printed, gender: p.gender, mention: form.type === 'SUCCESS' ? p.mention : '' })),
+                trainingName: free ? form.occasion : form.trainingName,
+                people: people.map(p => ({ studentId: p.studentId, inscriptionId: p.inscriptionId, name: p.printed, gender: p.gender, mention: form.type === 'SUCCESS' ? p.mention : '' })),
             }));
             onIssued();
         } catch (e: any) {
@@ -99,26 +108,39 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
                 ) : (
                     <div className="overflow-y-auto p-6 phone:p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6">
                         <div className="space-y-4">
-                            <div className="grid grid-cols-2 gap-3">
+                            {!student && <div className="grid grid-cols-3 gap-2">
                                 {(Object.keys(TYPE_LABELS) as CertificateType[]).map(t => (
                                     <button key={t} type="button" aria-pressed={form.type === t} onClick={() => set({ type: t })}
-                                        className={`py-2.5 rounded-lg border font-semibold ${form.type === t ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{TYPE_LABELS[t].fr}</button>
+                                        className={`py-2.5 px-1 rounded-lg border font-semibold phone:text-sm ${form.type === t ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{TYPE_LABELS[t].fr}</button>
                                 ))}
-                            </div>
-                            <label className={LABEL}>Formation, en arabe
-                                <input dir="auto" value={form.trainingName} maxLength={90} onChange={e => set({ trainingName: e.target.value })} className={FIELD} />
-                            </label>
+                            </div>}
+                            {free ? (
+                                <>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {OCCASIONS.map(o => (
+                                            <button key={o.label} type="button" onClick={() => set({ title: o.title, phrase: o.phrase, occasion: o.occasion })} className="px-3 py-1.5 rounded-full border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">{o.label}</button>
+                                        ))}
+                                    </div>
+                                    <label className={LABEL}>Titre<input dir="rtl" value={form.title} maxLength={30} placeholder={standard.titleAppreciation} onChange={e => set({ title: e.target.value })} className={FIELD} /></label>
+                                    <label className={LABEL}>Phrase<input dir="rtl" value={form.phrase} maxLength={90} placeholder={person.gender === 'F' ? standard.appreciationF : standard.appreciationM} onChange={e => set({ phrase: e.target.value })} className={FIELD} /></label>
+                                    <label className={LABEL}>Occasion, en arabe<input dir="rtl" value={form.occasion} maxLength={90} onChange={e => set({ occasion: e.target.value })} className={FIELD} /></label>
+                                </>
+                            ) : (
+                                <label className={LABEL}>Formation, en arabe
+                                    <input dir="auto" value={form.trainingName} maxLength={90} onChange={e => set({ trainingName: e.target.value })} className={FIELD} />
+                                </label>
+                            )}
                             <div className="grid grid-cols-2 gap-3">
-                                <label className={LABEL}>Début<input type="date" value={form.startDate} onChange={e => set({ startDate: e.target.value })} className={FIELD} /></label>
+                                {!free && <><label className={LABEL}>Début<input type="date" value={form.startDate} onChange={e => set({ startDate: e.target.value })} className={FIELD} /></label>
                                 <label className={LABEL}>Fin<input type="date" value={form.endDate} onChange={e => set({ endDate: e.target.value })} className={FIELD} /></label>
-                                <label className={LABEL}>Nombre d&apos;heures<input type="number" min="1" value={form.hours} onChange={e => set({ hours: e.target.value })} className={FIELD} /></label>
+                                <label className={LABEL}>Nombre d&apos;heures<input type="number" min="1" value={form.hours} onChange={e => set({ hours: e.target.value })} className={FIELD} /></label></>}
                                 <label className={LABEL}>Délivrée le<input type="date" value={form.issuedOn} onChange={e => set({ issuedOn: e.target.value })} className={FIELD} /></label>
                             </div>
                             <div>
-                                <p className={LABEL}>{people.length === 1 ? 'Stagiaire' : 'Stagiaires'} (nom en arabe)</p>
+                                <p className={LABEL}>{student ? 'Élève' : 'Stagiaire'}{people.length > 1 && 's'} (nom en arabe)</p>
                                 <div className="mt-1 divide-y divide-gray-100 border border-gray-200 rounded-lg max-h-72 overflow-y-auto">
                                     {people.map((p, i) => (
-                                        <div key={p.inscriptionId} className={`p-3 ${shown === i && people.length > 1 ? 'bg-blue-50/60' : ''}`} onFocus={() => setShown(i)}>
+                                        <div key={p.inscriptionId || p.studentId} className={`p-3 ${shown === i && people.length > 1 ? 'bg-blue-50/60' : ''}`} onFocus={() => setShown(i)}>
                                             {people.length > 1 && <p className="text-sm text-gray-600 mb-1">{p.name}</p>}
                                             <input dir="auto" aria-label={`Nom en arabe de ${p.name}`} value={p.printed} maxLength={70} onChange={e => setPerson(i, { printed: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white" />
                                             <div className="flex gap-2 mt-2">
@@ -140,21 +162,14 @@ export default function IssueCertificatesDialog({ trainees, known, texts, logo, 
                         </div>
 
                         <div className="space-y-4">
-                            <div className="flex items-center gap-3">
-                                <span className="text-sm font-semibold text-gray-700">Modèle</span>
-                                {(Object.keys(DESIGN_LABELS) as CertificateDesign[]).map(d => (
-                                    <button key={d} type="button" aria-pressed={form.design === d} onClick={() => set({ design: d })}
-                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border font-semibold text-sm ${form.design === d ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
-                                        <span className="w-6 h-4 rounded-sm" style={{ background: d === 'WAVES' ? 'linear-gradient(160deg,#0d6b69 35%,#e0a526 35% 48%,#fff 48%)' : 'linear-gradient(100deg,#12305c 28%,#fff 28% 72%,#2f7468 72%)', boxShadow: '0 0 0 1px #cbd5e1' }} />
-                                        {DESIGN_LABELS[d]}
-                                    </button>
-                                ))}
-                            </div>
+                            <DesignPicker value={form.design} onChange={design => set({ design })} />
                             <CertificatePreview logo={logo} content={{
-                                type: form.type, design: form.design, trainingName: form.trainingName, hours: Number(form.hours) || null, startDate: form.startDate, endDate: form.endDate,
-                                issuedOn: form.issuedOn, studentName: person.printed, gender: person.gender || 'M', cin: person.cin, mention: person.mention, number: 'APERÇU', texts,
+                                type: form.type, design: form.design,
+                                ...(free ? { trainingName: form.occasion } : { trainingName: form.trainingName, hours: Number(form.hours) || null, startDate: form.startDate, endDate: form.endDate, cin: person.cin }),
+                                issuedOn: form.issuedOn, studentName: person.printed, gender: person.gender || 'M', mention: person.mention, number: 'APERÇU',
+                                texts: { ...texts, ...(free && form.title.trim() && { titleAppreciation: form.title }), ...(free && form.phrase.trim() && { appreciationF: form.phrase, appreciationM: form.phrase }) },
                             }} />
-                            {owing.length > 0 && (
+                            {!free && owing.length > 0 && (
                                 <div className="flex gap-2 rounded-lg bg-orange-50 text-orange-900 p-3 text-sm">
                                     <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                                     <p><b>Paiement incomplet :</b> {owing.map(p => `${p.name} (reste ${dh(p.remaining)})`).join(', ')}. Vous pouvez quand même délivrer {people.length === 1 ? "l'attestation" : 'les attestations'}.</p>
