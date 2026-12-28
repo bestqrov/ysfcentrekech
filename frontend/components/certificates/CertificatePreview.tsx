@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { buildCertificatesHtml, CertificateContent } from '@/lib/certificates';
+import { fitStyledTexts } from '@/lib/certificateStyles';
 
 const WIDTH = 1122.5, HEIGHT = 793; // A4 landscape in CSS pixels
 
@@ -28,7 +29,8 @@ export default function CertificatePreview({ content, logo }: { content: Certifi
 
     return (
         <div ref={box} className="w-full overflow-hidden rounded-lg border border-gray-200 bg-white" style={{ height: scale ? HEIGHT * scale : undefined, aspectRatio: '297 / 210' }}>
-            <iframe title="Aperçu de l'attestation" srcDoc={html} scrolling="no" tabIndex={-1} className="border-0 pointer-events-none origin-top-left"
+            <iframe title="Aperçu de l'attestation" srcDoc={html} scrolling="no" tabIndex={-1}
+                onLoad={e => { const doc = e.currentTarget.contentDocument; doc?.fonts.ready.then(() => { if (doc.defaultView) fitStyledTexts(doc); }); }} className="border-0 pointer-events-none origin-top-left"
                 style={{ width: WIDTH, height: HEIGHT, transform: `scale(${scale || 0.5})` }} />
         </div>
     );

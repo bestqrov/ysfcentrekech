@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import api from './api';
 import { absoluteAssetUrl, DEFAULT_LOGO_PATH } from './branding';
 import { ART, CertificateDesign, DESIGNS, esc, fit, widthOf } from './certificateDesigns';
+import { familyOf, fitStyledTexts, FONT_FACES, readStyle, Styled, TALL } from './certificateStyles';
 import { AllTexts, CertificateTexts, dirOf, Language, TextKey, withDefaults } from './certificateTexts';
 
 export type { CertificateDesign };
@@ -88,18 +89,25 @@ const visible = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/
 // One printed line, never two: the page has no room to spare
 const line = (html: string, chars: number, cls = '', size = 22) => (html ? `<p class="${cls}" style="white-space:nowrap;font-size:${fit(visible(html), size, chars)}px">${html}</p>` : '');
 
+// The text in its own font and size, when they were changed
+const styled = (t: CertificateTexts, key: Styled, html: string) => {
+    const { font, size } = readStyle(t[`${key}Style`]);
+    return html && (font || size !== 100) ? `<span class="fx${font && TALL.includes(font) ? ' tall' : ''}" style="${font ? `font-family:${familyOf(font)};` : ''}font-size:${size / 100}em">${html}</span>` : html;
+};
+
 // Sentences agree with the trainee (لإتمامها / لإتمامه)
 const sentences = (c: CertificateContent) => {
     const t = withDefaults(c.texts, c.language || 'AR');
     const her = c.gender === 'F';
     const dates = { debut: bdi(arabicDate(c.startDate)), fin: bdi(arabicDate(c.endDate)) };
-    const period = c.startDate && c.endDate ? t.period : c.endDate ? t.periodEnd : c.startDate ? t.periodStart : '';
+    const period = c.startDate && c.endDate ? 'period' : c.endDate ? 'periodEnd' : c.startDate ? 'periodStart' : null;
+    const cin = her ? 'cinF' : 'cinM', reason = KEYS[c.type][c.gender || 'M'];
     const mention = c.type === 'SUCCESS' && c.mention && c.mention in MENTIONS ? t[c.mention as keyof CertificateTexts] : '';
     return {
-        cin: c.cin ? fill(her ? t.cinF : t.cinM, { cin: bdi(c.cin) }) : '',
-        reason: fill(t[KEYS[c.type][c.gender || 'M']]),
-        mention: mention ? fill(t.mention, { mention: `<b>${esc(mention)}</b>` }) : '',
-        details: [c.hours ? fill(t.hours, { heures: hoursText(c.hours, c.language || 'AR') }) : '', fill(period, dates)].filter(Boolean).join(comma(c)),
+        cin: c.cin ? styled(t, cin, fill(t[cin], { cin: bdi(c.cin) })) : '',
+        reason: styled(t, reason as Styled, fill(t[reason])),
+        mention: mention ? styled(t, 'mention', fill(t.mention, { mention: `<b>${esc(mention)}</b>` })) : '',
+        details: [c.hours ? styled(t, 'hours', fill(t.hours, { heures: hoursText(c.hours, c.language || 'AR') })) : '', period ? styled(t, period, fill(t[period], dates)) : ''].filter(Boolean).join(comma(c)),
     };
 };
 
@@ -108,44 +116,45 @@ const pageHtml = (c: CertificateContent, logo: string, qr: string) => {
     const t = withDefaults(c.texts, c.language || 'AR');
     const title = titleOf(c);
     const issued = bdi(arabicDate(c.issuedOn));
-    const small = (text: string, chars: number, values = {}) => (text ? `<small style="white-space:nowrap;font-size:${fit(visible(fill(text, values)), 15, chars)}px">${fill(text, values)}</small>` : '');
-    const under = (text: string) => `<span style="white-space:nowrap;font-size:${fit(text, 19, 28)}px">${esc(text)}</span>`;
-    const code = `<div class="qr">${qr}${small(t.scan, 26)}<small>${bdi(c.number)}</small></div>`;
+    const small = (key: 'scan' | 'issuedOn', chars: number, values = {}, text = t[key]) => (text ? `<small style="white-space:nowrap;font-size:${fit(visible(fill(text, values)), 15, chars)}px">${styled(t, key, fill(text, values))}</small>` : '');
+    const under = (key: 'signature' | 'dateLabel', text = t[key]) => `<span class="under" style="white-space:nowrap;font-size:${fit(text, 19, 28)}px">${styled(t, key, esc(text))}</span>`;
+    const code = `<div class="qr">${qr}${small('scan', 26)}<small>${bdi(c.number)}</small></div>`;
     const mark = c.image ? `<div class="marks"><img class="logo" src="${esc(logo)}" alt=""><img class="logo" src="${esc(c.image)}" alt=""></div>` : `<img class="logo" src="${esc(logo)}" alt="">`;
-    const heading = (size: number, chars: number) => `<h1 style="font-size:${fit(title, size, chars)}px">${esc(title)}</h1>`;
-    const name = (chars: number) => `<h2 style="font-size:${fit(c.studentName, 56, chars)}px">${esc(c.studentName)}</h2>${line(s.cin, 85, 'cin', 18)}`;
+    const heading = (size: number, chars: number) => `<h1 style="font-size:${fit(title, size, chars)}px">${styled(t, KEYS[c.type].title as Styled, esc(title))}</h1>`;
+    const name = (chars: number) => `<h2 style="font-size:${fit(c.studentName, 56, chars)}px">${styled(t, 'name', esc(c.studentName))}</h2>${line(s.cin, 85, 'cin', 18)}`;
     // Date on its own line, code in the middle; or, when a medal is in the middle, date under the signature
-    const at = (cls: string, text: string, size: number, chars: number, values = {}) => (text ? `<p class="${cls}" style="font-size:${fit(visible(fill(text, values)), size, chars)}px">${fill(text, values)}</p>` : '');
+    const at = (cls: string, key: Styled, text: string, size: number, chars: number, values = {}) => (text ? `<p class="${cls}" style="font-size:${fit(visible(fill(text, values)), size, chars)}px">${styled(t, key, fill(text, values))}</p>` : '');
+    const training = styled(t, 'training', esc(c.trainingName));
     const footer = c.design === 'SCHOOL' ? `<div class="middle">${code}</div>` : c.design === 'WAVES' || c.design === 'ELEGANT' || c.design === 'BURGUNDY'
-        ? `<div class="sign right"><em></em>${under(t.signature)}</div><div class="middle">${code}</div><div class="sign left"><em>${issued}</em>${under(t.dateLabel)}</div>`
-        : `<div class="sign right"><em></em>${under(t.signature)}${small(t.issuedOn, 34, { date: issued })}</div><div class="sign left">${code}</div>`;
-    const banner = `<div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${esc(c.trainingName)}</div><div class="dots"></div>
+        ? `<div class="sign right"><em></em>${under('signature')}</div><div class="middle">${code}</div><div class="sign left"><em>${issued}</em>${under('dateLabel')}</div>`
+        : `<div class="sign right"><em></em>${under('signature')}${small('issuedOn', 34, { date: issued })}</div><div class="sign left">${code}</div>`;
+    const banner = `<div class="dots"></div><div class="band" style="font-size:${fit(c.trainingName, 30, 46)}px">${training}</div><div class="dots"></div>
 ${line([s.mention, s.details].filter(Boolean).join(comma(c)), 95)}`;
-    const plain = `${name(22)}${line(s.reason, 72)}<h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${esc(c.trainingName)}</h3>${line(s.details, 72)}${line(s.mention, 72)}`;
-    const intro = line(fill(t.introGeometric), 72);
+    const plain = `${name(22)}${line(s.reason, 72)}<h3 style="font-size:${fit(c.trainingName, 36, 34)}px">${training}</h3>${line(s.details, 72)}${line(s.mention, 72)}`;
+    const intro = line(styled(t, 'introGeometric', fill(t.introGeometric)), 72);
     const body: Record<CertificateDesign, () => string> = {
-        WAVES: () => `<div class="in">${mark}<div class="title"${widthOf(title) > 16 ? ' style="width:690px"' : ''}><i></i><i></i>${heading(58, widthOf(title) > 16 ? 19 : 14)}</div>${line(fill(t.introWaves), 70)}${name(24)}${line(s.reason, 70)}${banner}</div>`,
+        WAVES: () => `<div class="in">${mark}<div class="title"${widthOf(title) > 16 ? ' style="width:690px"' : ''}><i></i><i></i>${heading(58, widthOf(title) > 16 ? 19 : 14)}</div>${line(styled(t, 'introWaves', fill(t.introWaves)), 70)}${name(24)}${line(s.reason, 70)}${banner}</div>`,
         GEOMETRIC: () => `<div class="in">${mark}${heading(74, 20)}${intro}${plain}</div>`,
         ELEGANT: () => `<div class="in">${mark}${heading(66, 21)}${intro}${plain}</div>`,
         CRIMSON: () => `<div class="top"><span class="plate">${mark}</span>${heading(66, 23)}</div><div class="in">${intro}${plain}</div>`,
-        ROYAL: () => `<div class="top">${heading(66, 19)}</div>${intro ? `<div class="pill">${line(fill(t.introGeometric), 54)}</div>` : ''}<div class="in">${mark}${plain}</div>`,
+        ROYAL: () => `<div class="top">${heading(66, 19)}</div>${intro ? `<div class="pill">${line(styled(t, 'introGeometric', fill(t.introGeometric)), 54)}</div>` : ''}<div class="in">${mark}${plain}</div>`,
         BURGUNDY: () => `<div class="top"><span class="plate">${mark}</span></div><div class="side">${heading(54, 15)}</div><div class="in">${intro}${name(24)}${line(s.reason, 95)}${banner}</div>`,
         // Every text sits where it is on the paper of the school
         SCHOOL: () => [
-            at('s-title', title, 74, 35), at('s-intro', t.schoolIntro, 38, 26), at('s-name', c.studentName, 50, 28), at('s-text', t.schoolSentence, 35, 82), at('s-in', c.trainingName, 36, 26),
-            at('s-sign', t.schoolSignature, 28, 20), at('s-place', t.schoolPlace, 28, 46, { ville: '......................' }), at('s-date', t.schoolDate, 28, 24, { date: issued }),
+            at('s-title', 'schoolTitle', title, 74, 35), at('s-intro', 'schoolIntro', t.schoolIntro, 38, 26), at('s-name', 'name', c.studentName, 50, 28), at('s-text', 'schoolSentence', t.schoolSentence, 35, 82), at('s-in', 'training', c.trainingName, 36, 26),
+            at('s-sign', 'schoolSignature', t.schoolSignature, 28, 20), at('s-place', 'schoolPlace', t.schoolPlace, 28, 46, { ville: '......................' }), at('s-date', 'schoolDate', t.schoolDate, 28, 24, { date: issued }),
         ].join(''),
     };
-    return `<section class="sheet"><div class="page ${c.design.toLowerCase()}" dir="${dirOf(c.language || 'AR')}">${ART[c.design](medalWord(c), c.image)}${body[c.design]()}${footer}</div></section>`;
+    const medal = readStyle(t[`${KEYS[c.type].medal as Styled}Style`]);
+    const art = ART[c.design](medalWord(c), c.image).replace(/ font-size="(\d+)"(?= data-room)/, (all, n) => (medal.font || medal.size !== 100 ? ` style="${medal.font ? `font-family:${familyOf(medal.font)};` : ''}font-size:${(n * medal.size) / 100}px"` : all));
+    return `<section class="sheet"><div class="page ${c.design.toLowerCase()}" dir="${dirOf(c.language || 'AR')}">${art}${body[c.design]()}${footer}</div></section>`;
 };
 
 // Drawn at 1400 × 990 and scaled to A4 landscape (297 × 210 mm). With zoom, not a
 // transform: the browser splits pages on the unscaled size of a transformed block and
 // drops the signature and number from every page but the last.
 const CSS = (origin: string) => `
-@font-face{font-family:Cairo;src:url(${origin}/assets/fonts/cairo-arabic-400-800.woff2);font-weight:400 800;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:Cairo;src:url(${origin}/assets/fonts/cairo-latin-400-800.woff2);font-weight:400 800;unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:Cinzel;src:url(${origin}/assets/fonts/cinzel-latin-700-normal.woff2);font-weight:700;unicode-range:U+0000-00FF,U+2000-206F}
+${FONT_FACES(origin)}
 @page{size:A4 landscape;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Cairo,Tahoma,sans-serif;color:#3a4650;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -172,7 +181,7 @@ h2{white-space:nowrap}.cin{font-size:18px}p:empty{display:none}
 .marks-bg{position:absolute;inset:0;opacity:.07;overflow:hidden}.marks-bg img{position:absolute;width:200px;height:200px;object-fit:contain;transform:rotate(-9deg);mix-blend-mode:multiply}
 .badge{position:absolute;left:699px;top:60px;width:204px;height:204px;object-fit:contain}
 .school p{position:absolute;left:100px;right:100px;text-align:center;white-space:nowrap;line-height:60px;color:#000;font-family:Helvetica,Arial,sans-serif}.school[dir=rtl] p{font-family:Cairo,Tahoma,sans-serif}
-.school .s-title{left:50px;right:50px;top:292px;font-family:Cinzel,Cairo,serif;font-weight:700;color:#0a2a6c}.school .s-intro{top:367px;font-weight:700;letter-spacing:.13em;color:#1b93a4}.school[dir=rtl] .s-intro{letter-spacing:0}.school[dir=rtl] .s-title{top:284px}.school[dir=rtl] .s-intro{top:371px}
+.school .s-title{left:50px;right:50px;top:292px;font-family:Cinzel,Cairo,serif;font-weight:700;color:#0a2a6c}.school .s-intro{left:415px;right:415px;top:367px;font-weight:700;letter-spacing:.13em;color:#1b93a4}.school[dir=rtl] .s-intro{letter-spacing:0}.school[dir=rtl] .s-title{top:284px}.school[dir=rtl] .s-intro{top:371px}
 .school .s-name{top:476px;font-family:Cairo,sans-serif;font-weight:800;color:#0a2a6c}.school .s-text{top:562px}.school .s-in{top:660px;font-family:Cairo,sans-serif;font-weight:700;color:#1b93a4}
 .school .s-sign{left:120px;right:auto;width:340px;top:842px}.school .s-place,.school .s-date{left:983px;right:auto;width:340px;text-align:start}.school .s-place{top:auto;bottom:134px;line-height:34px;white-space:normal;overflow-wrap:anywhere}.school .s-date{top:847px}
 .school .middle{position:absolute;left:600px;width:200px;top:776px;text-align:center;color:#0a2a6c}
@@ -215,5 +224,6 @@ export async function printCertificates(list: CertificateContent[], logo?: strin
     const ready = Promise.all([win.document.fonts?.ready, ...Array.from(win.document.images).map(i => (i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })))]);
     // Never wait more than 4 s for a slow logo
     await Promise.race([ready, new Promise(r => setTimeout(r, 4000))]);
+    fitStyledTexts(win.document);
     setTimeout(() => win.print(), 300);
 }

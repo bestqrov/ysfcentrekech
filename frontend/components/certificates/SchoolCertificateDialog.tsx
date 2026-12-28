@@ -6,6 +6,8 @@ import { Certificate, certificatesService } from '@/lib/certificates';
 import { AllTexts, CertificateTexts, Language, LANGUAGES, printedFields, textProblem, withDefaults } from '@/lib/certificateTexts';
 import { CertificateImage } from '@/lib/certificateImages';
 import { CertificateDesign } from '@/lib/certificateDesigns';
+import { changedStyles, styleKeyOf } from '@/lib/certificateStyles';
+import CommonStyles from './CommonStyles';
 import CertificatePreview from './CertificatePreview';
 import CertificateTextInput from './CertificateTextInput';
 import DesignPicker from './DesignPicker';
@@ -52,6 +54,7 @@ export default function SchoolCertificateDialog({ students, known, texts, images
     const draft: CertificateTexts = { ...centre, ...own[language] };
     const printed: CertificateTexts = { ...draft, schoolPlace: city.trim() ? draft.schoolPlace.replace('{ville}', city.trim()) : draft.schoolPlace };
     const fields = printedFields({ type: 'TEST', design: 'SCHOOL', genders: [], mentions: [], withCin: false });
+    const setTexts = (change: Partial<CertificateTexts>) => { setError(''); setOwn(o => ({ ...o, [language]: { ...o[language], ...change } })); };
     const person = people[shown];
     const several = people.length > 1;
 
@@ -84,7 +87,7 @@ export default function SchoolCertificateDialog({ students, known, texts, images
         try {
             setIssued((await certificatesService.issue({
                 type: 'TEST', language, issuedOn, imageId: picture?.id,
-                texts: Object.fromEntries(fields.filter(f => printed[f.key].trim() !== centre[f.key]).map(f => [f.key, printed[f.key]])),
+                texts: { ...Object.fromEntries(fields.filter(f => printed[f.key].trim() !== centre[f.key]).map(f => [f.key, printed[f.key]])), ...changedStyles(printed, centre) },
                 people: people.map(p => ({ studentId: p.studentId, name: p.printed, training: p.test })),
             })).map(c => ({ ...c, image: picture?.data })));
             onIssued();
@@ -144,8 +147,9 @@ export default function SchoolCertificateDialog({ students, known, texts, images
                                 <summary className="px-4 py-3 cursor-pointer font-bold text-gray-900">Titre et textes</summary>
                                 <div className="px-4 pb-4 space-y-3">
                                     <p className="text-sm text-gray-600">Pour {several ? 'ces certificats' : 'ce certificat'} seulement. Pour tous les suivants, utilisez l&apos;onglet Textes.</p>
+                                    <CommonStyles texts={draft} training="Test ou niveau" onChange={setTexts} />
                                     {fields.map(f => <CertificateTextInput key={f.key} id={`own-${f.key}`} field={f} language={language} value={draft[f.key]} original={centre[f.key]}
-                                        onChange={v => { setError(''); setOwn(o => ({ ...o, [language]: { ...o[language], [f.key]: v } })); }} />)}
+                                        onChange={v => setTexts({ [f.key]: v })} style={draft[styleKeyOf(f.key)!]} originalStyle={centre[styleKeyOf(f.key)!]} onStyle={v => setTexts({ [styleKeyOf(f.key)!]: v })} />)}
                                 </div>
                             </details>
                         </div>

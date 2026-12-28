@@ -8,6 +8,8 @@ import {
 } from '@/lib/certificates';
 import { AllTexts, CertificateTexts, dirOf, Language, LANGUAGES, OCCASIONS, printedFields, TextKey, textProblem, withDefaults } from '@/lib/certificateTexts';
 import { CertificateImage } from '@/lib/certificateImages';
+import { changedStyles, styleKeyOf } from '@/lib/certificateStyles';
+import CommonStyles from './CommonStyles';
 import CertificatePreview from './CertificatePreview';
 import CertificateTextInput from './CertificateTextInput';
 import DesignPicker from './DesignPicker';
@@ -117,7 +119,7 @@ export default function IssueCertificatesDialog({ trainees, known: earlier, text
                 ...form,
                 trainingName: free ? form.occasion : form.trainingName,
                 // Only the texts that are printed and differ from those of the centre
-                texts: Object.fromEntries(fields.filter(f => printed[f.key].trim() !== centre[f.key]).map(f => [f.key, printed[f.key]])),
+                texts: { ...Object.fromEntries(fields.filter(f => printed[f.key].trim() !== centre[f.key]).map(f => [f.key, printed[f.key]])), ...changedStyles(printed, centre) },
                 people: people.map(p => ({ studentId: p.studentId, inscriptionId: p.inscriptionId, name: p.printed, gender: p.gender, mention: form.type === 'SUCCESS' ? p.mention : '' })),
             })).map(c => ({ ...c, image })));
             onIssued();
@@ -202,7 +204,9 @@ export default function IssueCertificatesDialog({ trainees, known: earlier, text
                                 <summary className="px-4 py-3 cursor-pointer font-bold text-gray-900">Titre et textes</summary>
                                 <div className="px-4 pb-4 space-y-3">
                                     <p className="text-sm text-gray-600">Pour {people.length === 1 ? 'cette attestation' : 'ces attestations'} seulement. Pour toutes les suivantes, utilisez l&apos;onglet Textes.</p>
-                                    {fields.map(f => <CertificateTextInput key={f.key} id={`own-${f.key}`} field={f} language={language} value={printed[f.key]} original={centre[f.key]} onChange={v => setTexts({ [f.key as TextKey]: v })} />)}
+                                    <CommonStyles texts={printed} training={free ? 'Occasion' : 'Formation'} onChange={setTexts} />
+                                    {fields.map(f => <CertificateTextInput key={f.key} id={`own-${f.key}`} field={f} language={language} value={printed[f.key]} original={centre[f.key]} onChange={v => setTexts({ [f.key as TextKey]: v })}
+                                        style={printed[styleKeyOf(f.key)!]} originalStyle={centre[styleKeyOf(f.key)!]} onStyle={v => setTexts({ [styleKeyOf(f.key)!]: v })} />)}
                                 </div>
                             </details>
                         </div>

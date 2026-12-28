@@ -6,6 +6,8 @@ import { CertificateContent, CertificateDesign, certificatesService } from '@/li
 import { AllTexts, CertificateTexts, DEFAULT_TEXTS, Language, LANGUAGE_IDS, LANGUAGES, TEXT_FIELDS, TEXT_GROUPS, TextField, textProblem, withDefaults } from '@/lib/certificateTexts';
 import CertificatePreview from './CertificatePreview';
 import CertificateTextInput from './CertificateTextInput';
+import { changedStyles, styleKeyOf } from '@/lib/certificateStyles';
+import CommonStyles from './CommonStyles';
 import DesignPicker from './DesignPicker';
 import LanguagePicker from './LanguagePicker';
 
@@ -34,11 +36,12 @@ export default function CertificateTextsEditor({ texts, logo, ownModel, onSaved 
 
     const draft = all[language], original = DEFAULT_TEXTS[language], words = SAMPLE_WORDS[language];
     const saved = drafts(texts);
-    const dirty = LANGUAGE_IDS.some(l => TEXT_FIELDS.some(f => all[l][f.key] !== saved[l][f.key]));
-    const standard = TEXT_FIELDS.every(f => draft[f.key] === original[f.key]);
+    const dirty = LANGUAGE_IDS.some(l => TEXT_FIELDS.some(f => all[l][f.key] !== saved[l][f.key]) || Object.keys(changedStyles(all[l], saved[l])).length > 0);
+    const standard = TEXT_FIELDS.every(f => draft[f.key] === original[f.key]) && !Object.keys(changedStyles(draft, original)).length;
     const free = show.type === 'APPRECIATION' || show.type === 'TEST';
 
     const change = (f: TextField, value: string) => { setMessage(null); setAll(a => ({ ...a, [language]: { ...a[language], [f.key]: value } })); };
+    const restyle = (change: Partial<CertificateTexts>) => { setMessage(null); setAll(a => ({ ...a, [language]: { ...a[language], ...change } })); };
     // The design shown changes only when the current one does not print this text
     const focus = (f: TextField) => {
         // Printed by every model, the school's included
@@ -55,7 +58,7 @@ export default function CertificateTextsEditor({ texts, logo, ownModel, onSaved 
         setSaving(true);
         setMessage(null);
         try {
-            const changed = Object.fromEntries(LANGUAGE_IDS.map(l => [l, Object.fromEntries(TEXT_FIELDS.filter(f => all[l][f.key].trim() !== DEFAULT_TEXTS[l][f.key]).map(f => [f.key, all[l][f.key]]))])) as AllTexts;
+            const changed = Object.fromEntries(LANGUAGE_IDS.map(l => [l, { ...Object.fromEntries(TEXT_FIELDS.filter(f => all[l][f.key].trim() !== DEFAULT_TEXTS[l][f.key]).map(f => [f.key, all[l][f.key]])), ...changedStyles(all[l], DEFAULT_TEXTS[l]) }])) as AllTexts;
             const result = await certificatesService.saveTexts(changed);
             setAll(drafts(result));
             onSaved(result);
@@ -71,11 +74,13 @@ export default function CertificateTextsEditor({ texts, logo, ownModel, onSaved 
         <div className="p-5 phone:p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6 items-start">
             <div className="space-y-6 phone:order-2">
                 <LanguagePicker value={language} onChange={setLanguage} />
+                <CommonStyles texts={draft} training="Formation, occasion ou test" onChange={restyle} />
                 {TEXT_GROUPS.map(group => (
-                    <fieldset key={group.title}>
+                    <fieldset key={group.title} className="min-w-0">
                         <legend className="font-bold text-gray-900 mb-2">{group.title}</legend>
                         <div className="space-y-3">
-                            {group.fields.map(f => <CertificateTextInput key={f.key} id={`text-${f.key}`} field={f} language={language} value={draft[f.key]} original={original[f.key]} onFocus={() => focus(f)} onChange={v => change(f, v)} />)}
+                            {group.fields.map(f => <CertificateTextInput key={f.key} id={`text-${f.key}`} field={f} language={language} value={draft[f.key]} original={original[f.key]} onFocus={() => focus(f)} onChange={v => change(f, v)}
+                                style={draft[styleKeyOf(f.key)!]} onStyle={v => restyle({ [styleKeyOf(f.key)!]: v })} />)}
                         </div>
                     </fieldset>
                 ))}

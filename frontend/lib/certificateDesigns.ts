@@ -36,7 +36,7 @@ const wavesArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990"><de
 <g transform="translate(218,183)"><path d="M-75 45L-130 225L-75 193L-44 235L-5 70Z" fill="#0a5a59"/><path d="M5 70L42 235L75 193L130 225L72 45Z" fill="#127a76"/>
 <path d="${seal(100, 9, 30)}" fill="url(#gold)"/><circle r="80" fill="url(#teal)" stroke="#ffe27a" stroke-width="3"/>
 ${[[-34, -42, 8], [0, -52, 11], [34, -42, 8], [-34, 42, 8], [0, 52, 11], [34, 42, 8]].map(([x, y, r]) => `<path d="${star(r)}" transform="translate(${x},${y})" fill="#ffd84d"/>`).join('')}
-<text y="12" text-anchor="middle" font-size="${fit(medal, 34, 7)}" font-weight="800" fill="#ffe27a">${esc(medal)}</text></g></svg>`;
+<text y="12" text-anchor="middle" font-size="${fit(medal, 34, 7)}" data-room="143" font-weight="800" fill="#ffe27a">${esc(medal)}</text></g></svg>`;
 
 const SIDE = `<path d="M0 0H130L330 235L268 312Z" fill="url(#navy)"/><path d="M0 0L268 312L160 442L0 262Z" fill="url(#green)" filter="url(#shadow)"/><path d="M48 312L160 442L0 632V368Z" fill="url(#navy)" filter="url(#shadow)"/>
 <g clip-path="url(#corner)">${Array.from({ length: 17 }, (_, i) => `<path d="M-20 ${632 + i * 26}L260 ${300 + i * 26}V${313 + i * 26}L-20 ${645 + i * 26}Z" fill="url(#stripes)"/>`).join('')}</g>`;
@@ -51,7 +51,7 @@ const geometricArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990"
 <g transform="translate(700,808)"><path d="M-28 45L-72 128L-40 120L-22 146L8 62Z" fill="url(#gold)"/><path d="M28 45L72 128L40 120L22 146L-8 62Z" fill="url(#gold)"/>
 <path d="${seal(80, 8, 18)}" fill="#1f5361" stroke="#1f5361" stroke-width="6" stroke-linejoin="round"/><circle r="62" fill="#f7f3df" stroke="#d99a1c" stroke-width="3"/><circle r="43" fill="url(#gold)"/>
 ${[-60, -30, 0, 30, 60].map(a => `<path d="${star(6)}" fill="#c9972b" transform="rotate(${a}) translate(0,-52)"/>`).join('')}
-<text y="9" text-anchor="middle" font-size="${fit(medal, 25, 5)}" font-weight="800" fill="#6b430a">${esc(medal)}</text></g></svg>`;
+<text y="9" text-anchor="middle" font-size="${fit(medal, 25, 5)}" data-room="75" font-weight="800" fill="#6b430a">${esc(medal)}</text></g></svg>`;
 
 // ---- navy and copper frame
 const COPPER = '<linearGradient id="copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d4f2a"/><stop offset=".45" stop-color="#e0a878"/><stop offset="1" stop-color="#9a5a32"/></linearGradient>';
@@ -65,7 +65,7 @@ const elegantArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990"><
 <g transform="translate(1200,190)"><path d="M-34 50L-62 176L-32 158L-8 184L10 66Z" fill="url(#copper)"/><path d="M34 50L62 176L32 158L8 184L-10 66Z" fill="#9a5a32"/>
 <path d="${seal(84, 8, 22)}" fill="url(#copper)"/><circle r="64" fill="url(#ink)" stroke="#e8b991" stroke-width="3"/>
 ${[-50, -25, 0, 25, 50].map(a => `<path d="${star(6)}" fill="#e8b991" transform="rotate(${a}) translate(0,-44)"/>`).join('')}
-<text y="13" text-anchor="middle" font-size="${fit(medal, 28, 6)}" font-weight="800" fill="#f3cdaa">${esc(medal)}</text></g></svg>`;
+<text y="13" text-anchor="middle" font-size="${fit(medal, 28, 6)}" data-room="101" font-weight="800" fill="#f3cdaa">${esc(medal)}</text></g></svg>`;
 
 // ---- red arch over gold
 const crimsonArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990"><defs>${GOLD}
@@ -78,7 +78,7 @@ const crimsonArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990"><
 <path d="M0 715Q700 1190 1400 715V990H0Z" fill="url(#sand)"/><path d="M0 0H1400V225Q700 520 0 225Z" fill="url(#red)" filter="url(#drop)"/>
 ${[42, 56, 70].map(i => `<rect x="${i}" y="${i}" width="${1400 - 2 * i}" height="${990 - 2 * i}" fill="none" stroke="url(#fade)" stroke-width="3"/>`).join('')}
 <g transform="translate(700,838)"><circle r="82" fill="none" stroke="#8a6a1c" stroke-width="2" stroke-dasharray="2 7"/><circle r="70" fill="url(#coin)" stroke="#b98a22" stroke-width="2"/><circle r="56" fill="none" stroke="#7d5c12" stroke-width="1.5" stroke-dasharray="4 4"/>
-<text y="10" text-anchor="middle" font-size="${fit(medal, 28, 6)}" font-weight="800" fill="#650414">${esc(medal)}</text></g></svg>`;
+<text y="10" text-anchor="middle" font-size="${fit(medal, 28, 6)}" data-room="101" font-weight="800" fill="#650414">${esc(medal)}</text></g></svg>`;
 
 // ---- violet and orange waves
 const ROYAL_SIDE = '<path d="M0 0H701V214H470C395 214 330 190 262 138C185 78 90 66 0 190Z" fill="url(#amber)"/><path d="M0 0H701V196H480C405 196 345 172 280 122C200 60 90 44 0 160Z" fill="url(#violet)"/><rect width="34" height="990" fill="url(#violet)"/><path d="M62 150V800M76 142V800" stroke="#f39a1d" stroke-width="4"/><path d="M0 690C110 690 170 770 260 850C350 925 440 948 560 948H701V990H0Z" fill="url(#amber)"/><path d="M0 730C100 725 160 800 250 875C340 945 440 964 560 964H701V990H0Z" fill="url(#violet)"/><path d="M0 850C90 830 170 890 260 990H0Z" fill="#3d1a94"/>';
@@ -89,7 +89,7 @@ const royalArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990"><de
 ${ROYAL_SIDE}<g transform="translate(1400,0) scale(-1,1)">${ROYAL_SIDE}</g><rect x="690" width="20" height="196" fill="#3f1899"/>
 <g transform="translate(700,842)"><path d="M-44 60H44V150H-44Z" fill="#3d1a94"/><path d="M-44 60h10V150h-10ZM34 60h10V150H34Z" fill="#f39a1d"/><path d="${seal(96, 8, 14)}" fill="url(#amber)" stroke="#f39a1d" stroke-width="5" stroke-linejoin="round"/><circle r="74" fill="url(#violet)" stroke="#ffd27a" stroke-width="3"/>
 ${[-1, 0, 1].flatMap(i => [-42, 42].map(y => `<path d="${star(i ? 8 : 10)}" transform="translate(${i * 28},${y})" fill="#ffb52e"/>`)).join('')}
-<text y="11" text-anchor="middle" font-size="${fit(medal, 32, 6)}" font-weight="800" fill="#ffd27a">${esc(medal)}</text></g></svg>`;
+<text y="11" text-anchor="middle" font-size="${fit(medal, 32, 6)}" data-room="115" font-weight="800" fill="#ffd27a">${esc(medal)}</text></g></svg>`;
 
 // ---- burgundy and gold ribbon
 const WING = '<path d="M0 0C270 44 500 150 668 318L612 344C450 190 240 66 0 0Z" fill="url(#gold)"/>';
@@ -99,7 +99,7 @@ const burgundyArt = (medal: string) => `<svg class="art" viewBox="0 0 1400 990">
 <path d="M0 972Q420 962 700 926Q980 962 1400 972V990H0Z" fill="url(#gold)"/><path d="M0 980Q420 972 700 938Q980 972 1400 980V990H0Z" fill="url(#wine)"/>
 <g transform="translate(700,290)"><path d="${seal(94, 7, 26)}" fill="url(#gold)"/><circle r="74" fill="url(#wine)" stroke="#ffe27a" stroke-width="3"/>
 ${[-1, 0, 1].flatMap(i => [-42, 42].map(y => `<path d="${star(i ? 8 : 11)}" transform="translate(${i * 30},${y})" fill="#ffd84d"/>`)).join('')}
-<text y="11" text-anchor="middle" font-size="${fit(medal, 32, 6)}" font-weight="800" fill="#ffe27a">${esc(medal)}</text></g></svg>`;
+<text y="11" text-anchor="middle" font-size="${fit(medal, 32, 6)}" data-room="115" font-weight="800" fill="#ffe27a">${esc(medal)}</text></g></svg>`;
 
 // Centres of the watermark, as on the paper of the school
 const BADGES = [[295, 315], [340, 575], [383, 826], [250, 60], [1273, 160], [1317, 405], [820, 492], [864, 744], [1350, 658], [910, 1000]];

@@ -20,6 +20,16 @@ const RULES: Record<string, Rule> = {
     PASSABLE: MENTION, ASSEZ_BIEN: MENTION, BIEN: MENTION, TRES_BIEN: MENTION, EXCELLENT: MENTION,
 };
 
+// Font and size of a text, beside it: signatureStyle: 'AMIRI:120' (% of the original), ':120', '' = original
+const FONTS = ['CAIRO', 'AMIRI', 'RUQAA', 'KUFI', 'MESSIRI', 'CINZEL', 'PLAYFAIR', 'VIBES', 'MONTSERRAT', 'ARIAL'];
+const STYLED = new Set([...Object.keys(RULES).filter(k => RULES[k] !== MENTION), 'name', 'training'].map(k => `${k}Style`));
+const checkStyle = (key: string, value: unknown): string => {
+    if (value === '') return '';
+    const [, font, size] = (typeof value === 'string' && /^([A-Z]*):(\d{2,3})$/.exec(value)) || [];
+    if (size === undefined || (font && !FONTS.includes(font)) || Number(size) < 60 || Number(size) > 150) throw new Error(`Police ou taille invalide : ${key}`);
+    return `${font}:${size}`;
+};
+
 export type CertificateTexts = Record<string, string>;
 export const TITLE_KEYS: Record<string, string> = { SUCCESS: 'titleSuccess', PARTICIPATION: 'titleParticipation', APPRECIATION: 'titleAppreciation', TEST: 'schoolTitle' };
 
@@ -36,6 +46,7 @@ export const checkTexts = (body: any): CertificateTexts => {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Textes invalides');
     const texts: CertificateTexts = {};
     for (const [key, value] of Object.entries(body)) {
+        if (STYLED.has(key)) { texts[key] = checkStyle(key, value); continue; }
         const rule = Object.prototype.hasOwnProperty.call(RULES, key) ? RULES[key] : null;
         if (!rule || typeof value !== 'string') throw new Error(`Texte inconnu : ${key}`);
         const v = value.replace(/\s+/g, ' ').trim();

@@ -682,3 +682,4 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - كل شهادة تحتفظ بالنصوص التي صدرت بها (`Certificate.texts`)، فلا تتغير الشواهد القديمة عند إعادة طباعتها.
 - النصوص الأصلية في `frontend/lib/certificateTexts.ts`، وقواعدها في `src/modules/certificates/certificates.texts.ts`.
 - نموذج المدرسة معروض أيضاً أولاً بين التصاميم (نافذتا Stagiaires وÉlèves، ولسان Textes): اختياره يفتح نافذته، ويمكن الرجوع إلى باقي التصاميم.
+- **الخط والحجم:** تحت كل نص قائمة خطوط وأزرار − / + (من 60% إلى 150%)، ومعها الاسم والتكوين وخيار «Tous les textes». القيمة محفوظة بجانب النص (`signatureStyle: 'AMIRI:120'`)، والقائمة في `frontend/lib/certificateStyles.ts` وتُراجَع في `certificates.texts.ts`. `fitStyledTexts` يصغّر النص المعدَّل إذا خرج من سطره أو وصل إلى التوقيع.

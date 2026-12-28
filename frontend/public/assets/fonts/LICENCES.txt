@@ -1,0 +1,3 @@
+Fonts of the certificates, all under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Cairo, Cinzel, Amiri, Aref Ruqaa, Reem Kufi, El Messiri, Playfair Display, Montserrat, Great Vibes.
+Copyright: the project authors of each font. Files from fontsource.org.

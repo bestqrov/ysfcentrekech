@@ -1,5 +1,6 @@
 import type { CertificateDesign } from './certificateDesigns';
 import type { CertificateContent } from './certificates';
+import type { StyleKey } from './certificateStyles';
 
 // Standard wording. Each centre can change it in Attestations › Textes.
 // The rules (length, {…} to keep) are checked again in src/modules/certificates/certificates.texts.ts
@@ -42,7 +43,8 @@ const AR = {
     EXCELLENT: 'ممتاز',
 };
 export type TextKey = keyof typeof AR;
-export type CertificateTexts = Record<TextKey, string>;
+// and, for the texts whose font or size was changed, their style
+export type CertificateTexts = Record<TextKey, string> & Partial<Record<StyleKey, string>>;
 
 const FR: CertificateTexts = {
     titleSuccess: 'Attestation de réussite', titleParticipation: 'Attestation de participation', titleAppreciation: 'Certificat de mérite',
