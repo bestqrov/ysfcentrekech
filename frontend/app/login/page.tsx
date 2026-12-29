@@ -6,16 +6,18 @@ import useAuthStore from '../../store/useAuthStore';
 import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { homeFor } from '@/lib/homeFor';
-import { X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { PLATFORM_EMAIL, PLATFORM_NAME, copyrightLine } from '@/lib/platform';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
     const login = useAuthStore(state => state.login);
-    const { profile, loading } = useSchoolProfile();
+    const { profile } = useSchoolProfile();
 
     // Already logged in: straight to the dashboard
     const currentUser = useAuthStore(state => state.user);
@@ -27,14 +29,16 @@ export default function LoginPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setSending(true);
         const res = await login(email.trim(), password);
-        if (!res.success) return setError(res.message || 'Login failed');
+        setSending(false);
+        if (!res.success) return setError(res.message || 'Connexion impossible');
 
         router.push(homeFor(useAuthStore.getState().user?.role));
     };
 
     return (
-        <div className="h-screen flex flex-col lg:flex-row bg-white font-sans text-slate-900 overflow-hidden">
+        <div className="app-shell flex flex-col lg:flex-row bg-white font-sans text-slate-900 overflow-hidden">
             {/* Left Column: Branded Visual Section (Fixed height/width) */}
             <div className="hidden lg:flex lg:w-1/2 h-full relative bg-slate-900 items-center justify-center p-12 overflow-hidden group shrink-0">
                 {/* Background Banner with deep overlay */}
@@ -67,21 +71,18 @@ export default function LoginPage() {
             </div>
 
             {/* Right Column: Login Form Container */}
-            <div className="w-full lg:w-1/2 h-screen flex flex-col px-8 sm:px-16 lg:px-24 py-4 lg:py-8 bg-white relative z-10 border-l border-slate-50 shadow-[-50px_0_100px_-50px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
+            <div className="safe-top w-full lg:w-1/2 h-full flex flex-col px-6 sm:px-16 lg:px-24 py-4 lg:py-8 bg-white relative z-10 border-l border-slate-50 shadow-[-50px_0_100px_-50px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
                 <div className="max-w-md w-full mx-auto flex flex-col min-h-full shrink-0">
 
-                    {/* Top Section: Banner */}
-                    <div className="shrink-0 mb-4 lg:mb-6 animate-in fade-in slide-in-from-top-6 duration-700">
-                        <div className="rounded-[2.5rem] overflow-hidden shadow-[0_15px_45px_rgba(0,0,0,0.08)] border-[3px] border-slate-50 transform hover:scale-[1.01] transition-all duration-500">
-                            <p className="w-full h-[110px] sm:h-[120px] flex items-center justify-center bg-white text-5xl sm:text-6xl font-black tracking-tight text-slate-900">
-                                <span>Arwa<span className="text-indigo-600">Educ</span></span>
-                            </p>
-                        </div>
+                    {/* Top Section: the app's logo, then the centre's name */}
+                    <div className="shrink-0 pt-4 lg:pt-0 text-center">
+                        <img src="/assets/arwaeduc-logo.webp" alt={PLATFORM_NAME} width={800} height={431} className="mx-auto w-56 sm:w-64 h-auto" />
+                        <p className="mt-3 text-base font-bold text-slate-600">{profile.schoolName}</p>
                     </div>
 
                     {/* Middle Section: Header & Form (grows to fill the space, never shrinks: a short
                         window scrolls instead of overlapping) */}
-                    <div className="grow shrink-0 flex flex-col justify-center">
+                    <div className="grow shrink-0 flex flex-col justify-center phone:justify-start phone:pt-6">
                         {/* Welcome Header */}
                         <div className="mt-2 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
                             <h1 className="text-2xl sm:text-3xl text-center font-black tracking-tight text-slate-900 leading-tight">
@@ -107,34 +108,37 @@ export default function LoginPage() {
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
                                 autoComplete="off"
-                                className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-[2rem] focus:bg-white focus:border-indigo-500 focus:ring-8 focus:ring-indigo-500/5 transition-all duration-300 placeholder:text-slate-400 font-bold text-lg shadow-sm"
+                                aria-label="Adresse e-mail"
+                                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-colors placeholder:text-slate-500 text-base"
                                 placeholder="Adresse e-mail"
                             />
 
-                            <Input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                autoComplete="new-password"
-                                className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-[2rem] focus:bg-white focus:border-indigo-500 focus:ring-8 focus:ring-indigo-500/5 transition-all duration-300 placeholder:text-slate-400 font-bold text-lg shadow-sm"
-                                placeholder="Mot de passe"
-                            />
-
-                            <div className="pt-2">
-                                <Button className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2rem] font-black text-xl shadow-lg shadow-indigo-600/25 transform active:scale-[0.97] transition-all duration-300 flex items-center justify-center gap-4 group">
-                                    Accéder au portail
-                                    <svg className="w-6 h-6 transform group-hover:translate-x-1.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                    </svg>
-                                </Button>
+                            <div className="relative">
+                                <Input
+                                    type={showPassword ? 'text' : 'password'}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                    autoComplete="new-password"
+                                    autoCapitalize="none"
+                                    aria-label="Mot de passe"
+                                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-colors placeholder:text-slate-500 text-base !pr-14"
+                                    placeholder="Mot de passe"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(v => !v)}
+                                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                    className="absolute right-1 inset-y-0 w-12 flex items-center justify-center text-slate-500 hover:text-slate-800"
+                                >
+                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                </button>
                             </div>
-                        </form>
 
-                        <p className="mt-6 text-center text-sm text-slate-500">
-                            Nouveau centre ?{' '}
-                            <a href="/inscription" className="font-bold text-indigo-600 hover:underline">Créer un compte — essai gratuit 30 jours</a>
-                        </p>
+                            <Button isLoading={sending} className="w-full py-4 !bg-indigo-600 hover:!bg-indigo-700 !text-base !font-bold !rounded-xl">
+                                Se connecter
+                            </Button>
+                        </form>
                     </div>
 
                     {/* Bottom Section: Footer/Hint (Stays at bottom) */}
