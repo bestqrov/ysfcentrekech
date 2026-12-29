@@ -683,3 +683,14 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - النصوص الأصلية في `frontend/lib/certificateTexts.ts`، وقواعدها في `src/modules/certificates/certificates.texts.ts`.
 - نموذج المدرسة معروض أيضاً أولاً بين التصاميم (نافذتا Stagiaires وÉlèves، ولسان Textes): اختياره يفتح نافذته، ويمكن الرجوع إلى باقي التصاميم.
 - **الخط والحجم:** تحت كل نص قائمة خطوط وأزرار − / + (من 60% إلى 150%)، ومعها الاسم والتكوين وخيار «Tous les textes». القيمة محفوظة بجانب النص (`signatureStyle: 'AMIRI:120'`)، والقائمة في `frontend/lib/certificateStyles.ts` وتُراجَع في `certificates.texts.ts`. `fitStyledTexts` يصغّر النص المعدَّل إذا خرج من سطره أو وصل إلى التوقيع.
+
+---
+
+## 42. وضع الهاتف كتطبيق
+
+تحت 1024 بكسل فقط؛ الحاسوب والطباعة كما كانا.
+
+- **الشريط السفلي** (`components/mobile/BottomNav.tsx`): الأدمن والسكرتيرة عبر `StaffBottomNav.tsx` (حسب صلاحياتها)، والأستاذ من `app/teacher/page.tsx`. زر «Plus» يفتح القائمة الكاملة (`Sidebar`)، وفيها الدليل والوضع الداكن وحقوق النشر.
+- **الشريط العلوي** (`TopBar.tsx`): رجوع، واسم الصفحة (يأتي من القائمة عبر `store/useUiStore.ts`)، وبحث عن تلميذ مع اتصال وWhatsApp.
+- **النوافذ:** كلمة `sheet` في خلفية النافذة تجعلها تصعد من الأسفل على الهاتف، و`sheet-actions` تثبت زر التأكيد (`globals.css`).
+- **التثبيت (PWA):** `public/manifest.webmanifest` والأيقونات في `public/assets/icons`. صفحات `/profil` بدون manifest عمداً، حتى يبقى رابط الأب نفسه على شاشته. لا يوجد service worker (لا يعمل بدون أنترنت).

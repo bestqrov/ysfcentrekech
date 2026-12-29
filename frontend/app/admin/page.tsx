@@ -450,7 +450,7 @@ export default function AdminDashboard() {
             {/* Cash Flow Detail Modal */}
             {showCashFlowDetail && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    className="sheet fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
                     onClick={() => setShowCashFlowDetail(false)}
                 >
                     <div
@@ -532,7 +532,7 @@ export default function AdminDashboard() {
 
             {/* Inscription Modal */}
             {isInscriptionModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                <div className="sheet fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto relative animate-in zoom-in-95 duration-200">
                         <button
                             onClick={() => setIsInscriptionModalOpen(false)}

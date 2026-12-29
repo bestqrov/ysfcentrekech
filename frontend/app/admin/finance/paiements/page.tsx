@@ -503,7 +503,7 @@ export default function PaiementsPage() {
 
             {/* Add/Edit Personnel Modal */}
             {showPersonnelModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="sheet fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl phone:max-h-[90vh] phone:overflow-y-auto">
                         <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">
@@ -621,7 +621,7 @@ export default function PaiementsPage() {
                                 </div>
                             )}
 
-                            <div className="pt-4">
+                            <div className="sheet-actions pt-4">
                                 <button
                                     type="submit"
                                     className="w-full py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg transition-all"
@@ -636,7 +636,7 @@ export default function PaiementsPage() {
 
             {/* Manual Payment Modal */}
             {showPaymentModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="sheet fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-md phone:max-h-[90vh] phone:overflow-y-auto">
                         <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">
@@ -739,7 +739,7 @@ export default function PaiementsPage() {
                                 />
                             </div>
 
-                            <div className="pt-4">
+                            <div className="sheet-actions pt-4">
                                 <button
                                     type="submit"
                                     className="w-full py-3 rounded-xl font-bold text-white bg-green-600 hover:bg-green-700 shadow-lg transition-all"

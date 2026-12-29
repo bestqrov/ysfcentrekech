@@ -124,6 +124,21 @@
   height: 100dvh;
 }
 
+/* Bars of the app: they also cover the notch / home indicator of recent phones */
+.h-topbar, .pt-topbar { --topbar: calc(4rem + env(safe-area-inset-top)); }
+.h-topbar { height: var(--topbar); padding-top: env(safe-area-inset-top); }
+.pt-topbar { padding-top: var(--topbar); }
+.safe-top, .search-sheet { padding-top: env(safe-area-inset-top); }
+.bottom-nav, .search-sheet { padding-bottom: env(safe-area-inset-bottom); }
+
+@media screen and (max-width: 1023px) {
+  .pb-bottom-nav { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .sidebar-foot { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  /* No grey flash on taps, no pull-to-refresh in the middle of a form */
+  button, a { -webkit-tap-highlight-color: transparent; }
+  .app-shell main { overscroll-behavior-y: contain; }
+}
+
 /* Phones (screen only: printed sheets and receipts keep their own layout) */
 @media screen and (max-width: 639px) {
   /* 16px minimum, otherwise iOS zooms the page when a field gets the focus */
@@ -132,6 +147,43 @@
   :root textarea {
     font-size: 16px;
     max-width: 100%;
+  }
+
+  /* className="sheet" on a dialog's backdrop: the dialog slides up from the bottom */
+  .sheet.sheet {
+    align-items: flex-end;
+    margin: 0 !important; /* inside a space-y-* list */
+    padding: 0;
+    animation: sheet-fade 0.2s ease-out;
+  }
+
+  .sheet.sheet > div {
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Confirm button that stays visible while the form scrolls */
+  .sheet .sheet-actions {
+    position: sticky;
+    bottom: calc(-1rem - env(safe-area-inset-bottom));
+    z-index: 5;
+    margin-top: 1rem;
+    padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+    background: white;
+  }
+
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-fade { from { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet.sheet, .sheet.sheet > div { animation: none; }
   }
 
   /* <table className="table-cards">: each row becomes a card.

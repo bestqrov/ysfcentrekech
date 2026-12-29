@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, XCircle, Users, Clock, ScanLine, ExternalLink } from 'lucide-react';
+import { BookOpen, CalendarDays, Camera, CheckCircle2, ClipboardList, Home, LayoutGrid, LogOut, MessageSquare, XCircle, Users, Clock, ScanLine, ExternalLink } from 'lucide-react';
+import BottomNav, { BottomNavItem } from '@/components/mobile/BottomNav';
+import useAuthStore from '@/store/useAuthStore';
+import { copyrightLine, PLATFORM_EMAIL } from '@/lib/platform';
 import api from '@/lib/api';
 import { startQrScanner } from '@/lib/qrScanner';
 import QrCameraView from '@/components/cards/QrCameraView';
@@ -22,6 +25,18 @@ const TABS = [
     { id: 'controles', label: '📝 Contrôles', perm: 'controles' },
     { id: 'remarques', label: '💬 Remarques', perm: 'remarques' },
 ];
+// Phones: the first tabs are buttons of the bottom bar, the others are under "Plus"
+const PHONE_TABS: Record<string, { label: string; icon: any; main?: boolean }> = {
+    home: { label: 'Accueil', icon: Home },
+    emploi: { label: 'Emploi', icon: CalendarDays },
+    presence: { label: 'Présence', icon: ScanLine, main: true },
+    eleves: { label: 'Élèves', icon: Users },
+};
+const MORE_TABS: Record<string, { label: string; icon: any }> = {
+    cours: { label: 'Cours', icon: BookOpen },
+    controles: { label: 'Contrôles', icon: ClipboardList },
+    remarques: { label: 'Remarques', icon: MessageSquare },
+};
 const tabAllowed = (space: { permissions?: string[] } | null, id: string) => {
     const t = TABS.find(x => x.id === id);
     return !!t && (!t.perm || (space?.permissions || []).includes(t.perm));
@@ -54,6 +69,8 @@ export default function TeacherSpacePage() {
     const [flash, setFlash] = useState<null | { ok: boolean; text: string; photo?: string | null }>(null);
     const [openGroup, setOpenGroup] = useState<string | null>(null);
     const [tab, setTab] = useState('home');
+    const [more, setMore] = useState(false);
+    const go = (id: string) => { setTab(id); setMore(false); window.scrollTo(0, 0); };
     const videoRef = useRef<HTMLVideoElement>(null);
 
     const load = useCallback(async () => {
@@ -139,15 +156,20 @@ export default function TeacherSpacePage() {
     const presentCount = currentGroup ? currentGroup.students.filter(s => s.present).length : 0;
     const visibleTabs = TABS.filter(t => tabAllowed(space, t.id));
 
+    const bar: BottomNavItem[] = Object.entries(PHONE_TABS).filter(([id]) => tabAllowed(space, id))
+        .map(([id, t]) => ({ id, ...t, active: !more && tab === id, onClick: () => go(id) }));
+    bar.push({ id: 'more', label: 'Plus', icon: LayoutGrid, active: more || tab in MORE_TABS, onClick: () => setMore(true) });
+    const moreRow = 'w-full flex items-center gap-3 px-3 min-h-[3.25rem] rounded-xl font-semibold text-gray-800 active:bg-gray-100';
+
     return (
-        <div className="space-y-5">
-            <nav className="sticky top-16 z-10 -mx-4 px-4 py-2 bg-slate-50/95 backdrop-blur flex gap-2 overflow-x-auto">
+        <div className="space-y-5 max-lg:-mt-5">
+            <nav className="max-lg:hidden sticky top-16 z-10 -mx-4 px-4 py-2 bg-slate-50/95 backdrop-blur flex gap-2 overflow-x-auto">
                 {visibleTabs.map(t => (
                     <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-semibold ${tab === t.id ? 'bg-sky-600 text-white shadow' : 'bg-white border text-gray-600'}`}>{t.label}</button>
                 ))}
             </nav>
 
-            {tab === 'home' && <TeacherHome space={space} onGo={setTab} allowed={(id: string) => visibleTabs.some(t => t.id === id)} />}
+            {tab === 'home' && <TeacherHome space={space} onGo={go} allowed={(id: string) => visibleTabs.some(t => t.id === id)} />}
             {tab === 'emploi' && <TeacherTimetable space={space} />}
             {tab === 'eleves' && <TeacherStudents />}
             {tab === 'cours' && <TeacherCourses groups={space.groups} />}
@@ -238,6 +260,19 @@ export default function TeacherSpacePage() {
                 <a href={`/profil/prof?t=${encodeURIComponent(space.teacher.profileToken)}`} className="flex items-center justify-center gap-2 text-sm font-semibold text-sky-700 py-2">
                     <ExternalLink size={16} /> Mon emploi du temps complet
                 </a>
+            )}
+
+            <BottomNav items={bar} className="!mt-0 fixed inset-x-0 bottom-0" />
+            {more && (
+                <div className="sheet lg:hidden !mt-0 fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={() => setMore(false)}>
+                    <div role="dialog" aria-label="Plus" className="bg-white rounded-t-2xl w-full p-3" onClick={e => e.stopPropagation()}>
+                        {Object.entries(MORE_TABS).filter(([id]) => tabAllowed(space, id)).map(([id, { label, icon: Icon }]) => (
+                            <button key={id} type="button" onClick={() => go(id)} className={moreRow}><Icon size={21} className="text-blue-600" /> {label}</button>
+                        ))}
+                        <button type="button" onClick={() => useAuthStore.getState().logout()} className={`${moreRow} !text-red-600`}><LogOut size={21} /> Déconnexion</button>
+                        <p className="py-3 text-center text-[11px] text-gray-500">{copyrightLine()}<br /><a href={`mailto:${PLATFORM_EMAIL}`}>{PLATFORM_EMAIL}</a></p>
+                    </div>
+                </div>
             )}
         </div>
     );

@@ -2,10 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Sun, Moon, Cloud, Bell, Menu, Timer, Sparkles, BookOpen, ArrowLeft } from 'lucide-react';
+import { Sun, Moon, Bell, Timer, Sparkles, BookOpen, ArrowLeft, Search } from 'lucide-react';
 import axios from 'axios';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
+import useUiStore from '@/store/useUiStore';
+import SchoolLogo from '@/components/SchoolLogo';
+import StudentSearchSheet from '@/components/mobile/StudentSearchSheet';
+import { hasPermission } from '@/lib/secretaryPermissions';
 
 const SALAWAT_TEXT = 'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ';
 
@@ -54,6 +58,9 @@ export default function TopBar() {
     };
 
     const user = useAuthStore(state => state.user);
+    const page = useUiStore(state => state.page);
+    const [searching, setSearching] = useState(false);
+    const canSearch = dashboard === '/admin' || hasPermission(user?.permissions, 'eleves');
 
     // Load theme and user info
     useEffect(() => {
@@ -135,16 +142,30 @@ export default function TopBar() {
     }, []);
 
     const toggleTheme = () => {
-        const newTheme = theme === 'light' ? 'dark' : 'light';
+        // The page is the reference: the phone menu and Paramètres change it too
+        const newTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
         setTheme(newTheme);
         localStorage.setItem('app-theme', newTheme);
         document.documentElement.classList.toggle('dark', newTheme === 'dark');
     };
 
     return (
-        <header className="h-16 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 fixed top-0 right-0 left-0 lg:left-72 z-20 pl-[4.5rem] pr-4 lg:px-6 flex items-center justify-between transition-all duration-300">
+        <>
+        <header className="h-topbar bg-white/80 max-lg:bg-white dark:bg-gray-900/80 max-lg:dark:bg-gray-900 lg:backdrop-blur-md border-b border-gray-200 dark:border-gray-700 fixed top-0 right-0 left-0 lg:left-72 z-20 px-3 lg:px-6 flex items-center justify-between transition-all duration-300">
+            {/* Phones and tablets: back, page name, search */}
+            <div className="lg:hidden flex items-center gap-2 w-full min-w-0">
+                {isDashboard
+                    ? <SchoolLogo src={profile.logo} name={profile.schoolName} className="w-10 h-10 shrink-0" />
+                    : <button type="button" onClick={goBack} aria-label="Retour" className="w-11 h-11 -ml-1 shrink-0 flex items-center justify-center rounded-full text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-gray-800"><ArrowLeft size={22} /></button>}
+                <div className="flex-1 min-w-0">
+                    <p className="font-bold text-gray-900 dark:text-white truncate leading-tight">{isDashboard ? profile.schoolName : page.title}</p>
+                    {(isDashboard ? adminName : page.section) && <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{isDashboard ? adminName : page.section}</p>}
+                </div>
+                {canSearch && <button type="button" onClick={() => setSearching(true)} aria-label="Chercher un élève" className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200"><Search size={20} /></button>}
+            </div>
+
             {/* Left: back button */}
-            <div className="flex items-center shrink-0">
+            <div className="hidden lg:flex items-center shrink-0">
                 {!isDashboard && (
                     <button
                         onClick={goBack}
@@ -158,7 +179,7 @@ export default function TopBar() {
             </div>
 
             {/* Right: Actions & Profile */}
-            <div className="flex items-center gap-3 phone:gap-1.5 md:gap-6">
+            <div className="hidden lg:flex items-center gap-6">
                 {/* Salawat Reminder */}
                 {salawatVisible && (
                     <div
@@ -243,5 +264,7 @@ export default function TopBar() {
                 </div>
             </div>
         </header>
+        {searching && <StudentSearchSheet base={dashboard} onClose={() => setSearching(false)} />}
+        </>
     );
 }

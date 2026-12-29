@@ -225,7 +225,7 @@ export default function UsersCRUD() {
 
             {/* Modal */}
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                <div className="sheet fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden phone:max-h-[90vh] phone:overflow-y-auto animate-in zoom-in-95 duration-200">
                         <div className="px-6 phone:px-4 py-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -321,7 +321,7 @@ export default function UsersCRUD() {
                                 </div>
                             </div>
 
-                            <div className="pt-4 flex gap-3">
+                            <div className="sheet-actions pt-4 flex gap-3">
                                 <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold shadow-lg shadow-blue-500/20">
                                     {editingUser ? 'Mettre à jour' : 'Créer l\'utilisateur'}
                                 </Button>

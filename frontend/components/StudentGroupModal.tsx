@@ -73,7 +73,7 @@ export default function StudentGroupModal({ isOpen, onClose, student, formation,
     if (typeof document === 'undefined') return null;
     // Portal: the window may be opened from inside another window (admin trainees list)
     return createPortal(
-        <div className={`fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={e => { e.stopPropagation(); onClose(); }}>
+        <div className={`sheet fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={e => { e.stopPropagation(); onClose(); }}>
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden phone:max-h-[90vh] phone:overflow-y-auto" onClick={e => e.stopPropagation()}>
                 <div className="p-6 phone:p-4">
                     <h3 className="text-xl font-bold text-gray-900 mb-1">Assigner au groupe</h3>

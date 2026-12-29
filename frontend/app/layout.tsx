@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import ThemeApplier from '@/components/ThemeApplier';
@@ -51,6 +51,18 @@ const fontVariables = [inter, poppins, montserrat, nunito, roboto, cairo, cairoA
 export const metadata: Metadata = {
     title: PLATFORM_NAME,
     description: 'ArwaEduc : inscriptions, mensualités, cartes QR, présence, espace professeurs et parents.',
+    // Installable on phones (home screen, no browser bar)
+    manifest: '/manifest.webmanifest',
+    icons: { apple: '/assets/icons/apple-touch-icon.png' },
+    appleWebApp: { capable: true, title: PLATFORM_NAME, statusBarStyle: 'default' },
+    formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover', // the bars handle the notch themselves (env(safe-area-inset-*))
+    themeColor: '#ffffff',
 };
 
 export default function RootLayout({

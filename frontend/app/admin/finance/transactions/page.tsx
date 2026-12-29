@@ -361,7 +361,7 @@ export default function TransactionsPage() {
 
             {/* Modal */}
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="sheet fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-md phone:max-h-[90vh] phone:overflow-y-auto">
                         <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">Nouvelle Transaction</h2>
@@ -503,7 +503,7 @@ export default function TransactionsPage() {
                                 />
                             </div>
 
-                            <div className="pt-4">
+                            <div className="sheet-actions pt-4">
                                 <button
                                     type="submit"
                                     className={`w-full py-3 rounded-xl font-bold text-white shadow-lg transition-all transform hover:scale-[1.02] ${transactionType === 'INCOME'

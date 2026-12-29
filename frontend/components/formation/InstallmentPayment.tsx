@@ -122,7 +122,7 @@ export default function InstallmentPayment({ inscriptionId, studentName, onPaid 
 
 export function InstallmentPaymentModal({ inscriptionId, studentName, onClose, onPaid }: { inscriptionId: string; studentName: string; onClose: () => void; onPaid?: () => void }) {
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={e => e.stopPropagation()}>
+        <div className="sheet fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={e => e.stopPropagation()}>
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center px-6 phone:px-4 py-4 border-b border-gray-200 sticky top-0 bg-white z-10">
                     <h2 className="text-lg font-bold text-gray-900">Encaisser : {studentName}</h2>

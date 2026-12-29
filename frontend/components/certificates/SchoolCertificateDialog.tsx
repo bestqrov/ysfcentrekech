@@ -101,7 +101,7 @@ export default function SchoolCertificateDialog({ students, known, texts, images
     const chip = (label: string, onClick: () => void) => <button key={label} type="button" onClick={onClick} className="px-3 py-1.5 rounded-full border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">{label}</button>;
 
     return (
-        <div className="!mt-0 fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 phone:p-2">
+        <div className="!mt-0 sheet fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 phone:p-2">
             <div role="dialog" aria-label="Certificats de l'école" className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col">
                 <div className="flex items-center justify-between gap-3 px-6 phone:px-4 py-4 border-b">
                     <h2 className="text-lg font-bold text-gray-900">Modèle de l&apos;école · {several ? `${people.length} personnes` : people[0].name}</h2>

@@ -131,7 +131,7 @@ export default function IssueCertificatesDialog({ trainees, known: earlier, text
     };
 
     return (
-        <div className="!mt-0 fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 phone:p-2">
+        <div className="!mt-0 sheet fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 phone:p-2">
             <div role="dialog" aria-label="Délivrer des attestations" className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col">
                 <div className="flex items-center justify-between gap-3 px-6 phone:px-4 py-4 border-b">
                     <h2 className="text-lg font-bold text-gray-900">{trainees.length === 1 ? `Attestation de ${trainees[0].name}` : `${trainees.length} attestations · ${trainees[0].category}`}</h2>

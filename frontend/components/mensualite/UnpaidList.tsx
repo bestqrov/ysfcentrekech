@@ -32,7 +32,7 @@ export const reminderText = (s: UnpaidStudent, school: string) => {
 export function PayStudentModal({ student, onClose }: { student: UnpaidStudent; onClose: () => void }) {
     const inscriptionIds = Array.from(new Set(student.lines.flatMap(l => (l.inscriptionId ? [l.inscriptionId] : []))));
     return (
-        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="!mt-0 sheet fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center px-6 phone:px-4 py-4 border-b border-gray-200 sticky top-0 bg-white z-10">
                     <h2 className="text-lg font-bold text-gray-900">Encaisser : {fullName(student)}</h2>

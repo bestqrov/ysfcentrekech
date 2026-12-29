@@ -971,7 +971,7 @@ export default function RecuPage() {
 
                 {/* View Receipt Modal */}
                 {viewingReceipt && (
-                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                    <div className="sheet fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                         <div className={`bg-white rounded-lg shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh] max-w-4xl`}>
                             <div className="flex justify-between items-center p-4 border-b">
                                 <h2 className="text-lg font-bold text-gray-900">Aperçu du Reçu</h2>

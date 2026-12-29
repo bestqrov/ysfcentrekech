@@ -52,7 +52,7 @@ export default function StudentCardButton({ studentId, name, onPhotoChange }: Pr
                 <CreditCard size={18} />
             </button>
             {open && typeof document !== 'undefined' && createPortal(
-                <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
+                <div className="sheet fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4" onClick={() => setOpen(false)}>
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-lg font-bold text-gray-900">Carte de {name}</h3>

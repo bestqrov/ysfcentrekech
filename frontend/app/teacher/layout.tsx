@@ -13,7 +13,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
     return (
         <RequireRole allowedRoles={['TEACHER']}>
             <div className="min-h-screen flex flex-col bg-gradient-to-b from-sky-50 to-slate-50">
-                <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b">
+                <header className="safe-top sticky top-0 z-20 bg-white/90 backdrop-blur border-b">
                     <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
                             <SchoolLogo src={profile.logo} name={profile.schoolName} className="w-12 h-12" />
@@ -22,13 +22,13 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
                                 <p className="text-xs text-gray-500 truncate">Espace professeur · {user?.name}</p>
                             </div>
                         </div>
-                        <button onClick={() => useAuthStore.getState().logout()} className="flex items-center gap-1.5 text-sm font-semibold text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-50">
+                        <button onClick={() => useAuthStore.getState().logout()} className="max-lg:hidden flex items-center gap-1.5 text-sm font-semibold text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-50">
                             <LogOut size={16} /> Sortir
                         </button>
                     </div>
                 </header>
-                <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-5">{children}</main>
-                <PlatformFooter className="sticky bottom-0 z-10" />
+                <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-5 pb-bottom-nav">{children}</main>
+                <PlatformFooter className="sticky bottom-0 z-10 max-lg:hidden" />
             </div>
         </RequireRole>
     );

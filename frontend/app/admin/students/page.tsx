@@ -48,11 +48,14 @@ const BASE = '/admin/students';
 
 function StudentsPageContent() {
     const router = useRouter();
-    const dept = deptFromParam(useSearchParams().get('dept'));
+    const params = useSearchParams();
+    const dept = deptFromParam(params.get('dept'));
+    const urlQuery = params.get('q') || ''; // ?q= from the search of the top bar (phones)
     const { profile: schoolProfileForCards } = useSchoolProfileForCards();
     const [students, setStudents] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(urlQuery);
+    useEffect(() => { if (urlQuery) setSearchQuery(urlQuery); }, [urlQuery]);
     const [filterLevel, setFilterLevel] = useState('ALL');
     const [showFilters, setShowFilters] = useState(false);
 

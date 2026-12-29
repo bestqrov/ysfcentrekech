@@ -51,7 +51,9 @@ function SecretaryStudentsPageContent() {
     const { profile: schoolProfile } = useSchoolProfile();
     const [students, setStudents] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState(params.get('q') || ''); // ?q= from the dashboard search
+    const [searchQuery, setSearchQuery] = useState(params.get('q') || ''); // ?q= from the dashboard and top bar searches
+    const urlQuery = params.get('q');
+    useEffect(() => { if (urlQuery) setSearchQuery(urlQuery); }, [urlQuery]);
     const [filterLevel, setFilterLevel] = useState('ALL');
     const [isAddMode, setIsAddMode] = useState(false);
     const [editingStudent, setEditingStudent] = useState<any | null>(null);
@@ -485,7 +487,7 @@ function SecretaryStudentsPageContent() {
 
             {/* Payment History Modal */}
             {isHistoryModalOpen && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="sheet fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col">
                         <div className="relative p-6 phone:p-4 border-b border-slate-100 flex justify-between items-center phone:flex-wrap phone:gap-3">
                             <div>

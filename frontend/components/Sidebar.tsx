@@ -9,15 +9,16 @@ import {
   Settings,
   LogOut,
   ChevronDown,
-  Menu,
   X,
   Building,
   Calendar
 } from 'lucide-react';
-import { Award, AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages, PlusCircle } from 'lucide-react';
+import { Award, AlertCircle, ScanLine, Megaphone, CalendarDays, Wallet, UserPlus, Receipt, Layers, Briefcase, BarChart3, ArrowLeftRight, Banknote, Tag, UserCheck, CalendarHeart, Languages, PlusCircle, BookOpen, Moon } from 'lucide-react';
 import { useState, useEffect, Suspense } from 'react';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import useAuthStore from '@/store/useAuthStore';
+import useUiStore from '@/store/useUiStore';
+import { copyrightLine, PLATFORM_EMAIL } from '@/lib/platform';
 import { sectionForPath, hasPermission } from '@/lib/secretaryPermissions';
 
 interface SidebarProps {
@@ -34,12 +35,21 @@ function SearchWatcher({ onChange }: { onChange: (search: string) => void }) {
   return null;
 }
 
+// Pages without a menu entry
+const OTHER_TITLES: Record<string, string> = {
+  'students/import': 'Importer des élèves',
+  'students/register': 'Registre des élèves',
+  'formation-pro/nouvelle-formations': 'Formations',
+  recu: 'Reçu',
+};
+
 export function Sidebar({ currentPath, role }: SidebarProps) {
   const router = useRouter();
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const { profile } = useSchoolProfile();
   const [adminName, setAdminName] = useState('Utilisateur');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // Below lg the menu is a sheet opened by the "Plus" button of the bottom bar
+  const { menuOpen: isMobileMenuOpen, setMenuOpen: setIsMobileMenuOpen, setPage } = useUiStore();
 
   const user = useAuthStore(state => state.user);
   const effectiveRole = role || user?.role || 'ADMIN';
@@ -196,6 +206,11 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     setIsMobileMenuOpen(false);
   };
 
+  const toggleDark = () => {
+    const dark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('app-theme', dark ? 'dark' : 'light');
+  };
+
   const handleLogout = () => {
     useAuthStore.getState().logout();
   };
@@ -206,17 +221,18 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
     return false;
   };
 
+  // Name of the page for the top bar on phones
+  let activeIndex = menuItems.findIndex((item: any) => isActive(item));
+  // e.g. ?dept=ALL has no entry of its own: same page, whatever the query
+  if (activeIndex < 0) activeIndex = menuItems.findIndex((item: any) => item.path === currentPath);
+  const activeItem: any = menuItems[activeIndex];
+  const title = activeItem ? activeItem.submenu?.find((sub: any) => pathMatches(sub.path))?.label || activeItem.label : OTHER_TITLES[currentPath.split('/').slice(2).join('/')] || '';
+  const section = activeIndex >= 0 ? sectionOf[activeIndex] || '' : '';
+  useEffect(() => { setPage({ title, section }); }, [title, section, setPage]);
+  useEffect(() => () => setIsMobileMenuOpen(false), [setIsMobileMenuOpen]);
+
   return (
     <>
-      <button
-        onClick={() => setIsMobileMenuOpen(true)}
-        className="app-sidebar-toggle lg:hidden fixed top-2.5 left-3 z-30 p-3 rounded-xl text-white shadow-lg border border-[#334155]"
-        style={{ background: 'var(--sb-bg)' }}
-        aria-label="Ouvrir le menu"
-      >
-        <Menu size={20} />
-      </button>
-
       {isMobileMenuOpen && (
         <div
           className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity"
@@ -226,11 +242,11 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
 
       <Suspense fallback={null}><SearchWatcher onChange={setSearch} /></Suspense>
       <aside className={`
-        app-sidebar fixed lg:static inset-y-0 left-0 z-40 shrink-0
-        w-72 max-w-[85vw] text-slate-300
+        app-sidebar fixed lg:static inset-x-0 bottom-0 z-40 shrink-0
+        max-lg:h-[88dvh] max-lg:rounded-t-3xl max-lg:overflow-hidden lg:w-72 text-slate-300
         flex flex-col border-r border-[#334155]/50 lg:shadow-2xl
-        transition-transform duration-300 ease-spring
-        ${isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}
+        transition-all duration-300
+        ${isMobileMenuOpen ? 'translate-y-0 shadow-2xl' : 'max-lg:translate-y-full max-lg:invisible'}
       `}
         style={{
           // Menu colour from Paramètres › Thème (defaults in globals.css)
@@ -259,7 +275,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="lg:hidden -mr-1 p-2 rounded-lg text-slate-300 hover:bg-white/10"
+              className="lg:hidden -mr-1 p-3 rounded-lg text-slate-300 hover:bg-white/10"
               aria-label="Fermer le menu"
             >
               <X size={20} />
@@ -356,7 +372,12 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#334155]/50">
+        <div className="sidebar-foot p-3 border-t border-[#334155]/50">
+          {/* In the top bar on large screens */}
+          <div className="lg:hidden grid grid-cols-2 gap-2 mb-2 text-sm font-semibold">
+            <a href="/guide/guide-youmed.pdf" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/5 text-slate-300"><BookOpen size={16} /> Guide</a>
+            <button type="button" onClick={toggleDark} className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/5 text-slate-300"><Moon size={16} /> Mode sombre</button>
+          </div>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/5 text-red-400 hover:bg-red-500/10 transition-all group shadow-sm border border-white/5"
@@ -364,6 +385,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
             <LogOut size={16} className="group-hover:-translate-x-1 transition-transform" />
             <span className="font-semibold text-sm">Déconnexion</span>
           </button>
+          <p className="lg:hidden mt-2 text-center text-[11px] text-slate-400">{copyrightLine()}<br /><a href={`mailto:${PLATFORM_EMAIL}`}>{PLATFORM_EMAIL}</a></p>
         </div>
       </aside>
     </>
