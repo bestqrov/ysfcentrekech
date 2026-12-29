@@ -10,33 +10,18 @@ import {
     Search,
     ArrowUpRight,
     ArrowDownLeft,
-    Wallet,
-    X
+    Wallet
 } from 'lucide-react';
+import TransactionModal, { Employee } from '@/components/finance/TransactionModal';
+import { categoryOf, EXPENSE_CATEGORIES, Transaction } from '@/lib/expenseCategories';
 import { triggerDashboardRefresh } from '@/lib/utils/dashboardRefresh';
 import { transactionsApi } from '@/lib/services/transactions';
 import api from '@/lib/api';
-
-interface Transaction {
-    id: string;
-    type: 'INCOME' | 'EXPENSE';
-    amount: number;
-    category: string;
-    description: string;
-    date: string;
-}
 
 interface TransactionStats {
     totalIncome: number;
     totalExpense: number;
     balance: number;
-}
-
-interface Personnel {
-    id: string;
-    name: string;
-    description: string;
-    role: string;
 }
 
 export default function TransactionsPage() {
@@ -47,17 +32,9 @@ export default function TransactionsPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterType, setFilterType] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL');
 
-    // Form state
-    const [transactionType, setTransactionType] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
-    const [amount, setAmount] = useState('');
-    const [category, setCategory] = useState('');
-    const [description, setDescription] = useState('');
-    const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-
-    // Personnel state
-    const [personnel, setPersonnel] = useState<Personnel[]>([]);
-    const [selectedPersonnel, setSelectedPersonnel] = useState('');
-    const [isSalary, setIsSalary] = useState(false);
+    const [filterCategory, setFilterCategory] = useState('');
+    const [filterMonth, setFilterMonth] = useState('');
+    const [personnel, setPersonnel] = useState<Employee[]>([]);
 
     useEffect(() => {
         loadTransactions();
@@ -72,14 +49,13 @@ export default function TransactionsPage() {
             const teachersData = teachersRes.data;
             const usersData = usersRes.data;
 
-            const allPersonnel: Personnel[] = [];
+            const allPersonnel: Employee[] = [];
 
             if (teachersData.success && teachersData.data) {
                 teachersData.data.forEach((t: any) => {
                     allPersonnel.push({
                         id: t.id,
                         name: `${t.name} ${t.surname || ''}`.trim(),
-                        description: `Enseignant (${t.paymentType})`,
                         role: 'TEACHER'
                     });
                 });
@@ -90,7 +66,6 @@ export default function TransactionsPage() {
                     allPersonnel.push({
                         id: u.id,
                         name: u.name,
-                        description: u.role,
                         role: u.role
                     });
                 });
@@ -132,45 +107,10 @@ export default function TransactionsPage() {
     };
 
 
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        try {
-            console.log('Creating transaction...');
-
-            const result = await transactionsApi.create({
-                type: transactionType,
-                amount: parseFloat(amount),
-                category: category,
-                description: description,
-                date: date
-            });
-
-            console.log('API Response:', result);
-
-            if (result.success) {
-                // Reload transactions and stats
-                await loadTransactions();
-                await loadStats();
-
-                // Trigger dashboard refresh
-                triggerDashboardRefresh();
-
-                // Reset form
-                setAmount('');
-                setCategory('');
-                setDescription('');
-                setDate(new Date().toISOString().split('T')[0]);
-                setShowModal(false);
-            } else {
-                console.error('Transaction creation failed:', result);
-                alert(`Erreur: ${result.error || result.message || 'Erreur inconnue'}`);
-            }
-        } catch (error: any) {
-            console.error('Error creating transaction:', error);
-            alert(`Erreur: ${error.message || 'Impossible de créer la transaction'}`);
-        }
+    const handleSaved = async () => {
+        setShowModal(false);
+        await Promise.all([loadTransactions(), loadStats()]);
+        triggerDashboardRefresh();
     };
 
     const handleDelete = async (id: string) => {
@@ -199,8 +139,12 @@ export default function TransactionsPage() {
         const matchesSearch = t.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             t.category.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesType = filterType === 'ALL' || t.type === filterType;
-        return matchesSearch && matchesType;
+        const matchesCategory = !filterCategory || (t.type === 'EXPENSE' && categoryOf(t) === filterCategory);
+        return matchesSearch && matchesType && matchesCategory && (!filterMonth || t.date.startsWith(filterMonth));
     });
+    const months = Array.from(new Set(transactions.map(t => t.date.slice(0, 7)))).sort().reverse();
+    const monthLabel = (m: string) => new Date(`${m}-15`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const filteredExpense = filteredTransactions.reduce((sum, t) => sum + (t.type === 'EXPENSE' ? t.amount : 0), 0);
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' }).format(amount);
@@ -266,7 +210,7 @@ export default function TransactionsPage() {
             </div>
 
             {/* Filters */}
-            <div className="flex flex-col md:flex-row gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <div className="flex flex-col xl:flex-row gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex-1 relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                     <input
@@ -281,7 +225,7 @@ export default function TransactionsPage() {
                     {(['ALL', 'INCOME', 'EXPENSE'] as const).map((type) => (
                         <button
                             key={type}
-                            onClick={() => setFilterType(type)}
+                            onClick={() => { setFilterType(type); if (type === 'INCOME') setFilterCategory(''); }}
                             className={`px-4 py-2 rounded-lg font-medium transition-colors ${filterType === type
                                 ? 'bg-blue-600 text-white'
                                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -291,7 +235,24 @@ export default function TransactionsPage() {
                         </button>
                     ))}
                 </div>
+                <div className="flex gap-2">
+                    <select aria-label="Catégorie de dépense" value={filterCategory} onChange={e => { setFilterCategory(e.target.value); if (e.target.value && filterType === 'INCOME') setFilterType('ALL'); }} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 outline-none focus:border-blue-500">
+                        <option value="">Toutes les catégories</option>
+                        {EXPENSE_CATEGORIES.map(c => <option key={c.name}>{c.name}</option>)}
+                    </select>
+                    <select aria-label="Mois" value={filterMonth} onChange={e => setFilterMonth(e.target.value)} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 outline-none focus:border-blue-500">
+                        <option value="">Tous les mois</option>
+                        {months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
+                    </select>
+                </div>
             </div>
+
+            {(filterCategory || filterMonth) && (
+                <p className="flex justify-between gap-3 rounded-xl bg-red-50 px-5 py-3 font-semibold text-red-700">
+                    <span>Dépenses{filterCategory && ` : ${filterCategory}`}{filterMonth && ` · ${monthLabel(filterMonth)}`}</span>
+                    <span className="whitespace-nowrap">{formatCurrency(filteredExpense)}</span>
+                </p>
+            )}
 
             {/* Transactions List */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -359,165 +320,7 @@ export default function TransactionsPage() {
                 </div>
             </div>
 
-            {/* Modal */}
-            {showModal && (
-                <div className="sheet fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md phone:max-h-[90vh] phone:overflow-y-auto">
-                        <div className="p-6 phone:p-4 border-b border-gray-100 flex justify-between items-center">
-                            <h2 className="text-xl font-bold text-gray-800">Nouvelle Transaction</h2>
-                            <button
-                                type="button"
-                                onClick={() => setShowModal(false)}
-                                className="text-gray-400 hover:text-gray-600 transition-colors"
-                            >
-                                <X size={24} />
-                            </button>
-                        </div>
-                        <form onSubmit={handleSubmit} className="p-6 phone:p-4 space-y-4">
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Type</label>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => setTransactionType('INCOME')}
-                                        className={`py-3 rounded-xl font-bold border-2 transition-all ${transactionType === 'INCOME'
-                                            ? 'border-green-500 bg-green-50 text-green-600'
-                                            : 'border-gray-200 text-gray-500 hover:border-gray-300'
-                                            }`}
-                                    >
-                                        Revenu
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setTransactionType('EXPENSE');
-                                            // Reset salary toggle when switching types
-                                            if (transactionType !== 'EXPENSE') setIsSalary(false);
-                                        }}
-                                        className={`py-3 rounded-xl font-bold border-2 transition-all ${transactionType === 'EXPENSE'
-                                            ? 'border-red-500 bg-red-50 text-red-600'
-                                            : 'border-gray-200 text-gray-500 hover:border-gray-300'
-                                            }`}
-                                    >
-                                        Dépense
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Salary Selection */}
-                            {transactionType === 'EXPENSE' && (
-                                <div className="bg-gray-50 p-4 rounded-xl space-y-4">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={isSalary}
-                                            onChange={(e) => {
-                                                setIsSalary(e.target.checked);
-                                                if (e.target.checked) {
-                                                    setCategory('Salaire');
-                                                } else {
-                                                    setCategory('');
-                                                    setSelectedPersonnel('');
-                                                    setDescription('');
-                                                }
-                                            }}
-                                            className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
-                                        />
-                                        <span className="font-semibold text-gray-700">Est-ce un salaire ?</span>
-                                    </label>
-
-                                    {isSalary && (
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-600 mb-2">
-                                                Bénéficiaire (Employé)
-                                            </label>
-                                            <select
-                                                value={selectedPersonnel}
-                                                onChange={(e) => {
-                                                    const id = e.target.value;
-                                                    setSelectedPersonnel(id);
-                                                    const person = personnel.find(p => p.id === id);
-                                                    if (person) {
-                                                        setDescription(`Salaire - ${person.name} (${person.description})`);
-                                                    }
-                                                }}
-                                                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
-                                            >
-                                                <option value="">Sélectionner un employé...</option>
-                                                {personnel.map(p => (
-                                                    <option key={p.id} value={p.id}>
-                                                        {p.name} - {p.description}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Montant (MAD)</label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={amount}
-                                    onChange={(e) => setAmount(e.target.value)}
-                                    required
-                                    placeholder="0.00"
-                                    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Catégorie</label>
-                                <input
-                                    type="text"
-                                    value={category}
-                                    onChange={(e) => setCategory(e.target.value)}
-                                    required
-                                    placeholder="Ex: Loyer, Facture, etc."
-                                    readOnly={isSalary} // Lock category if salary
-                                    className={`w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none ${isSalary ? 'bg-gray-100 text-gray-500' : ''}`}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
-                                <input
-                                    type="text"
-                                    value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
-                                    placeholder="Détails supplémentaires..."
-                                    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Date</label>
-                                <input
-                                    type="date"
-                                    value={date}
-                                    onChange={(e) => setDate(e.target.value)}
-                                    required
-                                    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                                />
-                            </div>
-
-                            <div className="sheet-actions pt-4">
-                                <button
-                                    type="submit"
-                                    className={`w-full py-3 rounded-xl font-bold text-white shadow-lg transition-all transform hover:scale-[1.02] ${transactionType === 'INCOME'
-                                        ? 'bg-green-600 hover:bg-green-700 shadow-green-500/30'
-                                        : 'bg-red-600 hover:bg-red-700 shadow-red-500/30'
-                                        }`}
-                                >
-                                    Enregistrer
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            {showModal && <TransactionModal transactions={transactions} employees={personnel} onClose={() => setShowModal(false)} onSaved={handleSaved} />}
         </div>
     );
 }
