@@ -6,8 +6,10 @@ import useAuthStore from '../../store/useAuthStore';
 import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { homeFor } from '@/lib/homeFor';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, MessageCircle, X } from 'lucide-react';
 import { PLATFORM_EMAIL, PLATFORM_NAME, copyrightLine } from '@/lib/platform';
+
+const HELP = 'min-w-0 flex flex-col items-center gap-1 px-1.5 py-3 rounded-2xl border border-slate-200 text-center hover:border-indigo-300 active:bg-slate-50 transition-colors';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -75,14 +77,14 @@ export default function LoginPage() {
                 <div className="max-w-md w-full mx-auto flex flex-col min-h-full shrink-0">
 
                     {/* Top Section: the app's logo, then the centre's name */}
-                    <div className="shrink-0 pt-4 lg:pt-0 text-center">
+                    <div className="shrink-0 pt-4 lg:pt-0 max-lg:mt-auto text-center">
                         <img src="/assets/arwaeduc-logo.webp" alt={PLATFORM_NAME} width={800} height={431} className="mx-auto w-56 sm:w-64 h-auto" />
                         <p className="mt-3 text-base font-bold text-slate-600">{profile.schoolName}</p>
                     </div>
 
                     {/* Middle Section: Header & Form (grows to fill the space, never shrinks: a short
                         window scrolls instead of overlapping) */}
-                    <div className="grow shrink-0 flex flex-col justify-center phone:justify-start phone:pt-6">
+                    <div className="lg:grow shrink-0 flex flex-col justify-center max-lg:pt-6">
                         {/* Welcome Header */}
                         <div className="mt-2 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
                             <h1 className="text-2xl sm:text-3xl text-center font-black tracking-tight text-slate-900 leading-tight">
@@ -102,18 +104,22 @@ export default function LoginPage() {
 
                         {/* Credentials Input Form */}
                         <form onSubmit={handleSubmit} className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
-                            <Input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                                autoComplete="off"
-                                aria-label="Adresse e-mail"
-                                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-colors placeholder:text-slate-500 text-base"
-                                placeholder="Adresse e-mail"
-                            />
+                            <div className="relative">
+                                <Mail size={20} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 pointer-events-none" />
+                                <Input
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    required
+                                    autoComplete="off"
+                                    aria-label="Adresse e-mail"
+                                    className="w-full !pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-colors placeholder:text-slate-500 text-base"
+                                    placeholder="Adresse e-mail"
+                                />
+                            </div>
 
                             <div className="relative">
+                                <Lock size={20} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 pointer-events-none" />
                                 <Input
                                     type={showPassword ? 'text' : 'password'}
                                     value={password}
@@ -122,7 +128,7 @@ export default function LoginPage() {
                                     autoComplete="new-password"
                                     autoCapitalize="none"
                                     aria-label="Mot de passe"
-                                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-colors placeholder:text-slate-500 text-base !pr-14"
+                                    className="w-full !pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-colors placeholder:text-slate-500 text-base !pr-14"
                                     placeholder="Mot de passe"
                                 />
                                 <button
@@ -141,20 +147,26 @@ export default function LoginPage() {
                         </form>
                     </div>
 
-                    {/* Bottom Section: Footer/Hint (Stays at bottom) */}
-                    <div className="shrink-0 mt-6 pt-4 border-t border-slate-50 flex flex-col items-center gap-4 animate-in fade-in duration-1000 delay-500 text-center">
-                        <div className="flex flex-col gap-2 text-slate-400 font-medium text-xs">
-                            <div className="flex items-center justify-center gap-2">
-                                <span>📧 Email :</span>
-                                <a href={`mailto:${PLATFORM_EMAIL}`} className="text-indigo-600 hover:underline font-bold">{PLATFORM_EMAIL}</a>
-                            </div>
-                            <div className="flex items-center justify-center gap-2">
-                                <span>📱 Gsm / WhatsApp :</span>
-                                <a href="https://wa.me/212608183886" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline font-bold">+212 608183886</a>
-                            </div>
+                    {/* Help: right under the form on phones, at the bottom on large screens */}
+                    <div className="shrink-0 mt-8 lg:mt-6">
+                        <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
+                            <span className="flex-1 h-px bg-slate-200" /> Besoin d&apos;aide ? <span className="flex-1 h-px bg-slate-200" />
                         </div>
-                        <p className="text-[11px] text-slate-300">{copyrightLine()} · Propulsé par <b className="text-slate-400">{PLATFORM_NAME}</b></p>
+                        <div className="mt-4 grid grid-cols-2 gap-3">
+                            <a href="https://wa.me/212608183886" target="_blank" rel="noopener noreferrer" className={HELP}>
+                                <span className="w-11 h-11 rounded-full bg-green-100 text-green-700 flex items-center justify-center"><MessageCircle size={21} aria-hidden /></span>
+                                <span className="font-bold text-sm text-slate-800">WhatsApp</span>
+                                <span className="text-xs text-slate-500">+212 608183886</span>
+                            </a>
+                            <a href={`mailto:${PLATFORM_EMAIL}`} className={HELP}>
+                                <span className="w-11 h-11 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center"><Mail size={21} aria-hidden /></span>
+                                <span className="font-bold text-sm text-slate-800">E-mail</span>
+                                <span className="text-xs text-slate-500 max-w-full">{PLATFORM_EMAIL.split('@')[0]}@<wbr />{PLATFORM_EMAIL.split('@')[1]}</span>
+                            </a>
+                        </div>
                     </div>
+
+                    <p className="shrink-0 max-lg:mt-auto pt-6 pb-2 text-center text-[11px] text-slate-500">{copyrightLine()}</p>
                 </div>
             </div>
 
