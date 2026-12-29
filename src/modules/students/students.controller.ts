@@ -8,9 +8,45 @@ import {
     getRemovedStudents,
     getStudentAnalytics,
 } from './students.service';
+import { enrollExisting, findDossiers } from './dossier.service';
 import { sendSuccess, sendError } from '../../utils/response';
 import { AuthRequest } from '../../middlewares/auth.middleware';
 import { errorMessage } from '../../utils/limits';
+
+export const match = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+        const { name, surname, phone, parentPhone, cin } = req.query;
+        sendSuccess(res, await findDossiers({ name: text(name), surname: text(surname), phone: text(phone), parentPhone: text(parentPhone), cin: text(cin) }));
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to search the students', 500);
+    }
+};
+
+export const enroll = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const { department, subjects, pack, inscriptionFee, amountPaid } = req.body;
+        const fee = Number(inscriptionFee ?? 0), paid = Number(amountPaid ?? 0);
+        if (!subjects || typeof subjects !== 'object' || Array.isArray(subjects) || !Number.isFinite(fee) || fee < 0 || !Number.isFinite(paid)) {
+            sendError(res, 'Données invalides', 'Validation error', 400);
+            return;
+        }
+        // Only what was filled in: an empty box does not erase the dossier
+        const person: any = {};
+        for (const k of ['name', 'surname', 'phone', 'address', 'birthPlace', 'parentName', 'parentPhone', 'parentRelation', 'schoolLevel', 'currentSchool', 'photo']) {
+            if (typeof req.body[k] === 'string' && req.body[k].trim()) person[k] = req.body[k];
+        }
+        if (person.parentName) person.fatherName = person.parentName;
+        if (person.schoolLevel) person.schoolYear = ['PRIMAIRE', 'COLLEGE', 'LYCEE'].includes(person.schoolLevel) ? req.body.schoolYear || null : null;
+        const result = await enrollExisting(req.params.id, {
+            department: department === 'COMMUNICATION' ? 'COMMUNICATION' : 'SOUTIEN',
+            subjects, pack: pack === true, inscriptionFee: fee, amountPaid: paid, person, by: req.user?.name,
+        });
+        sendSuccess(res, result, 'Dossier modifié', 200);
+    } catch (error: any) {
+        sendError(res, error.message, error.message, 400);
+    }
+};
 
 export const create = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -23,6 +59,14 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         // Validate required fields
         if (!name || !surname) {
             sendError(res, 'Name and surname are required', 'Validation error', 400);
+            return;
+        }
+
+        // One person = one dossier: the forms then offer to complete the existing one
+        const [known] = (await findDossiers({ name, surname, phone, parentPhone, cin })).filter(d => d.sure);
+        if (known) {
+            const who = `${known.name} ${known.surname === '.' ? '' : known.surname}`.trim();
+            res.status(409).json({ success: false, error: `${who} a déjà un dossier`, message: `${who} a déjà un dossier (inscrit le ${known.createdAt.toLocaleDateString('fr-FR')}).`, existing: known });
             return;
         }
 
@@ -40,7 +84,16 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         if (schoolYear) studentData.schoolYear = schoolYear;
         if (subjects) studentData.subjects = subjects;
         if (photo) studentData.photo = photo;
-        if (req.body.inscriptionFee) studentData.inscriptionFee = req.body.inscriptionFee;
+        // 0 is a real fee: student already registered ("Déjà inscrit"), the registration is still recorded
+        if (req.body.inscriptionFee !== undefined && req.body.inscriptionFee !== null) {
+            const fee = Number(req.body.inscriptionFee);
+            if (!Number.isFinite(fee) || fee < 0) {
+                sendError(res, 'Invalid registration fee', "Frais d'inscription invalides", 400);
+                return;
+            }
+            studentData.inscriptionFee = fee;
+        }
+        if (req.body.pack === true) studentData.pack = true;
         if (req.body.amountPaid) studentData.amountPaid = req.body.amountPaid;
         if (req.body.department === 'COMMUNICATION') studentData.department = 'COMMUNICATION';
         if (parentName) studentData.parentName = parentName;

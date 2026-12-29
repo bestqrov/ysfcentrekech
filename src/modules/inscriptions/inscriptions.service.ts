@@ -1,6 +1,7 @@
 import prisma from '../../config/database';
 import { Inscription, InscriptionType } from '@prisma/client';
 import { nextReceiptRef } from '../../utils/receiptNumber';
+import { withChange } from '../students/dossier.service';
 import { createPayment, deletePayments, studentReceipts } from '../payments/payments.service';
 import { MAX_INSTALLMENTS, isInstallmentPlan, paidFor, scheduleOf, splitAmount, withPaid } from './installments';
 
@@ -14,6 +15,7 @@ interface CreateInscriptionData {
     receiptOf?: string; // inscription already on the same receipt: share its number
     installments?: number; // months over which a training is paid
     paidNow?: number; // with installments: money received at registration (default: first month)
+    by?: string; // who registers, for the history of the dossier
 }
 
 interface UpdateInscriptionData {
@@ -100,6 +102,14 @@ export const createInscription = async (data: CreateInscriptionData) => {
             student: true,
         },
     });
+
+    // Added to an existing dossier: written in its history, with the date. (A new trainee is
+    // created just before; several trainings taken together share a receipt.)
+    const known = Date.now() - student.createdAt.getTime() > 60_000
+        || (!data.receiptOf && (await prisma.inscription.count({ where: { studentId, id: { not: inscription.id } } })) > 0);
+    if (known) {
+        await prisma.student.update({ where: { id: studentId }, data: { active: true, history: withChange(student.history, `+ ${type === 'FORMATION' ? 'Formation' : 'Inscription'} : ${category} (${amount} DH)`, data.by) } });
+    }
 
     // Automatically create a payment for the inscription amount
     // checking if amount > 0 to avoid zero-value payments if that's undesired, 

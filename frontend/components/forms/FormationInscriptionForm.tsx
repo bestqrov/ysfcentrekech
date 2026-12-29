@@ -26,6 +26,7 @@ import { createStudent } from '@/lib/services/students';
 import { createInscription } from '@/lib/services/inscriptions';
 import { printSoutienReceipt } from '@/lib/printSoutienReceipt';
 import { receiptNumberOf } from '@/lib/receiptNumber';
+import { dossierName, existingFrom } from '@/lib/dossier';
 import PaymentModePicker from '@/components/formation/PaymentModePicker';
 import { dh, firstInstallment, paymentMonths } from '@/lib/installments';
 
@@ -155,7 +156,15 @@ export default function FormationInscriptionForm({ onSuccessRedirect, onSuccess,
                 cin: formData.cin,
                 address: formData.address,
                 ...(photo ? { photo } : {}),
-            } as any);
+            } as any).catch((err: any) => {
+                // Already registered: the training goes in the same dossier
+                const d = existingFrom(err);
+                if (!d) throw err;
+                const trainings = d.inscriptions.filter(i => i.type === 'FORMATION').map(i => i.category);
+                const ok = window.confirm(`${dossierName(d)} a déjà un dossier (inscrit le ${new Date(d.createdAt).toLocaleDateString('fr-FR')}).\n${trainings.length ? `Formations déjà suivies : ${trainings.join(', ')}\n` : ''}\nAjouter la nouvelle formation à ce dossier ?`);
+                return ok ? d : null;
+            });
+            if (!studentData) return; // nothing was saved
 
             // 2. Create an inscription for each selected formation
             // (one after the other: they are on the same receipt and share its number)

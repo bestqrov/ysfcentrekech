@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { getStudents, deleteStudent } from '@/lib/services/students';
 import { groupsService } from '@/lib/services/groups'; // Adjust path if needed
+import { changesOf } from '@/lib/dossier';
 import AddStudentForm from '@/components/forms/AddStudentForm'; // Adjust path
 import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
 import RemovedWithMoney from '@/components/RemovedWithMoney';
@@ -311,6 +312,11 @@ function StudentsPageContent() {
                                                             <Calendar size={10} />
                                                             Inscrit le {new Date(student.createdAt).toLocaleDateString()}
                                                         </div>
+                                                        {changesOf(student)[0] && (
+                                                            <button onClick={() => handleEdit(student)} title={changesOf(student)[0].text} className="text-[10px] font-semibold text-blue-600 hover:underline mt-0.5">
+                                                                Dossier modifié le {new Date(changesOf(student)[0].date).toLocaleDateString('fr-FR')}
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </td>

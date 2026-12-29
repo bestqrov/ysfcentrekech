@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { create, getAll, getById, update, remove, getRemoved, getAnalytics } from './students.controller';
+import { create, match, enroll, getAll, getById, update, remove, getRemoved, getAnalytics } from './students.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { secretaryPermission } from '../../middlewares/permission.middleware';
@@ -39,6 +39,10 @@ router.post('/import', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Re
         });
     } catch (e: any) { sendError(res, e?.isLimit ? e.message : e.message, 'Import failed', e?.isLimit ? 400 : 500); }
 });
+// Same person already registered? Asked while the form is filled
+router.get('/match', match);
+// New subjects in an existing dossier
+router.post('/:id/enroll', (req, res, next) => secretaryPermission(req.body?.department === 'COMMUNICATION' ? 'communication-inscriptions' : 'soutien-inscriptions')(req, res, next), enroll);
 router.get('/', getAll);
 router.get('/removed', roleMiddleware('ADMIN'), getRemoved);
 router.get('/:id', getById);

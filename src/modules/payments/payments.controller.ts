@@ -6,6 +6,8 @@ import {
     getPaymentById,
     getPaymentAnalytics,
 } from './payments.service';
+import { getPaymentReceipts, restoreTraining } from './receipts.service';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
@@ -51,6 +53,24 @@ export const getToday = async (_req: Request, res: Response): Promise<void> => {
         sendSuccess(res, await getTodayPayments(), 'Payments retrieved successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to retrieve payments', 500);
+    }
+};
+
+// GET /payments/receipts -> receipts that do not belong to a registration (page Reçus)
+export const getReceipts = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await getPaymentReceipts(), 'Receipts retrieved successfully', 200);
+    } catch (error: any) {
+        sendError(res, error.message, 'Failed to retrieve receipts', 500);
+    }
+};
+
+// POST /payments/:id/restore -> puts back the deleted training registration this money was for
+export const restore = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        sendSuccess(res, await restoreTraining(req.params.id, req.user?.name), 'Inscription rétablie', 201);
+    } catch (error: any) {
+        sendError(res, error.message, error.message, 400);
     }
 };
 

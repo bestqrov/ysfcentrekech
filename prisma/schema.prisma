@@ -92,6 +92,7 @@ model Student {
   active        Boolean   @default(true)
   lastReminderAt DateTime? // last time the unpaid-fees WhatsApp message was opened for the parents
   archivedAt    DateTime? // deleted by the centre but kept because payments were recorded
+  history       Json?     // changes of the dossier: [{ date, by, text }] (see dossier.service.ts)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -204,6 +205,7 @@ model Inscription {
   receiptRef String?        // number printed on the receipt, e.g. "YMA ST 01/12/2026"
   receiptNo Int?            // same, receipts made before receiptRef
   installments Int?         // training paid over this many months; absent = paid at registration
+  subjects  Json?           // subjects on this receipt, kept when the dossier changes later; absent = the student's
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 

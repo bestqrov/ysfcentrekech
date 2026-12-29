@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { create, getAll, getById, getAnalytics, getToday } from './payments.controller';
+import { create, getAll, getById, getAnalytics, getToday, getReceipts, restore } from './payments.controller';
 import { salaryCalculation, createSalary, generateSalaries, listSalaries, paySalary, deleteSalary } from './salary-payments.controller';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { secretaryPermission } from '../../middlewares/permission.middleware';
@@ -16,6 +16,9 @@ router.post('/', roleMiddleware('ADMIN', 'SECRETARY'), secretaryPermission('elev
 
 // Today's payments, to print their receipt again from the secretary dashboard
 router.get('/today', roleMiddleware('ADMIN', 'SECRETARY'), secretaryPermission('recus', 'mensualites'), getToday);
+
+router.get('/receipts', roleMiddleware('ADMIN', 'SECRETARY'), secretaryPermission('recus', 'formation-inscrits'), getReceipts);
+router.post('/:id/restore', roleMiddleware('ADMIN', 'SECRETARY'), secretaryPermission('recus', 'formation-inscrits'), restore);
 
 // Everything else (salary management, listing/analytics) stays ADMIN-only
 router.use(roleMiddleware('ADMIN'));

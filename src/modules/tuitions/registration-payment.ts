@@ -57,6 +57,9 @@ export const repairRegistrationMonths = async () => {
                 include: { inscriptions: { where: { type: { in: ['SOUTIEN', 'MIXTE'] } }, orderBy: { date: 'asc' }, take: 1 } },
             });
             if (!student) return 0;
+            // Already credited. Without this, a subject added to the dossier later would be
+            // marked as paid for the registration month at the next server start.
+            if (await prisma.monthlyTuition.count({ where: { studentId: student.id, month: p.date.toISOString().slice(0, 7) } })) return 0;
             const fee = student.inscriptions[0]?.amount || 0;
             return creditRegistrationMonth(prisma, student.id, student.subjects as any, fee, p.amount, p.date);
         });

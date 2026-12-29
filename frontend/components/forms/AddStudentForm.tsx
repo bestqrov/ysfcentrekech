@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker'; // Assuming this exists or generic input
 import { createStudent, updateStudent } from '@/lib/services/students';
+import { changesOf, dossierName, existingFrom } from '@/lib/dossier';
 import { Users, Phone, MapPin, Calendar, CreditCard } from 'lucide-react';
 
 interface AddStudentFormProps {
@@ -67,7 +68,10 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
             onSuccess();
         } catch (error) {
             console.error('Failed to save student', error);
-            alert('Une erreur est survenue lors de l\'enregistrement.');
+            const existing = existingFrom(error);
+            alert(existing
+                ? `${dossierName(existing)} a déjà un dossier (inscrit le ${new Date(existing.createdAt).toLocaleDateString('fr-FR')}). Modifiez-le depuis la liste des élèves.`
+                : 'Une erreur est survenue lors de l\'enregistrement.');
         } finally {
             setLoading(false);
         }
@@ -102,6 +106,15 @@ export default function AddStudentForm({ onSuccess, initialData }: AddStudentFor
                 <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-48 h-48 bg-blue-400/20 rounded-full blur-2xl"></div>
             </div>
+
+            {changesOf(initialData).length > 0 && (
+                <div className="bg-white rounded-2xl p-4 border border-slate-100 text-sm">
+                    <h3 className="font-bold text-slate-800 mb-2">Modifications du dossier</h3>
+                    <ul className="space-y-1 text-slate-600">
+                        {changesOf(initialData).map((c, i) => <li key={i}><b>{new Date(c.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</b>{c.by ? ` · ${c.by}` : ''} · {c.text}</li>)}
+                    </ul>
+                </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Personal Info Card - Blue Theme */}

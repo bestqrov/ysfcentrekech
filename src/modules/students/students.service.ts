@@ -5,6 +5,7 @@ import { notArchived } from '../../utils/archived';
 import { creditRegistrationMonth } from '../tuitions/registration-payment';
 import { newProfileToken, newCardCode } from '../../utils/token';
 import prisma from '../../config/database';
+import { DOSSIER_NOTE } from './dossier.service';
 import { getRevenueBreakdownForMonth } from '../payments/payments.service';
 
 interface CreateStudentData {
@@ -51,7 +52,7 @@ interface UpdateStudentData {
     active?: boolean;
 }
 
-export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number; department?: 'SOUTIEN' | 'COMMUNICATION' }) => {
+export const createStudent = async (data: CreateStudentData & { inscriptionFee?: number; amountPaid?: number; pack?: boolean; department?: 'SOUTIEN' | 'COMMUNICATION' }) => {
     // Soutien subjects + Communication languages on one registration = "Reçu mixte" (client request)
     const keys = Object.keys((data.subjects || {}) as Record<string, number>);
     const comPrices = keys.filter(k => k.startsWith('com_')).reduce((sum, k) => sum + (Number((data.subjects as any)[k]) || 0), 0);
@@ -97,7 +98,7 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
                     category: data.schoolLevel || 'Unknown',
                     amount: data.inscriptionFee,
                     date: new Date(),
-                    note: 'Inscription initiale',
+                    note: data.pack ? 'Inscription initiale (Pack)' : 'Inscription initiale', // « (Pack) » is read by the Reçus page
                     receiptRef,
                 },
             });
@@ -276,8 +277,9 @@ export const getStudentAnalytics = async () => {
         let totalAmount = inscription.amount;
         const student = inscription.student;
 
-        if (student && student.subjects) {
-            const subjects = student.subjects as Record<string, any>;
+        const onReceipt = inscription.subjects ?? student?.subjects;
+        if (onReceipt && !inscription.note?.startsWith(DOSSIER_NOTE)) {
+            const subjects = onReceipt as Record<string, any>;
             for (const [subject, value] of Object.entries(subjects)) {
                 if (typeof value === 'number') {
                     totalAmount += value;

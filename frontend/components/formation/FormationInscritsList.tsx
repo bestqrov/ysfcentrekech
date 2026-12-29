@@ -5,6 +5,7 @@ import { Search, Users, DollarSign, BookOpen, Loader2, ArrowRight, Clock, Wallet
 import StudentGroupModal from '@/components/StudentGroupModal';
 import api from '@/lib/api';
 import { InstallmentPaymentModal } from './InstallmentPayment';
+import LostTrainings from './LostTrainings';
 import { dh } from '@/lib/installments';
 
 interface InscriptionRow {
@@ -63,6 +64,7 @@ export default function FormationInscritsList() {
     return (
         <div className="space-y-6">
             {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+            <LostTrainings refresh={reload} onRestored={() => setReload(n => n + 1)} />
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 phone:gap-3">
                 {[

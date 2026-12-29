@@ -10,6 +10,7 @@ import { printSoutienReceipt, buildSoutienReceiptHtml, receiptTitleFor } from '@
 import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
 import { deleteFormationInscription } from '@/components/formation/FormationInscriptionsManager';
 import { receiptNumberOf } from '@/lib/receiptNumber';
+import { PACK_NOTE, packLabel } from '@/lib/pack';
 import {
     PlusCircle,
     Edit,
@@ -57,9 +58,25 @@ interface Receipt {
     notes?: string;
     byInstallments?: boolean; // edited in Formation Pro, where the months are
     category?: string; // formation name
+    payment?: boolean; // monthly fee, instalment…: printed from the payment, not edited here
+    orphan?: boolean; // its registration was deleted, the money is still counted
+    frozen?: boolean; // the dossier changed since: this receipt stays as it was
 }
 
 const AUTO_NUMBER = 'Automatique';
+
+const titleOf = (r: Receipt) => receiptTitleFor(r.payment && r.items.some(i => i.description.startsWith('Mensualité')) ? 'Mensualité' : r.receiptType);
+
+// Lines as printed at registration: a pack on one line, no line for a free registration
+const printedItems = (receipt: Receipt): ReceiptItem[] => {
+    const subjects = receipt.items.filter(i => i.source?.type === 'subject');
+    const others = receipt.items.filter(i => i.source?.type !== 'subject');
+    const lines = receipt.notes?.includes(PACK_NOTE) && subjects.length > 1
+        ? [...others, { description: packLabel(subjects.map(s => s.description)), amount: subjects.reduce((t, s) => t + s.amount, 0) }]
+        : receipt.items;
+    const paid = lines.filter(i => i.source?.type !== 'inscription' || i.amount > 0);
+    return paid.length ? paid : lines;
+};
 
 export default function RecuPage() {
     const router = useRouter();
@@ -138,13 +155,36 @@ export default function RecuPage() {
 
     const loadReceipts = async () => {
         try {
-            const response = await api.get('/inscriptions');
+            const [response, others] = await Promise.all([
+                api.get('/inscriptions'),
+                api.get('/payments/receipts').then(r => r.data?.data || []),
+            ]);
             if (response.data.success) {
-                const apiInscriptions = response.data.data;
+                // Added to an existing dossier: its receipt comes from the payments
+                const apiInscriptions = response.data.data.filter((i: any) => !i.note?.startsWith('Dossier modifié'));
+                const TYPES: Record<string, Receipt['receiptType']> = { SOUTIEN: 'Soutien', COMMUNICATION: 'Communication', MIXTE: 'Mixte', FORMATION: 'Formation' };
+                const paymentReceipts: Receipt[] = others.map((p: any) => ({
+                    id: p.id,
+                    date: p.date.substring(0, 10),
+                    time: new Date(p.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+                    receiptNumber: receiptNumberOf(p),
+                    issuedTo: p.name || 'Inconnu',
+                    phoneNumber: p.phone,
+                    studentId: p.studentId,
+                    items: p.items,
+                    totalAmount: p.total,
+                    amountPaid: p.total,
+                    paymentMethod: /ch(e|è)(que|ck)/i.test(p.method) ? 'Check' : 'Cash',
+                    receiptType: TYPES[p.type] || 'Other',
+                    payment: true,
+                    orphan: p.orphan,
+                }));
                 const mappedReceipts: Receipt[] = apiInscriptions.map((ins: any) => {
                     // deduce subject total from student data, if available
-                    const subjectTotal = ins.student?.subjects
-                        ? Object.values(ins.student.subjects).reduce((sum: number, value: any) => {
+                    // (a training has no subjects: those of the student are on another receipt)
+                    const subjects = ins.type === 'FORMATION' ? null : ins.subjects ?? ins.student?.subjects;
+                    const subjectTotal = subjects
+                        ? Object.values(subjects as Record<string, any>).reduce((sum: number, value: any) => {
                             if (typeof value === 'number') return sum + value;
                             if (typeof value === 'string' && !Number.isNaN(Number(value))) return sum + Number(value);
                             return sum;
@@ -155,8 +195,8 @@ export default function RecuPage() {
                     const inscriptionAmount = Number(ins.amountOnReceipt ?? ins.amount) || 0;
                     const totalCalc = inscriptionAmount + subjectTotal;
 
-                    const subjectsItems: ReceiptItem[] = ins.student?.subjects
-                        ? Object.entries(ins.student.subjects).map(([key, value]: [string, any]) => ({
+                    const subjectsItems: ReceiptItem[] = subjects
+                        ? Object.entries(subjects).map(([key, value]: [string, any]) => ({
                             description: key.startsWith('com_')
                                 ? `Communication · ${key.slice(4).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`
                                 : key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
@@ -190,9 +230,10 @@ export default function RecuPage() {
                         notes: ins.note || '',
                         byInstallments: ins.installments > 1,
                         category: ins.category,
+                        frozen: !!ins.subjects,
                     };
                 });
-                setReceipts(mappedReceipts);
+                setReceipts([...mappedReceipts, ...paymentReceipts]);
             } else {
                 // Fallback to localStorage if API fails or returns no success
                 const stored = localStorage.getItem('receipts');
@@ -242,8 +283,10 @@ export default function RecuPage() {
             const newSubjectItems = formData.items.filter(i => !i.source && i.description.trim());
 
             if (formData.studentId && (subjectItems.length > 0 || newSubjectItems.length > 0)) {
-                const subjects: Record<string, number> = {};
-                const usedKeys = new Set<string>();
+                // A training receipt does not show the student's soutien subjects: keep them
+                const subjects: Record<string, number> = formData.receiptType === 'Formation'
+                    ? { ...((await api.get(`/students/${formData.studentId}`)).data?.data?.subjects || {}) } : {};
+                const usedKeys = new Set<string>(Object.keys(subjects));
                 subjectItems.forEach(i => {
                     const key = (i.source as { type: 'subject'; subjectKey: string }).subjectKey;
                     usedKeys.add(key);
@@ -314,7 +357,7 @@ export default function RecuPage() {
 
     // Every receipt is printed in A5 with the full YouMed design (client request)
     const handlePrint = (receipt: Receipt) => {
-        printSoutienReceipt({ ...receipt, receiptTitle: receiptTitleFor(receipt.receiptType) }, schoolProfile, 'a5');
+        printSoutienReceipt({ ...receipt, items: printedItems(receipt), receiptTitle: titleOf(receipt) }, schoolProfile, 'a5');
     };
 
     const addItem = () => {
@@ -420,12 +463,14 @@ export default function RecuPage() {
                 <div className="mt-1.5 pt-1.5 border-t border-gray-100 text-xs space-y-0.5">
                     <p className="flex items-center gap-1.5 text-gray-800 font-semibold min-w-0"><User size={11} className="shrink-0 text-gray-400" /><span className="truncate">{receipt.issuedTo}</span></p>
                     <p className="flex items-center gap-1.5 text-gray-500 text-[10px]"><CreditCard size={10} className="shrink-0" /> {receipt.paymentMethod}</p>
+                    {receipt.payment && <p className="text-[10px] text-gray-600">{receipt.items.map(i => i.description).join(' + ')}</p>}
+                    {receipt.orphan && <p className="text-[10px] font-semibold text-amber-700">Inscription supprimée, argent encore compté</p>}
                 </div>
             </div>
             <div className="border-t border-gray-100 px-1 py-0.5 flex justify-around">
                 <button onClick={() => setViewingReceipt(receipt)} className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg" title="Voir"><Eye size={14} /></button>
                 <button onClick={() => handlePrint(receipt)} className="p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg" title="Imprimer"><Printer size={14} /></button>
-                {!receipt.byInstallments && <button onClick={() => {
+                {!receipt.byInstallments && !receipt.payment && !receipt.frozen && <button onClick={() => {
                         setEditingReceipt(receipt);
                         setFormData({
                             date: receipt.date,
@@ -443,7 +488,7 @@ export default function RecuPage() {
                         });
                         setView('form');
                     }} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Modifier"><Edit size={14} /></button>}
-                <button onClick={() => setDeleting(receipt)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={14} /></button>
+                {!receipt.payment && <button onClick={() => setDeleting(receipt)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg" title="Supprimer"><Trash2 size={14} /></button>}
             </div>
         </div>
     );
@@ -938,7 +983,7 @@ export default function RecuPage() {
                             <div className="overflow-auto p-4 bg-gray-100">
                                 <iframe
                                     title="Aperçu du reçu"
-                                    srcDoc={buildSoutienReceiptHtml({ ...viewingReceipt, receiptTitle: receiptTitleFor(viewingReceipt.receiptType) }, schoolProfile)}
+                                    srcDoc={buildSoutienReceiptHtml({ ...viewingReceipt, items: printedItems(viewingReceipt), receiptTitle: titleOf(viewingReceipt) }, schoolProfile)}
                                     style={{ width: '794px', height: '559px', border: 0, background: '#fff' }}
                                 />
                             </div>

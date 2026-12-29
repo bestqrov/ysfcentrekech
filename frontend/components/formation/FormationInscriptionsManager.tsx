@@ -9,6 +9,7 @@ import { InstallmentPaymentModal } from './InstallmentPayment';
 import { MAX_INSTALLMENTS, dh } from '@/lib/installments';
 import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
 import RemovedWithMoney from '@/components/RemovedWithMoney';
+import LostTrainings from './LostTrainings';
 import { formationsService, Formation } from '@/lib/services/formations';
 
 interface InscriptionRow {
@@ -234,6 +235,7 @@ export default function FormationInscriptionsManager({ open, onClose, onChanged,
                             </div>
                         </div>
                         <div className="px-5 pb-5 overflow-y-auto space-y-2">
+                            <LostTrainings refresh={rows} onRestored={() => { load(); onChanged(); }} />
                             <RemovedWithMoney kind="FORMATION" refresh={rows} onChanged={onChanged} />
                             {loading ? (
                                 <p className="text-center text-gray-500 py-8">Chargement...</p>

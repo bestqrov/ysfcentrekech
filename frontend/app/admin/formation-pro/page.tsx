@@ -19,6 +19,7 @@ import PaymentModePicker from '@/components/formation/PaymentModePicker';
 import { paymentMonths } from '@/lib/installments';
 import Button from '@/components/Button';
 import FormationInscriptionForm from '@/components/forms/FormationInscriptionForm';
+import LostTrainings from '@/components/formation/LostTrainings';
 import FormationInscriptionsManager, { DeleteInscriptionDialog, DeletableInscription } from '@/components/formation/FormationInscriptionsManager';
 import { Edit as EditIcon, Trash2 as TrashIcon } from 'lucide-react';
 
@@ -134,6 +135,8 @@ export default function FormationDashboard() {
                             </button>
                         </div>
                     </div>
+
+                    <LostTrainings refresh={stats} onRestored={() => formationsService.getAnalytics().then(setStats)} />
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 phone:gap-4">

@@ -41,7 +41,7 @@ export default function DeleteWithMoneyDialog({ title, name, getMoney, lockedMes
     const amount = dh(money || 0);
     const options = [
         { value: true, label: 'Erreur de saisie ou argent rendu', text: `${amount} seront retirés du tableau de bord et des Transactions. Définitif.` },
-        { value: false, label: "L'argent a bien été reçu", text: `${amount} restent dans les comptes.` },
+        { value: false, label: "L'argent a bien été reçu", text: `${amount} restent dans les comptes et dans Reçus.` },
     ];
 
     return (

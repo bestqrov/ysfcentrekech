@@ -12,6 +12,8 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { printSoutienReceipt, type SoutienReceiptData } from '@/lib/printSoutienReceipt';
 import { receiptNumberOf } from '@/lib/receiptNumber';
+import { splitPack, packLabel, chargeFor } from '@/lib/pack';
+import { Dossier, dossierName, existingFrom, findDossiers } from '@/lib/dossier';
 import {
     Save,
     Printer,
@@ -23,7 +25,8 @@ import {
     BookOpen,
     Calculator,
     ShoppingCart,
-    CheckCircle
+    CheckCircle,
+    Package
 } from 'lucide-react';
 
 interface SoutienInscriptionFormProps {
@@ -68,7 +71,31 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const [subjects, setSubjects] = useState<Record<string, number>>({});
     const [photo, setPhoto] = useState<string | null>(null); // printed on the student card
 
-    const [inscriptionFee, setInscriptionFee] = useState(100);
+    // Student who already has a dossier: it is completed instead of making a second one
+    const [dossier, setDossier] = useState<Dossier | null>(null);
+    const [suggestions, setSuggestions] = useState<Dossier[]>([]);
+    useEffect(() => {
+        if (dossier) { setSuggestions([]); return; }
+        const { name, surname, phone, parentPhone } = formData;
+        if (!name.trim() || !surname.trim()) { setSuggestions([]); return; }
+        let current = true;
+        const timer = setTimeout(() => {
+            findDossiers({ name, surname, phone, parentPhone }).then(l => { if (current) setSuggestions(l); }).catch(() => { });
+        }, 500);
+        return () => { current = false; clearTimeout(timer); };
+    }, [dossier, formData.name, formData.surname, formData.phone, formData.parentPhone]);
+
+    const [typedFee, setTypedFee] = useState(100);
+    // Already registered: no registration fee. The typed fee comes back when it is unticked.
+    const [alreadyRegistered, setAlreadyRegistered] = useState(false);
+    const inscriptionFee = alreadyRegistered ? 0 : typedFee;
+
+    // Pack: one price for all the chosen subjects
+    const [packMode, setPackMode] = useState(false);
+    const [packPriceText, setPackPriceText] = useState('');
+    const packPrice = Math.max(0, Math.round((parseFloat(packPriceText) || 0) * 100) / 100);
+    // What each subject really costs the student per month
+    const billedSubjects = packMode ? splitPack(subjects, packPrice) : subjects;
 
     // Dynamic subjects list from backend (price is now ignored/manual)
     const [availableSubjectsByLevel, setAvailableSubjectsByLevel] = useState<Record<string, Array<{ key: string, label: string, category: string, price: number, subject?: string, years?: string[], baseKey?: string }>>>({});
@@ -151,12 +178,10 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     }, []);
 
     // Subjects for the chosen level, plus "DIVERS" subjects offered to every level
-    const getAvailableSubjects = () => {
-        const level = formData.schoolLevel;
+    const getAvailableSubjects = (level = formData.schoolLevel, year = formData.schoolYear) => {
         if (!level) return [];
         let list = availableSubjectsByLevel[level] || [];
         // Primaire / Collège / Lycée: prices of the chosen class; a class's own price replaces the general one
-        const year = formData.schoolYear;
         if (CLASS_OPTIONS[level] && year) {
             const forYear = (s: { years?: string[] }) => !!s.years?.includes(year);
             const own = new Set(list.filter(forYear).map(s => normalizeLevel(s.subject || '')));
@@ -172,10 +197,11 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
         const level = formData.schoolLevel;
         if (!level) return [];
 
-        return Object.entries(subjects)
+        return Object.entries(billedSubjects)
             .map(([key, price]) => {
                 const subjectInfo = getAvailableSubjects().find(s => s.key === key);
                 return {
+                    key,
                     name: subjectInfo ? (subjectInfo.category === 'communication' && !isCom ? `Communication · ${subjectInfo.label}` : subjectInfo.label) : key.replace('_', ' ').toUpperCase(),
                     price: price
                 };
@@ -183,11 +209,44 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     };
 
     const calculateSubjectsTotal = () => {
+        if (packMode) return Object.keys(subjects).length ? packPrice : 0;
         return Object.values(subjects).reduce((total, price) => total + price, 0);
     };
 
+    // Existing dossier: what was already paid this month is not asked again
+    const calculateDue = () => dossier ? chargeFor(subjectsToSave(), dossier.paidThisMonth, packMode) : calculateSubjectsTotal();
+
     const calculateTotal = () => {
-        return inscriptionFee + calculateSubjectsTotal();
+        return inscriptionFee + calculateDue();
+    };
+
+    const openDossier = (d: Dossier) => {
+        const level = d.schoolLevel || '', year = d.schoolYear || '';
+        setFormData(prev => {
+            const next: any = { ...prev };
+            for (const k of Object.keys(prev)) if ((d as any)[k]) next[k] = (d as any)[k];
+            if (d.surname === '.') next.surname = prev.surname;
+            return { ...next, schoolLevel: level, schoolYear: year };
+        });
+        // Its subjects are already ticked, at the student's own prices
+        const list = getAvailableSubjects(level, year);
+        const own: Record<string, number> = {};
+        for (const [key, value] of Object.entries(d.subjects || {})) {
+            if (!value || (isCom && !key.startsWith('com_'))) continue;
+            const item = list.find(s => s.key === key) || list.find(s => s.baseKey === key);
+            own[item?.key || key] = typeof value === 'number' ? value : item?.price || 0;
+        }
+        setSubjects(own);
+        setPackMode(false);
+        setAlreadyRegistered(true);
+        setError('');
+        setDossier(d);
+    };
+
+    const closeDossier = () => {
+        setDossier(null);
+        setSubjects({});
+        setAlreadyRegistered(false);
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -222,6 +281,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const handlePrint = () => {
         if (!lastRegisteredStudent) return;
         // Soutien subjects + Communication languages: one "Reçu mixte" with the global total
+        const dossierItems: { description: string; amount: number }[] | undefined = lastRegisteredStudent.items;
         const names: string[] = (lastRegisteredStudent.subjects || []).map((s: any) => String(s.name || ''));
         const isMixed = !isCom && names.some(n => n.startsWith('Communication · ')) && names.some(n => !n.startsWith('Communication · '));
 
@@ -235,12 +295,15 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                 date: new Date().toISOString(),
                 issuedTo: `${lastRegisteredStudent.name} ${lastRegisteredStudent.surname}`.trim(),
                 paymentMethod: 'Cash',
-                items: [
-                    { description: isCom ? 'Inscription Communication' : isMixed ? 'Inscription (Soutien + Communication)' : 'Inscription Soutien', amount: Number(lastRegisteredStudent.inscriptionFee) || 0 },
-                    ...(lastRegisteredStudent.subjects || []).map((sub: any) => ({
-                        description: sub.name,
-                        amount: Number(sub.price) || 0,
-                    })),
+                items: dossierItems || [
+                    // Déjà inscrit: no registration line on the receipt
+                    ...(Number(lastRegisteredStudent.inscriptionFee) > 0 ? [{ description: isCom ? 'Inscription Communication' : isMixed ? 'Inscription (Soutien + Communication)' : 'Inscription Soutien', amount: Number(lastRegisteredStudent.inscriptionFee) }] : []),
+                    ...(lastRegisteredStudent.pack
+                        ? [{ description: packLabel(names), amount: Number(lastRegisteredStudent.subjectsTotal) || 0 }]
+                        : (lastRegisteredStudent.subjects || []).map((sub: any) => ({
+                            description: sub.name,
+                            amount: Number(sub.price) || 0,
+                        }))),
                 ],
                 totalAmount: Number(lastRegisteredStudent.total) || 0,
             } as SoutienReceiptData,
@@ -260,7 +323,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
     const subjectsToSave = () => {
         const all = Object.values(availableSubjectsByLevel).flat();
         const out: Record<string, number> = {};
-        Object.entries(subjects).forEach(([k, price]) => {
+        Object.entries(billedSubjects).forEach(([k, price]) => {
             const base = all.find(s => s.key === k)?.baseKey || k;
             out[base in out || (base !== k && base in subjects) ? k : base] = price;
         });
@@ -269,18 +332,29 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (packMode && (Object.keys(subjects).length < 2 || packPrice <= 0)) {
+            setError(packPrice <= 0 ? 'Entrez le prix du pack.' : 'Un pack contient au moins deux matières.');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        if (dossier && !Object.keys(subjects).length) {
+            setError('Choisissez au moins une matière.');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
         setLoading(true);
         setError('');
         setRegistrationSuccess(false);
 
         try {
-            const response = await api.post('/students', {
+            const response = await api.post(dossier ? `/students/${dossier.id}/enroll` : '/students', {
                 ...formData,
                 fatherName: formData.parentName,
                 department,
                 ...(photo ? { photo } : {}),
                 subjects: subjectsToSave(),
                 inscriptionFee: inscriptionFee,
+                ...(packMode ? { pack: true } : {}),
                 amountPaid: total,
             });
 
@@ -297,11 +371,21 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                 inscriptionFee,
                 subjectsTotal: calculateSubjectsTotal(),
                 subjects: selectedSubjects,
+                pack: packMode,
                 total,
+                items: created?.items, // existing dossier: only what was paid today
+                updated: !!dossier,
             });
             setRegistrationSuccess(true);
             setShowSuccessModal(true);
         } catch (err: any) {
+            // Registered meanwhile, or the search had not answered yet
+            const existing = existingFrom(err);
+            if (existing) {
+                setSuggestions([existing]);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
             console.error('Student creation error:', err);
             if (err.response) {
                 const status = err.response.status;
@@ -361,6 +445,28 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                             {error && (
                                 <div className="bg-red-50 text-red-600 p-4 rounded-lg mb-6 print:hidden border border-red-200">
                                     {error}
+                                </div>
+                            )}
+
+                            {dossier ? (
+                                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-blue-500 bg-blue-50 p-4 print:hidden">
+                                    <div>
+                                        <p className="font-bold text-blue-900">Dossier de {dossierName(dossier)}</p>
+                                        <p className="text-sm text-blue-800">Inscrit le {new Date(dossier.createdAt).toLocaleDateString('fr-FR')}. Cochez ou décochez les matières : ce dossier sera modifié à la date d&apos;aujourd&apos;hui.</p>
+                                    </div>
+                                    <button type="button" onClick={closeDossier} className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">Quitter ce dossier</button>
+                                </div>
+                            ) : suggestions.length > 0 && (
+                                <div role="alert" className="mb-6 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 print:hidden">
+                                    <p className="font-bold text-amber-900">{suggestions[0].sure ? 'Cet élève a déjà un dossier' : 'Un élève du même nom existe déjà'}</p>
+                                    <ul className="mt-2 divide-y divide-amber-200">
+                                        {suggestions.map(d => (
+                                            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm text-gray-800">
+                                                <span><b>{dossierName(d)}</b>{d.schoolLevel ? ` · ${d.schoolLevel}${d.schoolYear ? ` ${d.schoolYear}` : ''}` : ''}{d.parentPhone || d.phone ? ` · ${d.parentPhone || d.phone}` : ''} · inscrit le {new Date(d.createdAt).toLocaleDateString('fr-FR')}</span>
+                                                <button type="button" onClick={() => openDossier(d)} className="rounded-lg bg-amber-600 px-4 py-2 font-bold text-white hover:bg-amber-700">Compléter ce dossier</button>
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </div>
                             )}
 
@@ -521,6 +627,37 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                         </p>
                                     </div>
                                 ) : (
+                                    <>
+                                    <div className={`mb-4 rounded-lg border-2 p-4 ${packMode ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-white'}`}>
+                                        <div className="flex flex-wrap items-center gap-4">
+                                            <button
+                                                type="button"
+                                                aria-pressed={packMode}
+                                                onClick={() => setPackMode(v => !v)}
+                                                className={`flex items-center gap-2 rounded-lg border-2 px-4 py-2 font-bold transition-colors ${packMode ? 'border-green-600 bg-green-600 text-white' : 'border-green-600 bg-white text-green-700 hover:bg-green-50'}`}
+                                            >
+                                                {packMode ? <CheckCircle size={18} /> : <Package size={18} />} Pack
+                                            </button>
+                                            {packMode ? (
+                                                <label className="flex items-center gap-2 font-semibold text-gray-700">
+                                                    Prix du pack
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        step="any"
+                                                        value={packPriceText}
+                                                        onChange={(e) => setPackPriceText(e.target.value)}
+                                                        placeholder="0"
+                                                        className="w-32 px-3 py-2 border-2 border-green-300 rounded-lg text-right font-bold focus:border-green-500 focus:outline-none"
+                                                    />
+                                                    DH / mois
+                                                </label>
+                                            ) : (
+                                                <span className="text-sm text-gray-500">Un seul prix pour plusieurs matières</span>
+                                            )}
+                                        </div>
+                                        {packMode && <p className="mt-2 text-sm text-gray-600">Cochez les matières du pack ci-dessous. Le prix du pack remplace leurs prix.</p>}
+                                    </div>
                                     <div className="overflow-x-auto rounded-lg border border-gray-200">
                                         <table className="w-full border-collapse">
                                             <thead>
@@ -564,7 +701,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                                                     type="number"
                                                                                     value={subjects[subject.key] !== undefined ? subjects[subject.key] : ''}
                                                                                     onChange={(e) => handlePriceChange(subject.key, e.target.value)}
-                                                                                    disabled={subjects[subject.key] === undefined}
+                                                                                    disabled={packMode || subjects[subject.key] === undefined}
                                                                                     placeholder="0"
                                                                                     className="w-full px-2 py-1 border border-gray-300 rounded text-right focus:border-green-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400"
                                                                                 />
@@ -598,7 +735,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                                                     type="number"
                                                                                     value={subjects[subject.key] !== undefined ? subjects[subject.key] : ''}
                                                                                     onChange={(e) => handlePriceChange(subject.key, e.target.value)}
-                                                                                    disabled={subjects[subject.key] === undefined}
+                                                                                    disabled={packMode || subjects[subject.key] === undefined}
                                                                                     placeholder="0"
                                                                                     className="w-full px-2 py-1 border border-gray-300 rounded text-right focus:border-green-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400"
                                                                                 />
@@ -632,7 +769,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                                                     type="number"
                                                                                     value={subjects[subject.key] !== undefined ? subjects[subject.key] : ''}
                                                                                     onChange={(e) => handlePriceChange(subject.key, e.target.value)}
-                                                                                    disabled={subjects[subject.key] === undefined}
+                                                                                    disabled={packMode || subjects[subject.key] === undefined}
                                                                                     placeholder="0"
                                                                                     className="w-full px-2 py-1 border border-gray-300 rounded text-right focus:border-green-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400"
                                                                                 />
@@ -666,7 +803,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                                                     type="number"
                                                                                     value={subjects[subject.key] !== undefined ? subjects[subject.key] : ''}
                                                                                     onChange={(e) => handlePriceChange(subject.key, e.target.value)}
-                                                                                    disabled={subjects[subject.key] === undefined}
+                                                                                    disabled={packMode || subjects[subject.key] === undefined}
                                                                                     placeholder="0"
                                                                                     className="w-full px-2 py-1 border border-gray-300 rounded text-right focus:border-green-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400"
                                                                                 />
@@ -681,6 +818,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                             </tbody>
                                         </table>
                                     </div>
+                                    </>
                                 )}
                             </div>
 
@@ -690,7 +828,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                     disabled={loading}
                                     className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                 >
-                                    <Save size={20} /> Enregistrer l'inscription
+                                    <Save size={20} /> {dossier ? 'Enregistrer dans le dossier' : "Enregistrer l'inscription"}
                                 </Button>
                             </div>
                         </form>
@@ -712,13 +850,22 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                         <span className="font-semibold text-gray-700">Frais d'inscription</span>
                                     </div>
                                 </div>
-                                <p className="-mt-2 mb-3 ml-7 text-xs text-gray-500">Modifiable selon votre besoin</p>
+                                <button
+                                    type="button"
+                                    aria-pressed={alreadyRegistered}
+                                    onClick={() => setAlreadyRegistered(v => !v)}
+                                    className={`mb-3 flex w-full items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-bold transition-colors ${alreadyRegistered ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-600 bg-white text-blue-700 hover:bg-blue-50'}`}
+                                >
+                                    {alreadyRegistered && <CheckCircle size={16} />} Déjà inscrit
+                                </button>
+                                <p className="mb-3 text-xs text-gray-500">{alreadyRegistered ? "Pas de frais d'inscription pour cet élève" : 'Modifiable selon votre besoin'}</p>
                                 <div className="flex items-center gap-2">
                                     <input
                                         type="number"
                                         value={inscriptionFee}
-                                        onChange={(e) => setInscriptionFee(Number(e.target.value))}
-                                        className="w-32 px-3 py-2 border-2 border-green-200 rounded-lg text-right font-bold focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                        onChange={(e) => setTypedFee(Math.max(0, Number(e.target.value)))}
+                                        disabled={alreadyRegistered}
+                                        className="w-32 disabled:bg-gray-100 disabled:text-gray-400 px-3 py-2 border-2 border-green-200 rounded-lg text-right font-bold focus:border-green-500 focus:ring-2 focus:ring-green-200"
                                     />
                                     <span className="font-bold text-gray-700">DH</span>
                                 </div>
@@ -743,7 +890,10 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                                     <CheckCircle className="text-green-600" size={16} />
                                                     <span className="text-sm font-medium text-gray-700">{subject.name}</span>
                                                 </div>
-                                                <span className="font-bold text-green-700">{subject.price} DH</span>
+                                                <span className="flex items-center gap-2">
+                                                    {!packMode && <span className="font-bold text-green-700">{subject.price} DH</span>}
+                                                    {dossier && <button type="button" aria-label={`Retirer ${subject.name}`} title="Retirer" onClick={() => setSubjects(({ [subject.key]: _, ...rest }) => rest)} className="px-1 text-lg leading-none text-gray-400 hover:text-red-600">×</button>}
+                                                </span>
                                             </div>
                                         ))}
                                     </div>
@@ -752,8 +902,15 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
 
                             {selectedSubjects.length > 0 && (
                                 <div className="flex items-center justify-between py-3 border-t border-gray-200">
-                                    <span className="text-gray-600 font-medium">Sous-total matières:</span>
+                                    <span className="text-gray-600 font-medium">{packMode ? 'Prix du pack:' : 'Sous-total matières:'}</span>
                                     <span className="font-bold text-gray-800">{subjectsTotal} DH</span>
+                                </div>
+                            )}
+
+                            {dossier && subjectsTotal - calculateDue() > 0 && (
+                                <div className="flex items-center justify-between py-3 border-t border-gray-200">
+                                    <span className="text-gray-600 font-medium">Déjà payé ce mois:</span>
+                                    <span className="font-bold text-blue-700">− {Math.round((subjectsTotal - calculateDue()) * 100) / 100} DH</span>
                                 </div>
                             )}
 
@@ -784,7 +941,7 @@ export default function SoutienInscriptionForm({ onSuccess, onSuccessRedirect, d
                                     <CheckCircle className="text-green-600" size={32} />
                                 </div>
                                 <h2 className="text-2xl font-bold text-gray-900 mb-2">Enregistré avec succès!</h2>
-                                <p className="text-gray-600">L'inscription a été enregistrée avec succès.</p>
+                                <p className="text-gray-600">{lastRegisteredStudent?.updated ? `Le dossier a été modifié le ${new Date().toLocaleDateString('fr-FR')}.` : "L'inscription a été enregistrée avec succès."}</p>
                                 {lastRegisteredStudent?.id && (
                                     <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-600">
                                         <span>Lien de suivi pour les parents :</span>

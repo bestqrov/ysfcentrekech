@@ -12,7 +12,7 @@ import {
 import { AuthRequest } from '../../middlewares/auth.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 
-export const create = async (req: Request, res: Response): Promise<void> => {
+export const create = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { studentId, type, category, amount, date, note } = req.body;
 
@@ -32,7 +32,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        const inscriptionData: any = { studentId, type, category, amount };
+        const inscriptionData: any = { studentId, type, category, amount, by: req.user?.name };
         if (date) inscriptionData.date = new Date(date);
         if (note) inscriptionData.note = note;
         if (req.body.receiptOf) inscriptionData.receiptOf = String(req.body.receiptOf);
