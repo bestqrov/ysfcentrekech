@@ -53,7 +53,7 @@ DATABASE_URL="postgresql://postgres:arwa@localhost:5432/inja?schema=public"
 
 4. **Visit the app**:
    - Frontend: http://localhost:3001
-   - First-time setup: http://localhost:3001/register-admin
+   - First-time setup: `node scripts/setup-super-admin.js`
 
 ## Current Status
 

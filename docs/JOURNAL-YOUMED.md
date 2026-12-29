@@ -694,3 +694,16 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - **الشريط العلوي** (`TopBar.tsx`): رجوع، واسم الصفحة (يأتي من القائمة عبر `store/useUiStore.ts`)، وبحث عن تلميذ مع اتصال وWhatsApp.
 - **النوافذ:** كلمة `sheet` في خلفية النافذة تجعلها تصعد من الأسفل على الهاتف، و`sheet-actions` تثبت زر التأكيد (`globals.css`).
 - **التثبيت (PWA):** `public/manifest.webmanifest` والأيقونات في `public/assets/icons`. صفحات `/profil` بدون manifest عمداً، حتى يبقى رابط الأب نفسه على شاشته. لا يوجد service worker (لا يعمل بدون أنترنت).
+
+---
+
+## 43. تطبيق مركز واحد، واسترجاع الحسابات
+
+التطبيق خاص بـ YOUMED وحده (ليس SaaS): لا اشتراكات، لا فترة تجريبية، لا حدود لعدد الحسابات أو التلاميذ، ولا أثمنة. هذا يلغي ما كُتب سابقاً عن المراكز المتعددة. الحقل `centreId` بقي في السجلات، لكن الدخول مسموح لحسابات أقدم مركز فقط (`mainCentreId`).
+
+- **لا تسجيل عام:** حُذفت `/inscription` و`/register-admin` ومساراتهما. الحسابات ينشئها الأدمن (السكرتيرة والأساتذة).
+- **E-mail ou mot de passe oublié:** صفحة فيها WhatsApp والإيميل فقط.
+- **`/comptes`** (للـ SUPER_ADMIN وحده): بعد التأكد من الشخص، يرسل له رابط كلمة سر جديدة أو يصحح إيميله. الكود: `src/modules/users/accounts.routes.ts` و`src/auth/codes.*`.
+- **الكود:** 24 حرفاً، 24 ساعة، مرة واحدة، ويُحفظ الـ hash فقط. يوضع بعد `#` في الرابط فلا يصل إلى سجلات الخادم.
+- **حساب الـ SUPER_ADMIN نفسه:** `node scripts/setup-super-admin.js`.
+- **الإيميل (اختياري):** `SMTP_HOST`، `SMTP_PORT`، `SMTP_USER`، `SMTP_PASS`، `MAIL_FROM` في Coolify، و`FRONTEND_URL` = دومين الموقع. بدونها يُنسخ الرابط أو يُرسل عبر WhatsApp.

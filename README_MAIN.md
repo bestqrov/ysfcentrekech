@@ -45,7 +45,7 @@ npm run dev
 ### 3. Access the Application
 - Frontend: http://localhost:3001
 - Backend API: http://localhost:3000
-- First visit: http://localhost:3001/register-admin
+- First account: `node scripts/setup-super-admin.js` (SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD in `.env`)
 
 ## 📁 Project Structure
 
@@ -67,7 +67,6 @@ arwa/
 └── frontend/
     ├── app/
     │   ├── login/
-    │   ├── register-admin/
     │   ├── admin/         # Admin pages
     │   └── secretary/     # Secretary pages
     ├── components/
@@ -117,7 +116,7 @@ arwa/
 
 ## 🔑 Default Credentials
 
-After running the app, create your admin account at `/register-admin`.
+After running the app, create the super admin account with `node scripts/setup-super-admin.js`.
 
 ## 🛠️ Technologies
 

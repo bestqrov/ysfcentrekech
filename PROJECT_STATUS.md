@@ -175,7 +175,7 @@ npm run dev  # Runs on port 3001
 ## 🎓 What You Can Do Now
 
 1. **Start both servers** (backend on 3000, frontend on 3001)
-2. **Create admin account** at `/register-admin`
+2. **Create the super admin account** with `node scripts/setup-super-admin.js`
 3. **Login** and explore admin dashboard
 4. **Add students** via Students page
 5. **Test authentication** and role-based access

@@ -18,7 +18,7 @@ const WHERE_OPS = new Set([
 ]);
 
 // Models that are not owned by a centre
-const GLOBAL_MODELS = new Set(['Centre']);
+const GLOBAL_MODELS = new Set(['Centre', 'AccountCode']);
 
 // Multi-centre scoping: while a request runs for a centre (see ./tenant.ts),
 // every read / update / delete is filtered on centreId and every create is

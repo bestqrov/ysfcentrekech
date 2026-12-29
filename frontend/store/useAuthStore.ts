@@ -2,17 +2,8 @@
 import { create } from 'zustand';
 import { User } from '../types';
 
-// The centre (school) of the logged-in account: trial days left and access
-export type CentreInfo = {
-    id: string;
-    name: string;
-    status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED';
-    trialEndsAt?: string | null;
-    daysLeft: number | null;
-    access: { ok: boolean; reason: string };
-};
-
-export type SignupInput = { centreName: string; name: string; email: string; password: string; phone?: string; city?: string };
+// The school of the logged-in account
+export type CentreInfo = { id: string; name: string };
 
 type AuthState = {
     user: User | null;
@@ -22,7 +13,6 @@ type AuthState = {
     setUser: (u: User | null) => void;
     setAccessToken: (t: string | null) => void;
     login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
-    signup: (input: SignupInput) => Promise<{ success: boolean; message?: string }>;
     logout: () => void;
     getMe: () => Promise<void>;
     loadCentre: () => Promise<void>;
@@ -79,12 +69,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             // Use the axios instance which has baseURL configured
             const { default: api } = await import('../lib/api');
 
-            console.log('Logging in with:', email);
-
             const res = await api.post('/auth/login', { email, password });
             const data = res.data;
-
-            console.log('Login success:', data);
 
             // Adapted for backend response: { success: true, data: { token, user } }
             const token = data.data?.token || data.accessToken;
@@ -102,28 +88,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             return { success: false, message: msg };
         } finally { set({ loading: false }); }
     },
-    signup: async (input) => {
-        try {
-            set({ loading: true });
-            const { default: api } = await import('../lib/api');
-            const res = await api.post('/auth/signup', input);
-            const { token, user, centre } = res.data.data;
-            rememberCentre(centre?.id);
-            setAccessToken(token);
-            set({ user, centre, accessToken: token });
-            refreshSchoolProfile();
-            return { success: true };
-        } catch (err: any) {
-            return { success: false, message: err.response?.data?.error || err.response?.data?.message || 'Erreur réseau' };
-        } finally { set({ loading: false }); }
-    },
     loadCentre: async () => {
         try {
             const { default: api } = await import('../lib/api');
             const centre = (await api.get('/auth/centre')).data.data;
             rememberCentre(centre?.id);
             set({ centre });
-        } catch { /* banner simply not shown */ }
+        } catch { /* tried again at the next load */ }
     },
     logout: () => {
         clearTokens();

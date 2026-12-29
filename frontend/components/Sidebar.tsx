@@ -74,6 +74,7 @@ export function Sidebar({ currentPath, role }: SidebarProps) {
   // `section` starts a heading in the menu (collapsible, remembered).
   const c = (border: string, text: string) => ({ activeColor: `bg-[#334155]/50 ${border}`, iconColor: text });
   const adminMenuItems = [
+    ...(user?.role === 'SUPER_ADMIN' ? [{ id: 'comptes', label: 'Comptes et accès', icon: Building, path: '/comptes', ...c('border-[#FBBF24]', 'text-[#FBBF24]') }] : []),
     // Dashboard on its own at the top (always visible, opened after login)
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/admin', ...c('border-[#60A5FA]', 'text-[#60A5FA]') },
     // ---- Shared by all departments ----

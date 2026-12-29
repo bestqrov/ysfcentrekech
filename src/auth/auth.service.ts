@@ -1,5 +1,5 @@
 import prisma from '../config/database';
-import { centreSummary } from '../modules/centres/centres.service';
+import { centreSummary, mainCentreId } from '../modules/centres/centres.service';
 import { comparePassword } from '../utils/bcrypt';
 import { generateToken } from '../utils/jwt';
 import { effectivePermissions } from '../utils/secretaryPermissions';
@@ -25,6 +25,11 @@ export const loginUser = async (data: LoginData) => {
     const isPasswordValid = await comparePassword(password, user.password);
 
     if (!isPasswordValid) {
+        throw new Error('Invalid email or password');
+    }
+
+    // Accounts of another centre (old public sign-up) are not accepted
+    if (user.centreId && user.centreId !== await mainCentreId()) {
         throw new Error('Invalid email or password');
     }
 

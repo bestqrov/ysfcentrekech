@@ -1,6 +1,5 @@
 import prisma from '../../config/database';
 import { notArchived } from '../../utils/archived';
-import { studentRoom, LimitError } from '../../utils/limits';
 import { createStudent } from './students.service';
 import { normalizeSubjectKey } from '../tuitions/tuitions.service';
 
@@ -162,15 +161,8 @@ export const analyseRows = async (rows: ImportRow[]): Promise<RowReport[]> => {
 
 export const importRows = async (rows: ImportRow[]) => {
     const report = await analyseRows(rows);
-    const toCreate = report.filter(r => r.status === 'ok');
-    const room = await studentRoom();
-    if (toCreate.length > room) {
-        throw new LimitError(room === 0
-            ? "Impossible d'ajouter de nouveaux élèves pour le moment. Contactez-nous."
-            : `Seulement ${room} élève(s) peuvent encore être ajoutés. Réduisez le fichier ou contactez-nous.`);
-    }
     const groups = await prisma.group.findMany({ where: { type: { not: 'FORMATION' } }, select: { id: true, name: true, studentIds: true } });
-    for (const r of toCreate) {
+    for (const r of report.filter(r => r.status === 'ok')) {
         const src = rows[r.row - 2];
         let name = clean(src.name), surname = clean(src.surname);
         if (!name && !surname && clean(src.fullName)) { const p = clean(src.fullName).split(' '); name = p.shift() || ''; surname = p.join(' '); }

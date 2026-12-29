@@ -28,6 +28,7 @@ import announcementsRoutes from './modules/learning/announcements.routes';
 import photosRoutes from './modules/photos/photos.routes';
 import teacherAttendanceRoutes from './modules/teacher-attendance/teacher-attendance.routes';
 import certificatesRoutes from './modules/certificates/certificates.routes';
+import accountsRoutes from './modules/users/accounts.routes';
 import { holidayCalendarAdmin, centreFilesRouter } from './modules/documents/centre-documents';
 
 const app: Application = express();
@@ -94,6 +95,7 @@ apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/photos', photosRoutes);
 apiRouter.use('/teacher-attendance', teacherAttendanceRoutes);
 apiRouter.use('/files', centreFilesRouter);
+apiRouter.use('/accounts', accountsRoutes);
 
 app.use('/api', apiRouter);
 app.use('/auth', authRoutes); // alias for legacy clients that call /auth/login

@@ -30,8 +30,8 @@ enum InscriptionType {
 model Centre {
   id          String    @id @default(auto()) @map("_id") @db.ObjectId
   name        String
-  status      String    @default("TRIAL") // TRIAL | ACTIVE | SUSPENDED
-  plan        String    @default("TRIAL") // TRIAL | STARTER | PRO
+  status      String    @default("ACTIVE")
+  plan        String    @default("PRO") // no longer used: one school, no plans and no limits
   trialEndsAt DateTime?
   receiptSeq  Int?      // old single series of receipt numbers, no longer used
   receiptSeries Json?   // { ST_2026: last number, FP_2026: … } (see src/utils/receiptNumber.ts)
@@ -42,6 +42,20 @@ model Centre {
   updatedAt   DateTime  @updatedAt
 
   @@map("centres")
+}
+
+// 24-character code to choose a new password. Only its hash is kept.
+// No centreId: left out of the school's export. Used through rootPrisma only.
+model AccountCode {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  codeHash    String   @unique
+  byEmail     Boolean  @default(false) // sent to the address (so using it proves the address)
+  used        Boolean  @default(false)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@map("account_codes")
 }
 
 model User {
@@ -60,6 +74,7 @@ model User {
   teacherId     String?  @db.ObjectId // TEACHER accounts: the Teacher record they belong to
   salary        Float?   // SECRETARY accounts: monthly salary
   passwordChangedAt DateTime? // logins made before this moment are refused
+  emailVerifiedAt   DateTime? // a code sent to this address was used
   permissions   Json?    // SECRETARY / TEACHER accounts: sections the admin opened (null = default set)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

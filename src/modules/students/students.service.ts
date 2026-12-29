@@ -1,4 +1,3 @@
-import { assertStudentLimit } from '../../utils/limits';
 import { nextReceiptRef } from '../../utils/receiptNumber';
 import { classifyPaymentNote, deletePayments } from '../payments/payments.service';
 import { notArchived } from '../../utils/archived';
@@ -58,7 +57,6 @@ export const createStudent = async (data: CreateStudentData & { inscriptionFee?:
     const comPrices = keys.filter(k => k.startsWith('com_')).reduce((sum, k) => sum + (Number((data.subjects as any)[k]) || 0), 0);
     const mixed = data.department !== 'COMMUNICATION' && keys.some(k => k.startsWith('com_')) && keys.some(k => !k.startsWith('com_'));
     const department = data.department === 'COMMUNICATION' ? 'COMMUNICATION' : mixed ? 'MIXTE' : 'SOUTIEN';
-    await assertStudentLimit();
     // The registration and its payment are on one receipt
     const receiptRef = data.inscriptionFee !== undefined || data.amountPaid ? await nextReceiptRef(department) : null;
     return await prisma.$transaction(async (tx) => {

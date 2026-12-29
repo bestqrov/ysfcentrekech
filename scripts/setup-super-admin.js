@@ -20,6 +20,10 @@ async function main() {
         where: { email }
     });
 
+    // The app refuses an account without a centre: attach it to the first one
+    const centre = await prisma.centre.findFirst({ orderBy: { createdAt: 'asc' } });
+    if (!centre) console.log('No centre yet: restart the app once after this script.');
+
     if (existingUser) {
         console.log(`User found. Updating credentials and promoting to SUPER_ADMIN...`);
         await prisma.user.update({
@@ -27,7 +31,9 @@ async function main() {
             data: {
                 email,
                 password: hashedPassword,
-                role: 'SUPER_ADMIN'
+                passwordChangedAt: new Date(), // closes the sessions opened before
+                role: 'SUPER_ADMIN',
+                ...(!existingUser.centreId && centre ? { centreId: centre.id } : {})
             }
         });
         console.log(`User ${email} successfully updated and promoted to SUPER_ADMIN.`);
@@ -38,13 +44,12 @@ async function main() {
                 email,
                 password: hashedPassword,
                 name: 'Maintenance',
-                role: 'SUPER_ADMIN'
+                role: 'SUPER_ADMIN',
+                ...(centre ? { centreId: centre.id } : {})
             }
         });
         console.log(`SUPER_ADMIN account created successfully.`);
         console.log(`Email: ${email}`);
-        console.log(`Temporary Password: ${password}`);
-        console.log(`IMPORTANT: Please change this password after first login.`);
     }
 }
 

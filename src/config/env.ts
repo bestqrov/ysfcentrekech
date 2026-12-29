@@ -10,6 +10,12 @@ export const env = {
     JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
     FRONTEND_URL: process.env.FRONTEND_URL || 'https://inja.morosmartcitys.com',
     TRUST_PROXY: parseInt(process.env.TRUST_PROXY || '1', 10), // number of reverse proxies in front of the app
+    // Sending e-mails (optional: without it the super admin copies the links or uses WhatsApp)
+    SMTP_HOST: process.env.SMTP_HOST || '',
+    SMTP_PORT: parseInt(process.env.SMTP_PORT || '465', 10),
+    SMTP_USER: process.env.SMTP_USER || '',
+    SMTP_PASS: process.env.SMTP_PASS || '',
+    MAIL_FROM: process.env.MAIL_FROM || process.env.SMTP_USER || '',
     PROXY_TARGET: process.env.PROXY_TARGET || 'http://127.0.0.1:3001',
 };
 

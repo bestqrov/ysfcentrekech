@@ -1,7 +1,6 @@
 import prisma from '../../config/database';
 import { hashPassword } from '../../utils/bcrypt';
 import { UserRole } from '@prisma/client';
-import { assertUserRoleLimit } from '../../utils/limits';
 import { forgetUser } from '../../middlewares/auth.middleware';
 import { effectivePermissions, sanitizePermissions } from '../../utils/secretaryPermissions';
 
@@ -41,8 +40,6 @@ export const createUser = async (data: CreateUserData) => {
     if (existingUser) {
         throw new Error('Email already exists');
     }
-
-    await assertUserRoleLimit(role);
 
     // Hash password
     const hashedPassword = await hashPassword(password);
@@ -128,10 +125,6 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
 
     if (data.role && MANAGED_ELSEWHERE.includes(data.role)) {
         throw new Error('Invalid role');
-    }
-
-    if (data.role && data.role !== existingUser.role) {
-        await assertUserRoleLimit(data.role);
     }
 
     // If email is being updated, check for duplicates

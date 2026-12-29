@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { homeFor } from '@/lib/homeFor';
 import { Eye, EyeOff, Lock, Mail, MessageCircle, X } from 'lucide-react';
-import { PLATFORM_EMAIL, PLATFORM_NAME, copyrightLine } from '@/lib/platform';
+import { PLATFORM_EMAIL, PLATFORM_NAME, PLATFORM_WHATSAPP, copyrightLine } from '@/lib/platform';
 
 const HELP = 'min-w-0 flex flex-col items-center gap-1 px-1.5 py-3 rounded-2xl border border-slate-200 text-center hover:border-indigo-300 active:bg-slate-50 transition-colors';
 
@@ -144,6 +144,7 @@ export default function LoginPage() {
                             <Button isLoading={sending} className="w-full py-4 !bg-indigo-600 hover:!bg-indigo-700 !text-base !font-bold !rounded-xl">
                                 Se connecter
                             </Button>
+                            <a href="/mot-de-passe-oublie" className="block text-center text-sm font-semibold text-indigo-600 py-1 hover:underline">E-mail ou mot de passe oublié ?</a>
                         </form>
                     </div>
 
@@ -153,10 +154,10 @@ export default function LoginPage() {
                             <span className="flex-1 h-px bg-slate-200" /> Besoin d&apos;aide ? <span className="flex-1 h-px bg-slate-200" />
                         </div>
                         <div className="mt-4 grid grid-cols-2 gap-3">
-                            <a href="https://wa.me/212608183886" target="_blank" rel="noopener noreferrer" className={HELP}>
+                            <a href={`https://wa.me/${PLATFORM_WHATSAPP.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className={HELP}>
                                 <span className="w-11 h-11 rounded-full bg-green-100 text-green-700 flex items-center justify-center"><MessageCircle size={21} aria-hidden /></span>
                                 <span className="font-bold text-sm text-slate-800">WhatsApp</span>
-                                <span className="text-xs text-slate-500">+212 608183886</span>
+                                <span className="text-xs text-slate-500">{PLATFORM_WHATSAPP}</span>
                             </a>
                             <a href={`mailto:${PLATFORM_EMAIL}`} className={HELP}>
                                 <span className="w-11 h-11 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center"><Mail size={21} aria-hidden /></span>

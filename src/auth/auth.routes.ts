@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { login, registerAdmin, getMe, signup, getCentreInfo } from './auth.controller';
+import { login, getMe, getCentreInfo } from './auth.controller';
+import { applyCode, checkCode } from './codes.controller';
 import { authMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -17,18 +18,20 @@ const authLimiter = rateLimit({
 });
 
 router.post('/login', authLimiter, login);
-router.post('/register-admin', authLimiter, registerAdmin);
 router.get('/me', authMiddleware, getMe);
 
-// Centre sign-up: every attempt counts (5 per hour per IP) to stop mass sign-ups
-const signupLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000,
-    max: 5,
+// No public sign-up: accounts are created only by the centre's admin or the super admin.
+router.get('/centre', authMiddleware, getCentreInfo);
+
+// Activation / new password with a 24-character code
+const codeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { success: false, message: 'Trop de tentatives, réessayez plus tard.' },
+    message: { success: false, error: 'Trop de tentatives, réessayez dans 15 minutes.' },
 });
-router.post('/signup', signupLimiter, signup);
-router.get('/centre', authMiddleware, getCentreInfo);
+router.post('/code/check', codeLimiter, checkCode);
+router.post('/code/use', codeLimiter, applyCode);
 
 export default router;

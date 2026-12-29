@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
 import { loginUser } from './auth.service';
 import { sendSuccess, sendError } from '../utils/response';
-import { createUser } from '../modules/users/users.service';
 import { effectivePermissions } from '../utils/secretaryPermissions';
-import { signupCentre, SignupError, centreSummary } from '../modules/centres/centres.service';
-import { loginUser as loginAfterSignup } from './auth.service';
+import { centreSummary } from '../modules/centres/centres.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 
 export const login = async (req: Request, res: Response): Promise<void> => {
@@ -23,42 +21,6 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     } catch (error: any) {
         console.error('Login error:', error.message);
         sendError(res, error.message, 'Login failed', 401);
-    }
-};
-
-export const registerAdmin = async (req: Request, res: Response): Promise<void> => {
-    try {
-        const { email, password, name } = req.body;
-
-        // Validate input
-        if (!email || !password || !name) {
-            sendError(res, 'Email, password, and name are required', 'Validation error', 400);
-            return;
-        }
-
-        // Check if any admin already exists
-        const prisma = (await import('../config/database')).default;
-        const existingAdmin = await prisma.user.findFirst({
-            where: { role: 'ADMIN' },
-        });
-
-        if (existingAdmin) {
-            sendError(res, 'Admin account already exists', 'Registration not allowed', 403);
-            return;
-        }
-
-        // Create admin user
-        const user = await createUser({
-            email,
-            password,
-            name,
-            role: 'ADMIN',
-        });
-
-        // ... existing code ...
-        sendSuccess(res, user, 'Admin account created successfully', 201);
-    } catch (error: any) {
-        sendError(res, error.message, 'Registration failed', 400);
     }
 };
 
@@ -107,21 +69,7 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
     }
 };
 
-// POST /auth/signup — a new centre starts a free trial with its admin account,
-// and is logged in straight away
-export const signup = async (req: Request, res: Response): Promise<void> => {
-    try {
-        await signupCentre(req.body || {});
-        const result = await loginAfterSignup({ email: String(req.body.email), password: String(req.body.password) });
-        sendSuccess(res, result, 'Centre created', 201);
-    } catch (error: any) {
-        if (error instanceof SignupError) { sendError(res, error.message, 'Signup failed', 400); return; }
-        console.error('Signup error:', error);
-        sendError(res, 'Inscription impossible, réessayez', 'Signup failed', 500);
-    }
-};
-
-// GET /auth/centre — the current centre: plan, trial days left, limits
+// GET /auth/centre — the school of the logged-in account
 export const getCentreInfo = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const summary = req.user?.centreId ? await centreSummary(req.user.centreId) : null;

@@ -27,6 +27,13 @@ export const ensureIndexes = async () => {
         certificates: [{ token: 1 }],
         monthly_tuitions: [{ studentId: 1, month: 1 }],
     };
+    // Recovery codes: looked up by hash, which must stay unique
+    const unique: Record<string, string> = { account_codes: 'codeHash' };
+    for (const [c, field] of Object.entries(unique)) {
+        try {
+            await rootPrisma.$runCommandRaw({ createIndexes: c, indexes: [{ key: { [field]: 1 }, name: `yk_${field}`, unique: true }] });
+        } catch (e: any) { console.warn(`Index creation skipped for ${c}: ${e.message?.slice(-120)}`); }
+    }
     const collections = Prisma.dmmf.datamodel.models
         .filter(m => m.fields.some(f => f.name === 'centreId'))
         .map(m => m.dbName || m.name);

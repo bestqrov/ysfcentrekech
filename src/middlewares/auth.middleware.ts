@@ -3,7 +3,7 @@ import { verifyToken } from '../utils/jwt';
 import { sendError } from '../utils/response';
 import { rootPrisma } from '../config/database';
 import { tenantStorage } from '../config/tenant';
-import { centreAccess, getCentre } from '../modules/centres/centres.service';
+import { mainCentreId } from '../modules/centres/centres.service';
 
 export interface AuthRequest extends Request {
     user?: {
@@ -67,10 +67,8 @@ export const authMiddleware = async (
             sendError(res, 'Compte sans centre, redémarrez le serveur', 'Authentication failed', 401);
             return;
         }
-        // Ended trial / suspended centre: data stays readable, changes are refused
-        const access = centreAccess(await getCentre(centreId));
-        if (!access.ok && req.method !== 'GET') {
-            sendError(res, access.reason, 'Subscription required', 402);
+        if (centreId !== await mainCentreId()) {
+            sendError(res, 'Compte non autorisé', 'Authentication failed', 401);
             return;
         }
         req.user = { ...decoded, role: account.role, centreId };

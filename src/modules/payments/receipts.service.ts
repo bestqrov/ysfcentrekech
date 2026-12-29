@@ -1,5 +1,4 @@
 import prisma from '../../config/database';
-import { assertStudentLimit } from '../../utils/limits';
 import { newCardCode, newProfileToken } from '../../utils/token';
 import { classifyPaymentNote } from './payments.service';
 import { DOSSIER_NOTE, withChange } from '../students/dossier.service';
@@ -82,7 +81,6 @@ export const restoreTraining = async (paymentId: string, by?: string) => {
 
     const student = await prisma.student.findUnique({ where: { id: first.studentId } });
     if (!student) throw new Error('Student not found');
-    if (student.archivedAt) await assertStudentLimit();
     const today = localDate(new Date()).split('-').reverse().join('/');
     return prisma.$transaction(async (tx) => {
         await tx.student.update({

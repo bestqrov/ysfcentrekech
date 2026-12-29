@@ -116,12 +116,6 @@ export interface LoginResponse {
     user: User;
 }
 
-export interface RegisterAdminRequest {
-    email: string;
-    password: string;
-    name: string;
-}
-
 // Form types
 export interface StudentFormData {
     name: string;

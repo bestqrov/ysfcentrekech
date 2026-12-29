@@ -11,7 +11,6 @@ import {
 import { enrollExisting, findDossiers } from './dossier.service';
 import { sendSuccess, sendError } from '../../utils/response';
 import { AuthRequest } from '../../middlewares/auth.middleware';
-import { errorMessage } from '../../utils/limits';
 
 export const match = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -104,7 +103,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
 
         sendSuccess(res, student, 'Student created successfully', 201);
     } catch (error: any) {
-        sendError(res, error.message, errorMessage(error, 'Failed to create student'), 400);
+        sendError(res, error.message, 'Failed to create student', 400);
     }
 };
 
