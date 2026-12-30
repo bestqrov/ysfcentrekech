@@ -28,6 +28,7 @@ const accountOf = async (userId: string): Promise<Account | undefined> => {
     return account;
 };
 export const forgetUser = (userId: string) => { accounts.delete(userId); };
+export const forgetAllUsers = () => { accounts.clear(); };
 
 export const authMiddleware = async (
     req: AuthRequest,

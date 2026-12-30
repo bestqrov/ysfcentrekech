@@ -16,6 +16,9 @@ export const env = {
     SMTP_USER: process.env.SMTP_USER || '',
     SMTP_PASS: process.env.SMTP_PASS || '',
     MAIL_FROM: process.env.MAIL_FROM || process.env.SMTP_USER || '',
+    // Backups: a folder that survives deploys (Coolify: Persistent Storage), and the key that encrypts them
+    BACKUP_DIR: process.env.BACKUP_DIR || 'backups',
+    BACKUP_KEY: process.env.BACKUP_KEY || '',
     PROXY_TARGET: process.env.PROXY_TARGET || 'http://127.0.0.1:3001',
 };
 

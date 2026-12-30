@@ -29,6 +29,8 @@ import photosRoutes from './modules/photos/photos.routes';
 import teacherAttendanceRoutes from './modules/teacher-attendance/teacher-attendance.routes';
 import certificatesRoutes from './modules/certificates/certificates.routes';
 import accountsRoutes from './modules/users/accounts.routes';
+import backupsRoutes from './modules/backups/backups.routes';
+import { maintenanceLock } from './modules/backups/maintenance-lock';
 import { holidayCalendarAdmin, centreFilesRouter } from './modules/documents/centre-documents';
 
 const app: Application = express();
@@ -68,6 +70,7 @@ app.get('/health', (_req, res) => {
 });
 
 // ================= API ROUTES =================
+app.use(maintenanceLock);
 const apiRouter = express.Router();
 apiRouter.use('/auth', authRoutes);
 apiRouter.use('/users', usersRoutes);
@@ -96,6 +99,7 @@ apiRouter.use('/photos', photosRoutes);
 apiRouter.use('/teacher-attendance', teacherAttendanceRoutes);
 apiRouter.use('/files', centreFilesRouter);
 apiRouter.use('/accounts', accountsRoutes);
+apiRouter.use('/backups', backupsRoutes);
 
 app.use('/api', apiRouter);
 app.use('/auth', authRoutes); // alias for legacy clients that call /auth/login

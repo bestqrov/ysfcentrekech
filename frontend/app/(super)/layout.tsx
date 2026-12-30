@@ -1,12 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { LayoutDashboard, LogOut } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { DatabaseBackup, KeyRound, LayoutDashboard, LogOut } from 'lucide-react';
 import { RequireRole } from '@/components/auth/RequireRole';
 import useAuthStore from '@/store/useAuthStore';
 
-// Super admin: recovery of the accounts
-export default function AccountsLayout({ children }: { children: React.ReactNode }) {
+const TABS = [{ href: '/comptes', label: 'Comptes', icon: KeyRound }, { href: '/sauvegardes', label: 'Sauvegardes', icon: DatabaseBackup }];
+
+// Super admin: accounts and backups
+export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
+    const path = usePathname();
     return (
         <RequireRole allowedRoles={['SUPER_ADMIN']}>
             <div className="min-h-screen bg-slate-50 text-gray-900">
@@ -17,6 +21,11 @@ export default function AccountsLayout({ children }: { children: React.ReactNode
                         <Link href="/admin" className="h-11 px-3 rounded-xl flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"><LayoutDashboard size={18} /> Tableau de bord</Link>
                         <button type="button" onClick={() => useAuthStore.getState().logout()} aria-label="Déconnexion" className="w-11 h-11 rounded-xl flex items-center justify-center text-red-600 hover:bg-red-50"><LogOut size={19} /></button>
                     </div>
+                    <nav className="max-w-3xl mx-auto px-4 flex gap-2">
+                        {TABS.map(({ href, label, icon: Icon }) => (
+                            <Link key={href} href={href} aria-current={path === href ? 'page' : undefined} className={`h-12 px-3 flex items-center gap-2 border-b-2 text-sm font-semibold ${path === href ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}><Icon size={18} /> {label}</Link>
+                        ))}
+                    </nav>
                 </header>
                 <main className="max-w-3xl mx-auto px-4 py-5 pb-12">{children}</main>
             </div>

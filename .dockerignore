@@ -10,3 +10,5 @@ frontend/.env.local
 *.log
 debug_output*.txt
 .DS_Store
+backups/
+*.arwabackup

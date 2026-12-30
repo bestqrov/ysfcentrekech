@@ -8,6 +8,7 @@ import app from './app';
 import { env } from './config/env';
 import prisma from './config/database';
 import { ensureDefaultCentre } from './modules/centres/centres.service';
+import { scheduleBackups } from './modules/backups/backups.service';
 import { ensurePhotoVersions, ensureIndexes } from './config/maintenance';
 
 const startServer = async () => {
@@ -20,6 +21,8 @@ const startServer = async () => {
         await ensurePhotoVersions();
         ensureIndexes().catch(err => console.error('Index creation failed:', err));
         repairRegistrationMonths().catch(err => console.error('Registration repair failed:', err));
+
+        scheduleBackups();
 
         // Start server
         app.listen(env.PORT, () => {

@@ -12,6 +12,8 @@ export const mainCentreId = () => {
     return mainId;
 };
 
+export const forgetMainCentre = () => { mainId = null; };
+
 // ---------------------------------------------------------------------------
 // Startup: before multi-centre, the database held one school (YouMed). Create
 // its centre once and attach every record that has no centre yet to it.
