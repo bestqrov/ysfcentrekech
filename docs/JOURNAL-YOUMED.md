@@ -685,6 +685,66 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - النصوص الأصلية في `frontend/lib/certificateTexts.ts`، وقواعدها في `src/modules/certificates/certificates.texts.ts`.
 - نموذج المدرسة معروض أيضاً أولاً بين التصاميم (نافذتا Stagiaires وÉlèves، ولسان Textes): اختياره يفتح نافذته، ويمكن الرجوع إلى باقي التصاميم.
 - **الخط والحجم:** تحت كل نص قائمة خطوط وأزرار − / + (من 60% إلى 150%)، ومعها الاسم والتكوين وخيار «Tous les textes». القيمة محفوظة بجانب النص (`signatureStyle: 'AMIRI:120'`)، والقائمة في `frontend/lib/certificateStyles.ts` وتُراجَع في `certificates.texts.ts`. `fitStyledTexts` يصغّر النص المعدَّل إذا خرج من سطره أو وصل إلى التوقيع.
+- **التبويبات:** Stagiaires، وÉlèves (مع فلتر المجموعة)، وModèle de l'école، وRegistre (إعادة الطباعة والإلغاء)، وTextes، وImages.
+- **الخطوط:** Cairo وAmiri وAref Ruqaa وReem Kufi وEl Messiri للعربية؛ وCinzel وPlayfair Display وGreat Vibes وMontserrat وArial للحروف اللاتينية. الملفات في `frontend/public/assets/fonts` (رخصة OFL، انظر `LICENCES.txt`) ولا يتصل المتصفح بأي موقع خارجي.
+- **قواعد الإصدار:** 100 شهادة كحد أقصى في المرة؛ ولا تتكرر نفس الشهادة لنفس الشخص بنفس اللغة ما لم تُلغَ الأولى؛ والرقم الملغى لا يُستعمل من جديد، وصفحة التحقق تكتب أنها ملغاة.
+- **ملاحظات للمستعمل:** الأسماء لا تُترجم تلقائياً؛ وPNG بخلفية شفافة هو أفضل نوع للصور؛ وتنبيه «Paiement incomplet» لا يظهر في نافذة نموذج المدرسة.
+
+---
+
+## 38. الشواهد: المسارات والملفات
+
+| المسار (الأدمن فقط) | الدور |
+|---|---|
+| `GET` / `POST /api/certificates` | اللائحة / الإصدار |
+| `POST /api/certificates/:id/revoke` | الإلغاء |
+| `GET` / `PUT /api/certificates/texts` | نصوص المركز وخطوطها، لكل لغة |
+| `GET` / `POST /api/certificates/images`، `DELETE …/images/:id` | الصور |
+| `GET /api/public/certificate/:token` | التحقق العمومي (بدون CIN ولا هاتف) |
+
+- **الرسم والطباعة:** `frontend/lib/certificates.ts`. الصفحة 1400×990 مصغّرة إلى A4 بالعرض. المعاينة والورق من نفس الكود.
+- **النوافذ:** `frontend/components/certificates/` — ‏`IssueCertificatesDialog` (التصاميم الستة)، و`SchoolCertificateDialog` (نموذج المدرسة)، و`TextStyleControl` و`CommonStyles` (الخط والحجم)، و`ImageLibrary` (الصور).
+- **الصور:** PNG أو JPEG أو WebP، تُصغَّر إلى 640 بكسل، و60 صورة كحد أقصى لكل مركز.
+- **لإضافة خط جديد:** الملف في `assets/fonts`، ثم سطر في `FONTS` و`FONT_FACES` (`certificateStyles.ts`)، ثم اسمه في `FONTS` داخل `certificates.texts.ts`، وإلا رفضه الخادم.
+
+---
+
+## 39. لوحة السكرتيرة الجديدة
+
+`frontend/components/dashboard/SecretaryDashboard.tsx`. كل جزء يظهر حسب الصلاحيات التي فتحها الأدمن.
+
+- **في الأعلى:** الشعار والتحية والتاريخ، وبحث عن تلميذ بالاسم أو الهاتف أو CIN (من النتيجة: Encaisser أو Fiche).
+- **أزرار سريعة:** Nouvelle inscription (Soutien / Communication / Formation)، وEncaisser، وScanner une carte، وImprimer un reçu.
+- **À encaisser:** أول 5 تلاميذ عليهم باقٍ، مع زر الأداء وتذكير WhatsApp (يُسجَّل تاريخ التذكير).
+- **Derniers encaissements:** آخر 6 أداءات اليوم مع طباعة الوصل.
+- **Recette du jour:** المجموع والتقسيم حسب القسم، وعدد التسجيلات؛ ثم حصص اليوم والعطل.
+
+---
+
+## 40. الشريط الثابت والشعار
+
+- **الشريط الأسفل** (`PlatformFooter.tsx`): حقوق النشر وبريد المنصة، في فضاءات الأدمن والسكرتيرة والأستاذ. يبقى ظاهراً عند التمرير لأنه خارج `main`، ولا يغطي المحتوى ولا يُطبع. البريد في `PLATFORM_EMAIL` (`frontend/lib/platform.ts`)، وتستعمله صفحة الدخول أيضاً.
+- صفحات التلميذ والعائلة والأستاذ العمومية ليس فيها هذا الشريط: أسفلها فيه هاتف المدرسة وبريدها.
+- **الشعار** (`SchoolLogo.tsx`): كبير في صفحات التلميذ والعائلة والأستاذ، وفي لوحة السكرتيرة والشريط العلوي لفضاء الأستاذ. يأتي من Paramètres › Profil École، وبدونه يظهر الشعار الافتراضي.
+
+---
+
+## 41. تحديثات 28 دجنبر 2026
+
+| Commit (GitHub) | المحتوى |
+|---|---|
+| `3e7a795` | لوحة السكرتيرة الجديدة |
+| `4abf8b2` | شواهد التكوين |
+| `fc1a6b6` | تغيير كل نصوص الشواهد |
+| `71dafe7` | أربعة تصاميم إضافية وشهادة لأي مناسبة |
+| `7263826` | اللغة والنصوص عند الإصدار |
+| `a22387a` | نموذج المدرسة ومكتبة الصور |
+| `b9ad171` | نموذج المدرسة بين التصاميم |
+| `c8d6d15` | خط وحجم كل نص |
+| `71c4b55` | الشريط الثابت |
+| `a49f3b4` | الشعار في كل الفضاءات |
+
+- **الاختبار:** اختبارات آلية بمتصفح حقيقي وقاعدة بيانات تجريبية، على الحاسوب والهاتف، نجحت كلها. **لم يُجرَّب:** الطباعة على طابعة حقيقية، ولا الإصدار داخل حساب المركز على الموقع نفسه.
 
 ---
 
@@ -795,3 +855,11 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 - [ ] Coolify: `DATABASE_URL` الجديد مع اسم القاعدة، و`JWT_SECRET` جديد، ثم Redeploy والتأكد من البيانات.
 - [ ] Atlas القديم: حذف المستخدم القديم، ثم الـ Cluster بعد أسبوع إن لم يستعمله تطبيق آخر.
 - [ ] ربط Coolify بالمستودع عبر GitHub App أو Deploy Key، ثم جعله خاصاً.
+
+---
+
+## 48. أعداد التلاميذ وفحص التكرار (2 يناير 2027)
+
+- **العوينة حدا «Total Étudiants» (Tableau de bord) و«Total Élèves» (Élèves، المدير):** نافذة `StudentCountsModal` بالعدد حسب القسم (Soutien، Communication، Formation Pro)، والمستوى، والفصل. الحساب في `frontend/lib/studentCounts.ts`. التلميذ في قسمين يُحسب في كل واحد، ومرة واحدة في المجموع.
+- **`scripts/check-duplicates.browser.js`:** يُلصق في Console بحساب المدير. يقرأ `GET /api/students` فقط، ويُنزّل لائحة لـ Excel تبدأ بالتكرارات المحتملة.
+- [ ] استيراد Excel مع خانة Groupe: يُحفظ التلميذ في المجموعة، ولا تُحفظ المجموعة في ملف التلميذ (`groupIds`)، فلا يظهر أداؤه في سجل الشهريات عند الفلتر بالمجموعة.

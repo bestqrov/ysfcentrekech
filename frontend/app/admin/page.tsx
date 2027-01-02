@@ -25,6 +25,7 @@ import { getStudents } from '@/lib/services/students';
 import { getPaymentAnalytics } from '@/lib/services/payments';
 import Calendar from '@/components/Calendar';
 import SoutienInscriptionForm from '@/components/forms/SoutienInscriptionForm';
+import StudentCountsModal from '@/components/dashboard/StudentCountsModal';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 
 export default function AdminDashboard() {
@@ -48,6 +49,8 @@ export default function AdminDashboard() {
     const [loading, setLoading] = useState(true);
     const [isInscriptionModalOpen, setIsInscriptionModalOpen] = useState(false);
     const [showCashFlowDetail, setShowCashFlowDetail] = useState(false);
+    const [studentList, setStudentList] = useState<any[]>([]);
+    const [showStudentCounts, setShowStudentCounts] = useState(false);
 
     useEffect(() => {
         loadDashboardData(true);
@@ -83,6 +86,7 @@ export default function AdminDashboard() {
             let studentsThisMonth = 0;
             try {
                 const students = await getStudents();
+                setStudentList(students);
                 totalStudents = students.length;
                 studentsThisMonth = students.filter((student: any) => {
                     if (student.createdAt) {
@@ -418,7 +422,13 @@ export default function AdminDashboard() {
                                     <p className="text-xs text-gray-500">{stats.studentsThisMonth > 0 ? `+${stats.studentsThisMonth} ce mois` : 'Aucun nouveau'}</p>
                                 </div>
                             </div>
-                            <span className="text-xl font-bold text-gray-900">{stats.totalStudents}</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xl font-bold text-gray-900">{stats.totalStudents}</span>
+                                <button onClick={() => setShowStudentCounts(true)} title="Voir par section et niveau" aria-label="Voir les élèves par section et niveau"
+                                    className="p-2 rounded-full text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                                    <Eye size={18} />
+                                </button>
+                            </div>
                         </div>
 
                         <div className="p-5 flex items-center justify-between hover:bg-gray-50 transition-colors">
@@ -446,6 +456,8 @@ export default function AdminDashboard() {
                     </div>
                 </div>
             </div>
+
+            {showStudentCounts && <StudentCountsModal students={studentList} onClose={() => setShowStudentCounts(false)} />}
 
             {/* Cash Flow Detail Modal */}
             {showCashFlowDetail && (

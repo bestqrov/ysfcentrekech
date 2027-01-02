@@ -15,6 +15,7 @@ import {
     Filter,
     MoreVertical,
     Download,
+    Eye,
     Trash2,
     Users,
     GraduationCap,
@@ -33,6 +34,7 @@ import { changesOf } from '@/lib/dossier';
 import AddStudentForm from '@/components/forms/AddStudentForm'; // Adjust path
 import DeleteWithMoneyDialog from '@/components/DeleteWithMoneyDialog';
 import RemovedWithMoney from '@/components/RemovedWithMoney';
+import StudentCountsModal from '@/components/dashboard/StudentCountsModal';
 import StudentGroupModal from '@/components/StudentGroupModal'; // Adjust path
 
 // Élèves by department: ?dept=COMMUNICATION, ?dept=ALL, Soutien scolaire by default
@@ -64,6 +66,7 @@ function StudentsPageContent() {
     const [editingStudent, setEditingStudent] = useState<any | null>(null);
 
     const [deleting, setDeleting] = useState<any | null>(null);
+    const [showCounts, setShowCounts] = useState(false);
 
     // Group Modal State (Keeping as modal for now)
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -171,6 +174,10 @@ function StudentsPageContent() {
                             <p className="text-sm font-medium text-slate-500">Total Élèves</p>
                             <p className="text-2xl font-black text-slate-900 dark:text-white">{students.filter(s => inDepartment(s, dept)).length}</p>
                         </div>
+                        <button onClick={() => setShowCounts(true)} title="Voir par section et niveau" aria-label="Voir les élèves par section et niveau"
+                            className="ml-auto p-2 rounded-full text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                            <Eye size={20} />
+                        </button>
                     </div>
                     <div className="bg-white dark:bg-slate-800 p-6 phone:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -465,6 +472,7 @@ function StudentsPageContent() {
                 getMoney={async () => ((await api.get(`/students/${deleting.id}`)).data.data.payments || []).reduce((t: number, p: any) => t + (Number(p.amount) || 0), 0)}
                 onConfirm={async removeMoney => { await deleteStudent(deleting.id, removeMoney); fetchStudents(); }}
                 onClose={() => setDeleting(null)} />}
+            {showCounts && <StudentCountsModal students={students} onClose={() => setShowCounts(false)} />}
             {/* Group Assignment Modal (Still a modal as it's a quick action) */}
             {isGroupModalOpen && (
                 <StudentGroupModal
