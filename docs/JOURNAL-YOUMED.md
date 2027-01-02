@@ -860,6 +860,6 @@ MongoDB لا يحتاج migration؛ Prisma ينشئ المجموعات عند أ
 
 ## 48. أعداد التلاميذ وفحص التكرار (2 يناير 2027)
 
-- **العوينة حدا «Total Étudiants» (Tableau de bord) و«Total Élèves» (Élèves، المدير):** نافذة `StudentCountsModal` بالعدد حسب القسم (Soutien، Communication، Formation Pro)، والمستوى، والفصل. الحساب في `frontend/lib/studentCounts.ts`. التلميذ في قسمين يُحسب في كل واحد، ومرة واحدة في المجموع.
+- **العوينة حدا «Total Étudiants» (Tableau de bord) و«Total Élèves» (Élèves، المدير):** نافذة `StudentCountsModal` بالعدد حسب القسم (Soutien، Communication، Formation Pro)، والمستوى، والفصل. الحساب في `frontend/lib/studentCounts.ts`. التلميذ في قسمين يُحسب في كل واحد، ومرة واحدة في المجموع. التصميم: بطاقات الأقسام تفلتر كل شيء، شريط المستويات، أعمدة الفصول، والجدول المفصل مخفي. لكل مستوى لون ثابت (`COLOR`).
 - **`scripts/check-duplicates.browser.js`:** يُلصق في Console بحساب المدير. يقرأ `GET /api/students` فقط، ويُنزّل لائحة لـ Excel تبدأ بالتكرارات المحتملة.
 - [ ] استيراد Excel مع خانة Groupe: يُحفظ التلميذ في المجموعة، ولا تُحفظ المجموعة في ملف التلميذ (`groupIds`)، فلا يظهر أداؤه في سجل الشهريات عند الفلتر بالمجموعة.
