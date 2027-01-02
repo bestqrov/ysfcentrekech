@@ -1,4 +1,5 @@
 import prisma from '../../config/database';
+import { emailOf, passwordOf } from '../../utils/validate';
 import { hashPassword } from '../../utils/bcrypt';
 import { UserRole } from '@prisma/client';
 import { forgetUser } from '../../middlewares/auth.middleware';
@@ -24,9 +25,22 @@ const HIDDEN_ROLE: UserRole = 'SUPER_ADMIN';
 // Teacher logins are created from the Teachers page (linked to a Teacher record)
 const MANAGED_ELSEWHERE: UserRole[] = ['SUPER_ADMIN', 'TEACHER'];
 
+const nameOf = (v: unknown) => {
+    const name = typeof v === 'string' ? v.trim() : '';
+    if (!name || name.length > 120) throw new Error('Nom invalide');
+    return name;
+};
+
+// The school always keeps one admin account
+const keepOneAdmin = async (id: string) => {
+    if (!(await prisma.user.count({ where: { role: 'ADMIN', id: { not: id } } }))) throw new Error("C'est le seul compte administrateur : il doit rester");
+};
+
 export const createUser = async (data: CreateUserData) => {
-    const email = data.email.toLowerCase();
-    const { password, name, role } = data;
+    const email = emailOf(data.email);
+    const password = passwordOf(data.password);
+    const { role } = data;
+    const name = nameOf(data.name);
 
     if (MANAGED_ELSEWHERE.includes(role)) {
         throw new Error('Invalid role');
@@ -38,7 +52,7 @@ export const createUser = async (data: CreateUserData) => {
     });
 
     if (existingUser) {
-        throw new Error('Email already exists');
+        throw new Error('Cet e-mail est déjà utilisé');
     }
 
     // Hash password
@@ -113,15 +127,20 @@ export const getUserById = async (id: string) => {
     return user;
 };
 
-export const updateUser = async (id: string, data: UpdateUserData) => {
+export const updateUser = async (id: string, data: UpdateUserData, byUserId?: string) => {
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
         where: { id },
     });
 
-    if (!existingUser || existingUser.role === HIDDEN_ROLE) {
+    if (!existingUser || MANAGED_ELSEWHERE.includes(existingUser.role)) {
         throw new Error('User not found');
     }
+    if (data.role && data.role !== existingUser.role && existingUser.role === 'ADMIN') {
+        if (id === byUserId) throw new Error('Vous ne pouvez pas changer votre propre rôle');
+        await keepOneAdmin(id);
+    }
+    if (data.name !== undefined) data.name = nameOf(data.name);
 
     if (data.role && MANAGED_ELSEWHERE.includes(data.role)) {
         throw new Error('Invalid role');
@@ -129,7 +148,7 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
 
     // If email is being updated, check for duplicates
     if (data.email) {
-        data.email = data.email.toLowerCase();
+        data.email = emailOf(data.email);
     }
 
     if (data.email && data.email !== existingUser.email) {
@@ -138,7 +157,7 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
         });
 
         if (emailExists) {
-            throw new Error('Email already exists');
+            throw new Error('Cet e-mail est déjà utilisé');
         }
     }
 
@@ -146,7 +165,7 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
     const updateData: any = { ...data };
     delete updateData.password;
     if (data.password) {
-        updateData.password = await hashPassword(data.password);
+        updateData.password = await hashPassword(passwordOf(data.password));
         updateData.passwordChangedAt = new Date(); // logs out the other devices
     }
 
@@ -172,15 +191,17 @@ export const updateUser = async (id: string, data: UpdateUserData) => {
     return user;
 };
 
-export const deleteUser = async (id: string) => {
+export const deleteUser = async (id: string, byUserId?: string) => {
+    if (id === byUserId) throw new Error('Vous ne pouvez pas supprimer votre propre compte');
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
         where: { id },
     });
 
-    if (!existingUser || existingUser.role === HIDDEN_ROLE) {
+    if (!existingUser || MANAGED_ELSEWHERE.includes(existingUser.role)) {
         throw new Error('User not found');
     }
+    if (existingUser.role === 'ADMIN') await keepOneAdmin(id);
 
     await prisma.user.delete({
         where: { id },
@@ -245,7 +266,7 @@ export const updateSecretary = async (id: string, data: {
 
     // If email is being updated, check for duplicates
     if (data.email) {
-        data.email = data.email.toLowerCase();
+        data.email = emailOf(data.email);
     }
 
     if (data.email && data.email !== existingUser.email) {
@@ -254,7 +275,7 @@ export const updateSecretary = async (id: string, data: {
         });
 
         if (emailExists) {
-            throw new Error('Email already exists');
+            throw new Error('Cet e-mail est déjà utilisé');
         }
     }
 
@@ -267,7 +288,7 @@ export const updateSecretary = async (id: string, data: {
     }
     delete updateData.password;
     if (data.password) {
-        updateData.password = await hashPassword(data.password);
+        updateData.password = await hashPassword(passwordOf(data.password));
         updateData.passwordChangedAt = new Date(); // logs out the other devices
     }
 

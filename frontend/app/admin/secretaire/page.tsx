@@ -88,17 +88,17 @@ export default function SecretairePage() {
         // Validate passwords if changing
         if (formData.password || formData.confirmPassword) {
             if (formData.password !== formData.confirmPassword) {
-                setError('Passwords do not match');
+                setError('Les mots de passe ne correspondent pas');
                 return;
             }
-            if (formData.password.length < 6) {
-                setError('Password must be at least 6 characters');
+            if (formData.password.length < 8) {
+                setError('Mot de passe : 8 caractères minimum');
                 return;
             }
         }
 
         if (!secretary) {
-            setError('No secretary account found');
+            setError('Aucun compte secrétaire trouvé');
             return;
         }
 

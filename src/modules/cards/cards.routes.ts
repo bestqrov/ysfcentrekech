@@ -17,7 +17,7 @@ router.use(authMiddleware);
 router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 
 // POST /cards { ids?: string[] } -> card data (codes are created when missing)
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', secretaryPermission('eleves'), async (req: Request, res: Response) => {
     try {
         const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x: any) => typeof x === 'string') : undefined;
         sendSuccess(res, await getCards(ids));

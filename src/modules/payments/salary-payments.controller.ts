@@ -1,3 +1,4 @@
+import { amountOf, dateOf } from '../../utils/validate';
 
 import { Request, Response } from 'express';
 import {
@@ -25,7 +26,10 @@ export const salaryCalculation = async (req: Request, res: Response): Promise<vo
 
 export const createSalary = async (req: Request, res: Response): Promise<void> => {
     try {
-        const data = req.body;
+        const data = req.body || {};
+        if (!MONTH.test(String(data.month || ''))) { sendError(res, 'month (YYYY-MM) is required', 'Invalid request', 400); return; }
+        data.amount = amountOf(data.amount, { zero: false });
+        if (data.date) data.date = dateOf(data.date);
         const result = await createSalaryPayment(data);
         sendSuccess(res, result, 'Salary payment recorded successfully', 201);
     } catch (error: any) {

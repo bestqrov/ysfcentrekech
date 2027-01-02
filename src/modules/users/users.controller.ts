@@ -8,6 +8,7 @@ import {
     getSecretaries,
     updateSecretary,
 } from './users.service';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const create = async (req: Request, res: Response): Promise<void> => {
@@ -29,7 +30,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
 
         sendSuccess(res, user, 'User created successfully', 201);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to create user', 400);
+        sendError(res, error.message, error.message, 400);
     }
 };
 
@@ -52,7 +53,7 @@ export const getById = async (req: Request, res: Response): Promise<void> => {
     }
 };
 
-export const update = async (req: Request, res: Response): Promise<void> => {
+export const update = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
         const { email, password, name, role } = req.body;
@@ -62,21 +63,21 @@ export const update = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        const user = await updateUser(id, { email, password, name, role });
+        const user = await updateUser(id, { email, password, name, role }, req.user?.id);
 
         sendSuccess(res, user, 'User updated successfully', 200);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to update user', 400);
+        sendError(res, error.message, error.message, 400);
     }
 };
 
-export const remove = async (req: Request, res: Response): Promise<void> => {
+export const remove = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const result = await deleteUser(id);
+        const result = await deleteUser(id, req.user?.id);
         sendSuccess(res, result, 'User deleted successfully', 200);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to delete user', 404);
+        sendError(res, error.message, error.message, 400);
     }
 };
 
@@ -114,7 +115,7 @@ export const updateSecretaryController = async (req: Request, res: Response): Pr
 
         sendSuccess(res, secretary, 'Secretary updated successfully', 200);
     } catch (error: any) {
-        sendError(res, error.message, 'Failed to update secretary', 400);
+        sendError(res, error.message, error.message, 400);
     }
 };
 

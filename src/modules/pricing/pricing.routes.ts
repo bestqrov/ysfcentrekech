@@ -9,7 +9,7 @@ const router = Router();
 router.use(authMiddleware);
 
 // GET /pricing - Get all pricing (or filter by category)
-router.get('/', getAll);
+router.get('/', roleMiddleware('ADMIN', 'SECRETARY'), getAll);
 
 // POST /pricing - Create new pricing (ADMIN only)
 router.post('/', roleMiddleware('ADMIN'), create);

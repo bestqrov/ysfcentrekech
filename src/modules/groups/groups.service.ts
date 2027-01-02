@@ -9,7 +9,7 @@ export interface CreateGroupData {
     formationId?: string;
     teacherId?: string;
     room?: string;
-    whatsappUrl?: string;
+    whatsappUrl?: string | null;
     studentIds?: string[];
     timeSlots?: any;
 }
@@ -21,7 +21,7 @@ export interface UpdateGroupData {
     formationId?: string;
     teacherId?: string;
     room?: string;
-    whatsappUrl?: string;
+    whatsappUrl?: string | null;
     studentIds?: string[];
     timeSlots?: any;
 }

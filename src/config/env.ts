@@ -37,3 +37,7 @@ if (!env.JWT_SECRET && !skipDbCheck) {
     console.error('Please set a secure, random JWT_SECRET in your environment variables.\n');
     throw new Error('JWT_SECRET is required in environment variables. If you want to skip this check (e.g. during build), set SKIP_DB_CHECK=true');
 }
+
+if (env.JWT_SECRET && env.JWT_SECRET.length < 32) {
+    console.warn('⚠️  JWT_SECRET is short: use at least 32 random characters.');
+}

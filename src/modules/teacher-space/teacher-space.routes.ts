@@ -9,6 +9,8 @@ import prisma from '../../config/database';
 import { authMiddleware, AuthRequest, forgetUser } from '../../middlewares/auth.middleware';
 import { roleMiddleware } from '../../middlewares/role.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
+import { sendFile } from '../../utils/files';
+import { MIN_PASSWORD } from '../../utils/validate';
 import { hashPassword } from '../../utils/bcrypt';
 import { scanCard, findCurrentSession, markPresent } from '../cards/scan.service';
 import {
@@ -73,7 +75,7 @@ teacherSpaceRouter.get('/me', async (req: AuthRequest, res: Response) => {
         const isPresent = current ? await sessionPresence(current.group.id, current.session) : null;
         sendSuccess(res, {
             permissions: await permissionsOf(req.user!.id),
-            teacher: { id: teacher.id, name: teacher.name, profileToken: teacher.profileToken },
+            teacher: { id: teacher.id, name: teacher.name, ownLink: teacher.profileToken },
             current: current ? {
                 groupId: current.group.id,
                 group: current.group.name,
@@ -266,9 +268,7 @@ teacherSpaceRouter.get('/materials/:id/file', async (req: AuthRequest, res: Resp
         const f = await getMaterialFile(req.params.id);
         const ids = (await myGroups(teacher.id)).map(g => g.id);
         if (!f || !ids.includes(f.groupId)) { sendError(res, 'Fichier introuvable', 'Not found', 404); return; }
-        res.setHeader('Content-Type', f.mimeType);
-        res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(f.fileName)}"`);
-        res.send(f.buffer);
+        sendFile(res, f);
     } catch (e: any) { fail(res, e, 'Failed'); }
 });
 
@@ -354,8 +354,8 @@ teacherAccessRouter.put('/:teacherId', async (req: AuthRequest, res: Response) =
         const existing = await prisma.user.findFirst({ where: { role: 'TEACHER', teacherId: teacher.id } });
         const taken = await prisma.user.findUnique({ where: { email } });
         if (taken && taken.id !== existing?.id) { sendError(res, 'Cet email est déjà utilisé', 'Validation error', 400); return; }
-        if (!existing && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
-        if (existing && password && password.length < 6) { sendError(res, 'Mot de passe : 6 caractères minimum', 'Validation error', 400); return; }
+        if (!existing && password.length < MIN_PASSWORD) { sendError(res, `Mot de passe : ${MIN_PASSWORD} caractères minimum`, 'Validation error', 400); return; }
+        if (existing && password && password.length < MIN_PASSWORD) { sendError(res, `Mot de passe : ${MIN_PASSWORD} caractères minimum`, 'Validation error', 400); return; }
         const data: any = { email, name: teacher.name };
         if (password) { data.password = await hashPassword(password); data.passwordChangedAt = new Date(); }
         if (req.body?.permissions !== undefined) {

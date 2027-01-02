@@ -1,3 +1,4 @@
+import { amountOf, dateOf } from '../../utils/validate';
 import { Request, Response } from 'express';
 import {
     createTransaction,
@@ -17,12 +18,14 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
+        if (!['INCOME', 'EXPENSE'].includes(type)) { sendError(res, 'Type invalide', 'Validation error', 400); return; }
+
         const transaction = await createTransaction({
             type,
-            amount: parseFloat(amount),
+            amount: amountOf(amount, { zero: false }),
             category,
             description,
-            date: date ? new Date(date) : undefined,
+            date: date ? dateOf(date) : undefined,
         });
 
         sendSuccess(res, transaction, 'Transaction created successfully', 201);

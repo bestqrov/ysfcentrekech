@@ -105,20 +105,12 @@ export default function TopBar() {
             }
         };
 
-        const getFallbackLocation = async () => {
-            try {
-                const res = await axios.get('https://ipapi.co/json/');
-                if (res.data.latitude && res.data.longitude) {
-                    fetchAthan(res.data.latitude, res.data.longitude);
-                }
-            } catch (e) {
-                fetchAthan(33.5731, -7.5898); // Casablanca
-            }
-        };
+        // Position refused: the school's city (the visitor's address is not sent to a location service)
+        const getFallbackLocation = () => fetchAthan(30.92, -6.91); // Ouarzazate
 
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
-                (position) => fetchAthan(position.coords.latitude, position.coords.longitude),
+                (position) => fetchAthan(Math.round(position.coords.latitude * 100) / 100, Math.round(position.coords.longitude * 100) / 100),
                 () => getFallbackLocation(),
                 { timeout: 5000 }
             );
@@ -253,11 +245,7 @@ export default function TopBar() {
                                     className="w-full h-full object-contain"
                                 />
                             ) : (
-                                <img
-                                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(adminName || 'User')}&background=random`}
-                                    alt={adminName}
-                                    className="w-full h-full rounded-full object-cover"
-                                />
+                                <span className="text-sm font-bold text-blue-700 dark:text-blue-300">{(adminName || 'U').trim().charAt(0).toUpperCase()}</span>
                             )}
                         </div>
                     </div>

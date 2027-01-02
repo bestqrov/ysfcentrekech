@@ -2,6 +2,13 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
+// No password written in the code: SEED_PASSWORD="..." (10 characters or more) is required
+const SEED_PASSWORD = process.env.SEED_PASSWORD || '';
+if (SEED_PASSWORD.length < 10) {
+    console.error('Set SEED_PASSWORD (10 characters or more) first.');
+    process.exit(1);
+}
+
 const prisma = new PrismaClient();
 
 async function main() {
@@ -16,7 +23,7 @@ async function main() {
     }
 
     // 1. Create Admin
-    const adminPassword = await bcrypt.hash('admin123', 10);
+    const adminPassword = await bcrypt.hash(SEED_PASSWORD, 10);
     const admin = await prisma.user.create({
         data: {
             email: 'admin@school.com',
@@ -28,7 +35,7 @@ async function main() {
     console.log('Created Admin.');
 
     // 2. Create Secretary
-    const secretaryPassword = await bcrypt.hash('secretary123', 10);
+    const secretaryPassword = await bcrypt.hash(SEED_PASSWORD, 10);
     const secretary = await prisma.user.create({
         data: {
             email: 'secretary@school.com',
@@ -44,11 +51,11 @@ async function main() {
     console.log('--------------------------------');
     console.log('👤 ADMIN:');
     console.log('   Email:    admin@school.com');
-    console.log('   Password: admin123');
+    console.log('   Password: (SEED_PASSWORD)');
     console.log('--------------------------------');
     console.log('👤 SECRETARY:');
     console.log('   Email:    secretary@school.com');
-    console.log('   Password: secretary123');
+    console.log('   Password: (SEED_PASSWORD)');
     console.log('--------------------------------');
 }
 

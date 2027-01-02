@@ -4,7 +4,7 @@ import Input from '../../components/Input';
 import Button from '../../components/Button';
 import useAuthStore from '../../store/useAuthStore';
 import { useRouter } from 'next/navigation';
-import { useSchoolProfile } from '@/hooks/useSchoolProfile';
+import { fetchSchoolProfile, useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { homeFor } from '@/lib/homeFor';
 import { Eye, EyeOff, Lock, Mail, MessageCircle, X } from 'lucide-react';
 import { PLATFORM_EMAIL, PLATFORM_NAME, PLATFORM_WHATSAPP, copyrightLine } from '@/lib/platform';
@@ -36,6 +36,8 @@ export default function LoginPage() {
         setSending(false);
         if (!res.success) return setError(res.message || 'Connexion impossible');
 
+        // Before login only the name and logo are sent: load the address, phone… for the receipts
+        fetchSchoolProfile(true);
         router.push(homeFor(useAuthStore.getState().user?.role));
     };
 

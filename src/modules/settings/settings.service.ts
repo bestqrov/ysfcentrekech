@@ -61,6 +61,12 @@ export const getPublicProfile = async (): Promise<any> => {
     };
 };
 
+// Without login (sign-in page): the name, the logo and the colours only
+export const getVisitorProfile = async () => {
+    const { schoolName, logo, theme } = await getPublicProfile();
+    return { schoolName, logo, theme };
+};
+
 export const updateSettings = async (data: UpdateSettingsData) => {
     const settings = await getSettings();
     return prisma.settings.update({

@@ -30,6 +30,7 @@ import {
 import { getStudents, getStudentById } from '@/lib/services/students';
 import { createPayment } from '@/lib/services/payments';
 import AddStudentForm from '@/components/forms/AddStudentForm';
+import { esc } from '@/lib/printSoutienReceipt';
 import { useSchoolProfile } from '@/hooks/useSchoolProfile';
 import { printPaymentReceipt } from '@/lib/printPaymentReceipt';
 
@@ -168,11 +169,11 @@ function SecretaryStudentsPageContent() {
 
         const rows = sortedHistoryPayments.map((p: any) => `
             <tr>
-                <td>${historyStudent.name} ${historyStudent.surname}</td>
+                <td>${esc(historyStudent.name)} ${esc(historyStudent.surname)}</td>
                 <td>${new Date(p.date).toLocaleDateString('fr-FR')}</td>
                 <td>${Number(p.amount).toFixed(2)} MAD</td>
-                <td>${p.method === 'CASH' ? 'Espèces' : p.method === 'CHECK' ? 'Chèque' : p.method}</td>
-                <td>${formatPaymentNote(p.note)}</td>
+                <td>${p.method === 'CASH' ? 'Espèces' : p.method === 'CHECK' ? 'Chèque' : esc(p.method)}</td>
+                <td>${esc(formatPaymentNote(p.note))}</td>
             </tr>
         `).join('');
 
@@ -182,7 +183,7 @@ function SecretaryStudentsPageContent() {
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Historique des paiements - ${historyStudent.name} ${historyStudent.surname}</title>
+                <title>Historique des paiements - ${esc(historyStudent.name)} ${esc(historyStudent.surname)}</title>
                 <style>
                     body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
                     h1 { font-size: 18px; margin-bottom: 4px; }
@@ -195,7 +196,7 @@ function SecretaryStudentsPageContent() {
             </head>
             <body>
                 <h1>Historique des paiements</h1>
-                <p class="sub">${historyStudent.name} ${historyStudent.surname}</p>
+                <p class="sub">${esc(historyStudent.name)} ${esc(historyStudent.surname)}</p>
                 <table>
                     <thead>
                         <tr>

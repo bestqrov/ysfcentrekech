@@ -1,3 +1,4 @@
+import { amountOf, dateOf } from '../../utils/validate';
 import { Request, Response } from 'express';
 import {
     createInscription,
@@ -32,8 +33,8 @@ export const create = async (req: AuthRequest, res: Response): Promise<void> => 
             return;
         }
 
-        const inscriptionData: any = { studentId, type, category, amount, by: req.user?.name };
-        if (date) inscriptionData.date = new Date(date);
+        const inscriptionData: any = { studentId, type, category, amount: amountOf(amount), by: req.user?.name };
+        if (date) inscriptionData.date = dateOf(date);
         if (note) inscriptionData.note = note;
         if (req.body.receiptOf) inscriptionData.receiptOf = String(req.body.receiptOf);
 
@@ -80,8 +81,8 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         const updateData: any = {};
         if (type) updateData.type = type;
         if (category) updateData.category = category;
-        if (amount !== undefined) updateData.amount = amount;
-        if (date) updateData.date = new Date(date);
+        if (amount !== undefined) updateData.amount = amountOf(amount);
+        if (date) updateData.date = dateOf(date);
         if (note !== undefined) updateData.note = note;
 
         if (req.body.installments) updateData.installments = Number(req.body.installments);

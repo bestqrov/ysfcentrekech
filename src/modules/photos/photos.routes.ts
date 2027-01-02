@@ -15,7 +15,7 @@ const serve = async (req: Request, res: Response) => {
     try {
         const st = await rootPrisma.student.findUnique({ where: { id }, select: { photo: true, photoVersion: true } })
             || await rootPrisma.teacher.findUnique({ where: { id }, select: { photo: true, photoVersion: true } });
-        const img = st?.photo ? decodeDataUrl(st.photo) : null;
+        const img = st?.photo && /^data:image\/(png|jpe?g|webp|gif);/.test(st.photo) ? decodeDataUrl(st.photo) : null;
         if (!img) { res.status(404).end(); return; }
         res.setHeader('Content-Type', img.mimeType);
         // The version is in the URL: the same URL always means the same picture

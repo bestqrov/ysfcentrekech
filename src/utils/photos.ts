@@ -28,6 +28,10 @@ export const decodeDataUrl = (dataUrl: string) => {
     return m ? { mimeType: m[1], buffer: Buffer.from(m[2], 'base64') } : null;
 };
 
+// The only pictures accepted: an SVG or a web page would run in the reader's browser
+export const PICTURE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+const MAX_PICTURE = 7_000_000; // characters, about 5 MB
+
 // Incoming writes: keep photoVersion in sync, and ignore a photo field that is
 // just the link sent back by an edit form (it would overwrite the real photo).
 export const preparePhotoWrite = (data: any) => {
@@ -35,6 +39,7 @@ export const preparePhotoWrite = (data: any) => {
     const photo = data.photo;
     if (photo === undefined) return data;
     if (photo === null || photo === '') return { ...data, photo: null, photoVersion: null };
+    if (isDataUrl(photo) && (photo.length > MAX_PICTURE || !PICTURE.test(photo))) throw new Error('Photo invalide (PNG, JPG ou WebP, 5 Mo maximum)');
     if (isDataUrl(photo)) return { ...data, photoVersion: photoVersionOf(photo) };
     const { photo: _ignored, ...rest } = data; // a URL / anything else: keep the stored photo
     return rest;

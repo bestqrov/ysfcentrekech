@@ -41,4 +41,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.PORT||3000)+'/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
 
-CMD ["node", "dist/server.js"]
+# The app runs as the ordinary user "node". The backups folder is a volume that belongs to
+# root the first time: it is handed over first. Where that is not allowed, it starts as before.
+CMD ["sh", "-c", "D=${BACKUP_DIR:-/app/backups}; mkdir -p \"$D\" && chown -R node:node \"$D\"; if setpriv --reuid=node --regid=node --init-groups test -w \"$D\" 2>/dev/null; then export HOME=/home/node; exec setpriv --reuid=node --regid=node --init-groups node dist/server.js; else echo 'Starting as root'; exec node dist/server.js; fi"]

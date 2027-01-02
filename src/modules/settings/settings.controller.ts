@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
-import { getSettings, getPublicProfile, updateSettings, UpdateSettingsData } from './settings.service';
+import { getSettings, getPublicProfile, getVisitorProfile, updateSettings, UpdateSettingsData } from './settings.service';
 import { cleanPrefix } from '../../utils/receiptNumber';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 import { sendSuccess, sendError } from '../../utils/response';
 
 export const get = async (_req: Request, res: Response): Promise<void> => {
@@ -12,9 +13,9 @@ export const get = async (_req: Request, res: Response): Promise<void> => {
     }
 };
 
-export const getPublic = async (_req: Request, res: Response): Promise<void> => {
+export const getPublic = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const profile = await getPublicProfile();
+        const profile = req.user ? await getPublicProfile() : await getVisitorProfile();
         sendSuccess(res, profile, 'School profile retrieved successfully', 200);
     } catch (error: any) {
         sendError(res, error.message, 'Failed to retrieve school profile', 500);
@@ -36,6 +37,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
             updateData.academicYear = body.academicYear.trim();
         }
         if (body.logo !== undefined) {
+            if (body.logo && !/^(data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,|https?:\/\/|\/)[^\s"'<>]+$/.test(String(body.logo))) throw new Error('Logo invalide (PNG, JPG ou WebP)');
             updateData.logo = body.logo || null;
         }
         if (Array.isArray(body.holidays)) {

@@ -16,7 +16,7 @@ router.use(authMiddleware);
 // Both ADMIN and SECRETARY can access students
 router.use(roleMiddleware('ADMIN', 'SECRETARY'));
 
-router.get('/analytics', getAnalytics);
+router.get('/analytics', roleMiddleware('ADMIN'), getAnalytics);
 // Students are created by the soutien / formation inscription forms and the students page
 router.post('/', secretaryPermission('soutien-inscriptions', 'communication-inscriptions', 'formation-inscription', 'eleves'), create);
 
@@ -40,12 +40,12 @@ router.post('/import', roleMiddleware('ADMIN'), async (req: AuthRequest, res: Re
     } catch (e: any) { sendError(res, e?.isLimit ? e.message : e.message, 'Import failed', e?.isLimit ? 400 : 500); }
 });
 // Same person already registered? Asked while the form is filled
-router.get('/match', match);
+router.get('/match', secretaryPermission('soutien-inscriptions', 'communication-inscriptions', 'formation-inscription', 'eleves'), match);
 // New subjects in an existing dossier
 router.post('/:id/enroll', (req, res, next) => secretaryPermission(req.body?.department === 'COMMUNICATION' ? 'communication-inscriptions' : 'soutien-inscriptions')(req, res, next), enroll);
-router.get('/', getAll);
+router.get('/', secretaryPermission('eleves', 'mensualites', 'recus'), getAll);
 router.get('/removed', roleMiddleware('ADMIN'), getRemoved);
-router.get('/:id', getById);
+router.get('/:id', secretaryPermission('eleves', 'mensualites', 'formation-inscrits', 'recus'), getById);
 router.put('/:id', secretaryPermission('eleves', 'soutien-inscriptions', 'communication-inscriptions', 'formation-inscrits', 'recus'), update);
 // A secretary only removes trainees (list of formation inscriptions); see the controller
 router.delete('/:id', secretaryPermission('formation-inscrits'), remove);

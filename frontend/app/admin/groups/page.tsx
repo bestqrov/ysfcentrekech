@@ -314,7 +314,7 @@ const GroupsContent = () => {
                             </div>
                             <div className="px-4 py-3 bg-gray-50/50 border-t border-gray-100 flex justify-end gap-2">
                                 {group.whatsappUrl && (
-                                    <a href={group.whatsappUrl} target="_blank" className="p-2 text-green-600 hover:bg-green-100 rounded-lg">
+                                    <a href={group.whatsappUrl} target="_blank" rel="noopener noreferrer" className="p-2 text-green-600 hover:bg-green-100 rounded-lg">
                                         <MessageSquare size={18} />
                                     </a>
                                 )}

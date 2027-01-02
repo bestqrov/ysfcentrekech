@@ -1,3 +1,4 @@
+import { amountOf, dateOf } from '../../utils/validate';
 import { Request, Response } from 'express';
 import {
     createPayment,
@@ -25,10 +26,10 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        const paymentData: any = { studentId, amount, method };
+        const paymentData: any = { studentId, amount: amountOf(amount, { zero: false }), method };
         if (inscriptionId) paymentData.inscriptionId = String(inscriptionId);
         if (note) paymentData.note = note;
-        if (date) paymentData.date = new Date(date);
+        if (date) paymentData.date = dateOf(date);
 
         const payment = await createPayment(paymentData);
 

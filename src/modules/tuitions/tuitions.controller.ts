@@ -64,8 +64,13 @@ export const mark = async (req: Request, res: Response): Promise<void> => {
         }
 
         const parsedAmount = Number(amountPaid);
-        if (isNaN(parsedAmount)) {
-            sendError(res, 'amountPaid must be a valid number', 'Validation error', 400);
+        if (!Number.isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 10_000_000) {
+            sendError(res, 'Montant invalide', 'Validation error', 400);
+            return;
+        }
+
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month))) {
+            sendError(res, 'Mois invalide', 'Validation error', 400);
             return;
         }
 

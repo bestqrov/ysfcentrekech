@@ -9,8 +9,10 @@ export const errorMiddleware = (
 ): void => {
     console.error('Error:', err);
 
-    const statusCode = err.statusCode || 500;
-    const message = err.message || 'Internal server error';
+    const statusCode = err.statusCode || err.status || 500;
+    const message = statusCode === 413 ? 'Fichier ou données trop volumineux'
+        : statusCode >= 400 && statusCode < 500 ? 'Requête invalide'
+        : 'Erreur interne, réessayez';
 
-    sendError(res, message, 'An error occurred', statusCode);
+    sendError(res, message, message, statusCode);
 };

@@ -2,7 +2,7 @@ export interface TStudent { id: string; name: string; surname: string; photo?: s
 export interface TGroup { id: string; name: string; subject: string; room?: string | null; timeSlots: any[]; students: TStudent[] }
 export interface TSpace {
     permissions?: string[]; // sections the admin opened (see lib/teacherPermissions.ts)
-    teacher: { id: string; name: string; profileToken?: string | null };
+    teacher: { id: string; name: string; ownLink?: string | null };
     current: null | { groupId: string; group: string; subject: string; room?: string | null; startTime: string; endTime: string };
     groups: TGroup[];
 }

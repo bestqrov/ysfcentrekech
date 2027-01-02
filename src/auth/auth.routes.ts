@@ -17,7 +17,19 @@ const authLimiter = rateLimit({
     message: { success: false, message: 'Too many attempts, please try again later.' },
 });
 
-router.post('/login', authLimiter, login);
+// The same account tried from many addresses. High enough that nobody can lock a
+// colleague out from one connection (limit above).
+const accountLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 50,
+    skipSuccessfulRequests: true,
+    standardHeaders: false,
+    legacyHeaders: false,
+    keyGenerator: (req) => `account:${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 120)}`,
+    message: { success: false, message: 'Too many attempts, please try again later.' },
+});
+
+router.post('/login', authLimiter, accountLimiter, login);
 router.get('/me', authMiddleware, getMe);
 
 // No public sign-up: accounts are created only by the centre's admin or the super admin.

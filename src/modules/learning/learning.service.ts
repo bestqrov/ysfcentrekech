@@ -1,3 +1,4 @@
+import { safeMime } from '../../utils/files';
 import prisma from '../../config/database';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -38,7 +39,7 @@ export const createMaterial = async (data: {
         return prisma.courseMaterial.create({
             data: {
                 groupId: data.groupId, teacherId: data.teacherId, authorName: data.authorName, title, description: data.description,
-                kind: 'FILE', fileName: String(data.fileName || 'document').slice(0, 120), mimeType: String(data.mimeType || 'application/octet-stream'),
+                kind: 'FILE', fileName: String(data.fileName || 'document').slice(0, 120), mimeType: safeMime(data.mimeType),
                 fileSize: size, fileData: base64,
             },
             select: MATERIAL_LIST_SELECT,

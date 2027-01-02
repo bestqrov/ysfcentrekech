@@ -7,7 +7,7 @@ const router = Router();
 
 router.get('/analytics', authMiddleware, roleMiddleware('ADMIN'), getAnalytics);
 router.post('/', authMiddleware, roleMiddleware('ADMIN'), createFormation);
-router.get('/', authMiddleware, getFormations);
+router.get('/', authMiddleware, roleMiddleware('ADMIN', 'SECRETARY'), getFormations);
 router.put('/:id', authMiddleware, roleMiddleware('ADMIN'), updateFormation);
 router.delete('/:id', authMiddleware, roleMiddleware('ADMIN'), deleteFormation);
 

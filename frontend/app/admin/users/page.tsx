@@ -95,7 +95,7 @@ export default function UsersCRUD() {
             fetchUsers();
             setTimeout(() => setIsModalOpen(false), 1500);
         } catch (err: any) {
-            setError(err.response?.data?.message || err.response?.data?.error || 'Une erreur est survenue');
+            setError(err.response?.data?.error || err.response?.data?.message || 'Une erreur est survenue');
         }
     };
 
@@ -104,8 +104,8 @@ export default function UsersCRUD() {
             try {
                 await deleteUser(id);
                 fetchUsers();
-            } catch (err) {
-                console.error(err);
+            } catch (err: any) {
+                alert(err.response?.data?.error || 'Suppression impossible');
             }
         }
     };
@@ -304,6 +304,7 @@ export default function UsersCRUD() {
                                         type={showPassword ? 'text' : 'password'}
                                         placeholder="••••••••"
                                         className="w-full p-2 pl-10 pr-10 border rounded"
+                                        minLength={8}
                                         value={formData.password}
                                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                         required={!editingUser}

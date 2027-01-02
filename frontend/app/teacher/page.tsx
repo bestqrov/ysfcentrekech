@@ -46,7 +46,7 @@ interface Student { id: string; name: string; surname: string; photo?: string | 
 interface Group { id: string; name: string; subject: string; room?: string | null; timeSlots: any[]; students: Student[] }
 interface Space {
     permissions?: string[];
-    teacher: { id: string; name: string; profileToken?: string | null };
+    teacher: { id: string; name: string; ownLink?: string | null };
     current: null | { groupId: string; group: string; subject: string; room?: string | null; startTime: string; endTime: string };
     groups: Group[];
 }
@@ -256,8 +256,8 @@ export default function TeacherSpacePage() {
 
             </>}
 
-            {space.teacher.profileToken && (
-                <a href={`/profil/prof?t=${encodeURIComponent(space.teacher.profileToken)}`} className="flex items-center justify-center gap-2 text-sm font-semibold text-sky-700 py-2">
+            {space.teacher.ownLink && (
+                <a href={`/profil/prof?t=${encodeURIComponent(space.teacher.ownLink)}`} className="flex items-center justify-center gap-2 text-sm font-semibold text-sky-700 py-2">
                     <ExternalLink size={16} /> Mon emploi du temps complet
                 </a>
             )}

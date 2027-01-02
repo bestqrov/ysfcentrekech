@@ -36,7 +36,7 @@ export interface SoutienSchoolProfile {
     logo?: string | null;
 }
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
     String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 const ICONS = {

@@ -10,12 +10,12 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         const { email, password } = req.body;
 
         // Validate input
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email || !password || password.length > 200) {
             sendError(res, 'Email and password are required', 'Validation error', 400);
             return;
         }
 
-        const result = await loginUser({ email, password });
+        const result = await loginUser({ email: email.trim(), password });
 
         sendSuccess(res, result, 'Login successful', 200);
     } catch (error: any) {

@@ -1,9 +1,9 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../config/env';
 
 export const mailReady = () => !!(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 
-let transport: nodemailer.Transporter | null = null;
+let transport: Transporter | null = null;
 const getTransport = () => transport ||= nodemailer.createTransport({
     host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_PORT === 465,
     requireTLS: env.SMTP_PORT !== 465 && env.NODE_ENV === 'production',

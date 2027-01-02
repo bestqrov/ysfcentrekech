@@ -1,3 +1,4 @@
+import { amountOf } from '../../utils/validate';
 import { Request, Response } from 'express';
 import {
     getAllPricing,
@@ -40,7 +41,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             category,
             level,
             subject,
-            price: parseFloat(price),
+            price: amountOf(price, { label: 'Prix' }),
             description,
             installments: parseInstallments(req.body.installments)
         });
@@ -60,7 +61,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (category) updateData.category = category;
         if (level) updateData.level = level;
         if (subject) updateData.subject = subject;
-        if (price !== undefined) updateData.price = parseFloat(price);
+        if (price !== undefined) updateData.price = amountOf(price, { label: 'Prix' });
         if (description !== undefined) updateData.description = description;
         const installments = parseInstallments(req.body.installments);
         if (installments) updateData.installments = installments;
@@ -93,6 +94,8 @@ export const bulkUpsert = async (req: Request, res: Response): Promise<void> => 
             return;
         }
 
+        if (items.length > 1000) { sendError(res, 'Trop de lignes', 'Validation error', 400); return; }
+        for (const item of items) item.price = amountOf(item?.price, { label: 'Prix' });
         const results = await bulkUpsertPricing(items);
         sendSuccess(res, results, 'Pricing bulk updated successfully', 200);
     } catch (error: any) {

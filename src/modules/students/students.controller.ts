@@ -1,3 +1,4 @@
+import { amountOf, dateOf, subjectsOf } from '../../utils/validate';
 import { Request, Response } from 'express';
 import {
     createStudent,
@@ -74,14 +75,14 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         if (email) studentData.email = email;
         if (cin) studentData.cin = cin;
         if (address) studentData.address = address;
-        if (birthDate) studentData.birthDate = new Date(birthDate);
+        if (birthDate) studentData.birthDate = dateOf(birthDate);
         if (birthPlace) studentData.birthPlace = birthPlace;
         if (fatherName) studentData.fatherName = fatherName;
         if (motherName) studentData.motherName = motherName;
         if (schoolLevel) studentData.schoolLevel = schoolLevel;
         if (currentSchool) studentData.currentSchool = currentSchool;
         if (schoolYear) studentData.schoolYear = schoolYear;
-        if (subjects) studentData.subjects = subjects;
+        if (subjects) studentData.subjects = subjectsOf(subjects);
         if (photo) studentData.photo = photo;
         // 0 is a real fee: student already registered ("Déjà inscrit"), the registration is still recorded
         if (req.body.inscriptionFee !== undefined && req.body.inscriptionFee !== null) {
@@ -93,7 +94,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
             studentData.inscriptionFee = fee;
         }
         if (req.body.pack === true) studentData.pack = true;
-        if (req.body.amountPaid) studentData.amountPaid = req.body.amountPaid;
+        if (req.body.amountPaid) studentData.amountPaid = amountOf(req.body.amountPaid);
         if (req.body.department === 'COMMUNICATION') studentData.department = 'COMMUNICATION';
         if (parentName) studentData.parentName = parentName;
         if (parentPhone) studentData.parentPhone = parentPhone;
@@ -142,7 +143,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (email !== undefined) updateData.email = email;
         if (cin !== undefined) updateData.cin = cin;
         if (address !== undefined) updateData.address = address;
-        if (birthDate) updateData.birthDate = new Date(birthDate);
+        if (birthDate) updateData.birthDate = dateOf(birthDate);
         if (birthPlace !== undefined) updateData.birthPlace = birthPlace;
         if (fatherName !== undefined) updateData.fatherName = fatherName;
         if (motherName !== undefined) updateData.motherName = motherName;
@@ -151,7 +152,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
         if (schoolYear !== undefined) updateData.schoolYear = schoolYear || null;
         // A class only exists for Primaire (CP…), Collège (1 ASC…) and Lycée (Tronc Commun…)
         if (schoolLevel !== undefined && !['PRIMAIRE', 'COLLEGE', 'LYCEE'].includes(schoolLevel)) updateData.schoolYear = null;
-        if (subjects !== undefined) updateData.subjects = subjects;
+        if (subjects !== undefined) updateData.subjects = subjectsOf(subjects);
         if (photo !== undefined) updateData.photo = photo;
         if (parentName !== undefined) updateData.parentName = parentName;
         if (parentPhone !== undefined) updateData.parentPhone = parentPhone;
